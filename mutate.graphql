@@ -1,0 +1,6 @@
+type Mutation {
+    createTeam(input: CreateTeamInput!): Team!
+    createApplication(input: CreateApplicationInput!): Application!
+
+    deleteTeam(id: ID!): ID!
+}

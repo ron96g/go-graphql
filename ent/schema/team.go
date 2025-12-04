@@ -1,0 +1,57 @@
+package schema
+
+import (
+	"time"
+
+	"entgo.io/contrib/entgql"
+	"entgo.io/ent"
+	"entgo.io/ent/schema"
+	"entgo.io/ent/schema/edge"
+	"entgo.io/ent/schema/field"
+)
+
+// Team holds the schema definition for the Team entity.
+type Team struct {
+	ent.Schema
+}
+
+// Fields of the Team.
+func (Team) Fields() []ent.Field {
+	return []ent.Field{
+		field.Text("name").
+			NotEmpty().
+			MinLen(3).
+			MaxLen(15).
+			Annotations(entgql.OrderField("NAME")),
+		field.Text("group").
+			NotEmpty().
+			MinLen(3).
+			MaxLen(15).
+			Annotations(entgql.OrderField("GROUP")),
+		field.Time("created_at").Default(time.Now).
+			Immutable().
+			Annotations(entgql.OrderField("CREATED_AT")),
+		field.Enum("type").
+			NamedValues("Customer", "CUSTOMER", "Platform", "PLATFORM").
+			Default("CUSTOMER"),
+	}
+}
+
+// Edges of the Team.
+func (Team) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.To("applications", Application.Type).
+			Annotations(
+				entgql.RelayConnection(),
+			),
+	}
+}
+
+func (Team) Annotations() []schema.Annotation {
+	return []schema.Annotation{
+		entgql.QueryField(),
+		entgql.Mutations(entgql.MutationCreate()),
+		entgql.MultiOrder(),
+		entgql.RelayConnection(),
+	}
+}
