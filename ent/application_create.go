@@ -9,7 +9,9 @@ import (
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/ron96g/go-graphql/ent/apisubscription"
 	"github.com/ron96g/go-graphql/ent/application"
+	"github.com/ron96g/go-graphql/ent/eventsubscription"
 	"github.com/ron96g/go-graphql/ent/team"
 )
 
@@ -53,6 +55,36 @@ func (_c *ApplicationCreate) SetOwnerID(id int) *ApplicationCreate {
 // SetOwner sets the "owner" edge to the Team entity.
 func (_c *ApplicationCreate) SetOwner(v *Team) *ApplicationCreate {
 	return _c.SetOwnerID(v.ID)
+}
+
+// AddSubscribedAPIIDs adds the "subscribed_apis" edge to the ApiSubscription entity by IDs.
+func (_c *ApplicationCreate) AddSubscribedAPIIDs(ids ...int) *ApplicationCreate {
+	_c.mutation.AddSubscribedAPIIDs(ids...)
+	return _c
+}
+
+// AddSubscribedApis adds the "subscribed_apis" edges to the ApiSubscription entity.
+func (_c *ApplicationCreate) AddSubscribedApis(v ...*ApiSubscription) *ApplicationCreate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddSubscribedAPIIDs(ids...)
+}
+
+// AddSubscribedEventIDs adds the "subscribed_events" edge to the EventSubscription entity by IDs.
+func (_c *ApplicationCreate) AddSubscribedEventIDs(ids ...int) *ApplicationCreate {
+	_c.mutation.AddSubscribedEventIDs(ids...)
+	return _c
+}
+
+// AddSubscribedEvents adds the "subscribed_events" edges to the EventSubscription entity.
+func (_c *ApplicationCreate) AddSubscribedEvents(v ...*EventSubscription) *ApplicationCreate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddSubscribedEventIDs(ids...)
 }
 
 // Mutation returns the ApplicationMutation object of the builder.
@@ -181,6 +213,38 @@ func (_c *ApplicationCreate) createSpec() (*Application, *sqlgraph.CreateSpec) {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.team_applications = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.SubscribedApisIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   application.SubscribedApisTable,
+			Columns: []string{application.SubscribedApisColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(apisubscription.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.SubscribedEventsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   application.SubscribedEventsTable,
+			Columns: []string{application.SubscribedEventsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(eventsubscription.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

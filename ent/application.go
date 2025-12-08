@@ -24,7 +24,7 @@ type Application struct {
 	// ClientId holds the value of the "clientId" field.
 	ClientId string `json:"clientId,omitempty"`
 	// ClientSecret holds the value of the "clientSecret" field.
-	ClientSecret string `json:"-"`
+	ClientSecret string `json:"clientSecret,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ApplicationQuery when eager-loading is set.
 	Edges             ApplicationEdges `json:"edges"`
@@ -36,11 +36,18 @@ type Application struct {
 type ApplicationEdges struct {
 	// Owner holds the value of the owner edge.
 	Owner *Team `json:"owner,omitempty"`
+	// SubscribedApis holds the value of the subscribed_apis edge.
+	SubscribedApis []*ApiSubscription `json:"subscribed_apis,omitempty"`
+	// SubscribedEvents holds the value of the subscribed_events edge.
+	SubscribedEvents []*EventSubscription `json:"subscribed_events,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [1]bool
+	loadedTypes [3]bool
 	// totalCount holds the count of the edges above.
-	totalCount [1]map[string]int
+	totalCount [3]map[string]int
+
+	namedSubscribedApis   map[string][]*ApiSubscription
+	namedSubscribedEvents map[string][]*EventSubscription
 }
 
 // OwnerOrErr returns the Owner value or an error if the edge
@@ -52,6 +59,24 @@ func (e ApplicationEdges) OwnerOrErr() (*Team, error) {
 		return nil, &NotFoundError{label: team.Label}
 	}
 	return nil, &NotLoadedError{edge: "owner"}
+}
+
+// SubscribedApisOrErr returns the SubscribedApis value or an error if the edge
+// was not loaded in eager-loading.
+func (e ApplicationEdges) SubscribedApisOrErr() ([]*ApiSubscription, error) {
+	if e.loadedTypes[1] {
+		return e.SubscribedApis, nil
+	}
+	return nil, &NotLoadedError{edge: "subscribed_apis"}
+}
+
+// SubscribedEventsOrErr returns the SubscribedEvents value or an error if the edge
+// was not loaded in eager-loading.
+func (e ApplicationEdges) SubscribedEventsOrErr() ([]*EventSubscription, error) {
+	if e.loadedTypes[2] {
+		return e.SubscribedEvents, nil
+	}
+	return nil, &NotLoadedError{edge: "subscribed_events"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -135,6 +160,16 @@ func (_m *Application) QueryOwner() *TeamQuery {
 	return NewApplicationClient(_m.config).QueryOwner(_m)
 }
 
+// QuerySubscribedApis queries the "subscribed_apis" edge of the Application entity.
+func (_m *Application) QuerySubscribedApis() *ApiSubscriptionQuery {
+	return NewApplicationClient(_m.config).QuerySubscribedApis(_m)
+}
+
+// QuerySubscribedEvents queries the "subscribed_events" edge of the Application entity.
+func (_m *Application) QuerySubscribedEvents() *EventSubscriptionQuery {
+	return NewApplicationClient(_m.config).QuerySubscribedEvents(_m)
+}
+
 // Update returns a builder for updating this Application.
 // Note that you need to call Application.Unwrap() before calling this method if this Application
 // was returned from a transaction, and the transaction was committed or rolled back.
@@ -167,9 +202,58 @@ func (_m *Application) String() string {
 	builder.WriteString("clientId=")
 	builder.WriteString(_m.ClientId)
 	builder.WriteString(", ")
-	builder.WriteString("clientSecret=<sensitive>")
+	builder.WriteString("clientSecret=")
+	builder.WriteString(_m.ClientSecret)
 	builder.WriteByte(')')
 	return builder.String()
+}
+
+// NamedSubscribedApis returns the SubscribedApis named value or an error if the edge was not
+// loaded in eager-loading with this name.
+func (_m *Application) NamedSubscribedApis(name string) ([]*ApiSubscription, error) {
+	if _m.Edges.namedSubscribedApis == nil {
+		return nil, &NotLoadedError{edge: name}
+	}
+	nodes, ok := _m.Edges.namedSubscribedApis[name]
+	if !ok {
+		return nil, &NotLoadedError{edge: name}
+	}
+	return nodes, nil
+}
+
+func (_m *Application) appendNamedSubscribedApis(name string, edges ...*ApiSubscription) {
+	if _m.Edges.namedSubscribedApis == nil {
+		_m.Edges.namedSubscribedApis = make(map[string][]*ApiSubscription)
+	}
+	if len(edges) == 0 {
+		_m.Edges.namedSubscribedApis[name] = []*ApiSubscription{}
+	} else {
+		_m.Edges.namedSubscribedApis[name] = append(_m.Edges.namedSubscribedApis[name], edges...)
+	}
+}
+
+// NamedSubscribedEvents returns the SubscribedEvents named value or an error if the edge was not
+// loaded in eager-loading with this name.
+func (_m *Application) NamedSubscribedEvents(name string) ([]*EventSubscription, error) {
+	if _m.Edges.namedSubscribedEvents == nil {
+		return nil, &NotLoadedError{edge: name}
+	}
+	nodes, ok := _m.Edges.namedSubscribedEvents[name]
+	if !ok {
+		return nil, &NotLoadedError{edge: name}
+	}
+	return nodes, nil
+}
+
+func (_m *Application) appendNamedSubscribedEvents(name string, edges ...*EventSubscription) {
+	if _m.Edges.namedSubscribedEvents == nil {
+		_m.Edges.namedSubscribedEvents = make(map[string][]*EventSubscription)
+	}
+	if len(edges) == 0 {
+		_m.Edges.namedSubscribedEvents[name] = []*EventSubscription{}
+	} else {
+		_m.Edges.namedSubscribedEvents[name] = append(_m.Edges.namedSubscribedEvents[name], edges...)
+	}
 }
 
 // Applications is a parsable slice of Application.

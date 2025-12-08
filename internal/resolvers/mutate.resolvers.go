@@ -17,11 +17,6 @@ func (r *mutationResolver) CreateTeam(ctx context.Context, input ent.CreateTeamI
 	return r.client.Debug().Team.Create().SetInput(input).Save(ctx)
 }
 
-// CreateApplication is the resolver for the createApplication field.
-func (r *mutationResolver) CreateApplication(ctx context.Context, input ent.CreateApplicationInput) (*ent.Application, error) {
-	return r.client.Debug().Application.Create().SetInput(input).Save(ctx)
-}
-
 // DeleteTeam is the resolver for the deleteTeam field.
 func (r *mutationResolver) DeleteTeam(ctx context.Context, id int) (int, error) {
 	return r.client.Debug().Team.Delete().Where(team.ID(id)).Exec(ctx)
@@ -31,3 +26,15 @@ func (r *mutationResolver) DeleteTeam(ctx context.Context, id int) (int, error) 
 func (r *Resolver) Mutation() MutationResolver { return &mutationResolver{r} }
 
 type mutationResolver struct{ *Resolver }
+
+// !!! WARNING !!!
+// The code below was going to be deleted when updating resolvers. It has been copied here so you have
+// one last chance to move it out of harms way if you want. There are two reasons this happens:
+//  - When renaming or deleting a resolver the old code will be put in here. You can safely delete
+//    it when you're done.
+//  - You have helper methods in this file. Move them out to keep these resolver files clean.
+/*
+	func (r *mutationResolver) CreateApplication(ctx context.Context, input ent.CreateApplicationInput) (*ent.Application, error) {
+	return r.client.Debug().Application.Create().SetInput(input).Save(ctx)
+}
+*/

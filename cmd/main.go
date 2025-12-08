@@ -7,12 +7,16 @@ import (
 
 	"entgo.io/ent/dialect"
 	"github.com/99designs/gqlgen/graphql/handler"
+	"github.com/99designs/gqlgen/graphql/handler/extension"
+	"github.com/99designs/gqlgen/graphql/handler/transport"
 	"github.com/99designs/gqlgen/graphql/playground"
 	"github.com/ron96g/go-graphql/ent"
 	"github.com/ron96g/go-graphql/ent/migrate"
+	"github.com/ron96g/go-graphql/internal/generator"
 	"github.com/ron96g/go-graphql/internal/resolvers"
 
 	_ "github.com/mattn/go-sqlite3"
+	"github.com/rs/cors"
 )
 
 func main() {
@@ -28,12 +32,25 @@ func main() {
 		log.Fatal("opening ent client", err)
 	}
 
+	generator.GenerateX(context.Background(), client)
+
 	// Configure the server and start listening on :8081.
 	srv := handler.NewDefaultServer(resolvers.NewSchema(client))
+	srv.AddTransport(transport.Options{})
+	srv.AddTransport(transport.GET{})
+	srv.AddTransport(transport.POST{})
+
+	srv.Use(extension.Introspection{})
+
+	// srv.SetQueryCache(lru.New[*ast.QueryDocument](1000))
+	// srv.Use(extension.AutomaticPersistedQuery{
+	// 	Cache: lru.New[string](100),
+	// })
+
 	http.Handle("/",
-		playground.Handler("Todo", "/query"),
+		playground.Handler("Go Graphql", "/query"),
 	)
-	http.Handle("/query", srv)
+	http.Handle("/query", cors.AllowAll().Handler(srv))
 	log.Println("listening on :8081")
 	if err := http.ListenAndServe(":8081", nil); err != nil {
 		log.Fatal("http server terminated", err)

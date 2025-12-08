@@ -11,7 +11,9 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
+	"github.com/ron96g/go-graphql/ent/apisubscription"
 	"github.com/ron96g/go-graphql/ent/application"
+	"github.com/ron96g/go-graphql/ent/eventsubscription"
 	"github.com/ron96g/go-graphql/ent/predicate"
 	"github.com/ron96g/go-graphql/ent/team"
 )
@@ -25,26 +27,481 @@ const (
 	OpUpdateOne = ent.OpUpdateOne
 
 	// Node types.
-	TypeApplication = "Application"
-	TypeTeam        = "Team"
+	TypeApiSubscription   = "ApiSubscription"
+	TypeApplication       = "Application"
+	TypeEventSubscription = "EventSubscription"
+	TypeTeam              = "Team"
 )
 
-// ApplicationMutation represents an operation that mutates the Application nodes in the graph.
-type ApplicationMutation struct {
+// ApiSubscriptionMutation represents an operation that mutates the ApiSubscription nodes in the graph.
+type ApiSubscriptionMutation struct {
 	config
 	op            Op
 	typ           string
 	id            *int
-	name          *string
-	zone          *string
-	clientId      *string
-	clientSecret  *string
+	_type         *string
+	basePath      *string
 	clearedFields map[string]struct{}
 	owner         *int
 	clearedowner  bool
 	done          bool
-	oldValue      func(context.Context) (*Application, error)
-	predicates    []predicate.Application
+	oldValue      func(context.Context) (*ApiSubscription, error)
+	predicates    []predicate.ApiSubscription
+}
+
+var _ ent.Mutation = (*ApiSubscriptionMutation)(nil)
+
+// apisubscriptionOption allows management of the mutation configuration using functional options.
+type apisubscriptionOption func(*ApiSubscriptionMutation)
+
+// newApiSubscriptionMutation creates new mutation for the ApiSubscription entity.
+func newApiSubscriptionMutation(c config, op Op, opts ...apisubscriptionOption) *ApiSubscriptionMutation {
+	m := &ApiSubscriptionMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeApiSubscription,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withApiSubscriptionID sets the ID field of the mutation.
+func withApiSubscriptionID(id int) apisubscriptionOption {
+	return func(m *ApiSubscriptionMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ApiSubscription
+		)
+		m.oldValue = func(ctx context.Context) (*ApiSubscription, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ApiSubscription.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withApiSubscription sets the old ApiSubscription of the mutation.
+func withApiSubscription(node *ApiSubscription) apisubscriptionOption {
+	return func(m *ApiSubscriptionMutation) {
+		m.oldValue = func(context.Context) (*ApiSubscription, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ApiSubscriptionMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ApiSubscriptionMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ApiSubscriptionMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ApiSubscriptionMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ApiSubscription.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetType sets the "type" field.
+func (m *ApiSubscriptionMutation) SetType(s string) {
+	m._type = &s
+}
+
+// GetType returns the value of the "type" field in the mutation.
+func (m *ApiSubscriptionMutation) GetType() (r string, exists bool) {
+	v := m._type
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldType returns the old "type" field's value of the ApiSubscription entity.
+// If the ApiSubscription object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ApiSubscriptionMutation) OldType(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldType is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldType requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldType: %w", err)
+	}
+	return oldValue.Type, nil
+}
+
+// ResetType resets all changes to the "type" field.
+func (m *ApiSubscriptionMutation) ResetType() {
+	m._type = nil
+}
+
+// SetBasePath sets the "basePath" field.
+func (m *ApiSubscriptionMutation) SetBasePath(s string) {
+	m.basePath = &s
+}
+
+// BasePath returns the value of the "basePath" field in the mutation.
+func (m *ApiSubscriptionMutation) BasePath() (r string, exists bool) {
+	v := m.basePath
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBasePath returns the old "basePath" field's value of the ApiSubscription entity.
+// If the ApiSubscription object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ApiSubscriptionMutation) OldBasePath(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBasePath is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBasePath requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBasePath: %w", err)
+	}
+	return oldValue.BasePath, nil
+}
+
+// ResetBasePath resets all changes to the "basePath" field.
+func (m *ApiSubscriptionMutation) ResetBasePath() {
+	m.basePath = nil
+}
+
+// SetOwnerID sets the "owner" edge to the Application entity by id.
+func (m *ApiSubscriptionMutation) SetOwnerID(id int) {
+	m.owner = &id
+}
+
+// ClearOwner clears the "owner" edge to the Application entity.
+func (m *ApiSubscriptionMutation) ClearOwner() {
+	m.clearedowner = true
+}
+
+// OwnerCleared reports if the "owner" edge to the Application entity was cleared.
+func (m *ApiSubscriptionMutation) OwnerCleared() bool {
+	return m.clearedowner
+}
+
+// OwnerID returns the "owner" edge ID in the mutation.
+func (m *ApiSubscriptionMutation) OwnerID() (id int, exists bool) {
+	if m.owner != nil {
+		return *m.owner, true
+	}
+	return
+}
+
+// OwnerIDs returns the "owner" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// OwnerID instead. It exists only for internal usage by the builders.
+func (m *ApiSubscriptionMutation) OwnerIDs() (ids []int) {
+	if id := m.owner; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetOwner resets all changes to the "owner" edge.
+func (m *ApiSubscriptionMutation) ResetOwner() {
+	m.owner = nil
+	m.clearedowner = false
+}
+
+// Where appends a list predicates to the ApiSubscriptionMutation builder.
+func (m *ApiSubscriptionMutation) Where(ps ...predicate.ApiSubscription) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ApiSubscriptionMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ApiSubscriptionMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ApiSubscription, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ApiSubscriptionMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ApiSubscriptionMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ApiSubscription).
+func (m *ApiSubscriptionMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ApiSubscriptionMutation) Fields() []string {
+	fields := make([]string, 0, 2)
+	if m._type != nil {
+		fields = append(fields, apisubscription.FieldType)
+	}
+	if m.basePath != nil {
+		fields = append(fields, apisubscription.FieldBasePath)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ApiSubscriptionMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case apisubscription.FieldType:
+		return m.GetType()
+	case apisubscription.FieldBasePath:
+		return m.BasePath()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ApiSubscriptionMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case apisubscription.FieldType:
+		return m.OldType(ctx)
+	case apisubscription.FieldBasePath:
+		return m.OldBasePath(ctx)
+	}
+	return nil, fmt.Errorf("unknown ApiSubscription field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ApiSubscriptionMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case apisubscription.FieldType:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetType(v)
+		return nil
+	case apisubscription.FieldBasePath:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBasePath(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ApiSubscription field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ApiSubscriptionMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ApiSubscriptionMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ApiSubscriptionMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown ApiSubscription numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ApiSubscriptionMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ApiSubscriptionMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ApiSubscriptionMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown ApiSubscription nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ApiSubscriptionMutation) ResetField(name string) error {
+	switch name {
+	case apisubscription.FieldType:
+		m.ResetType()
+		return nil
+	case apisubscription.FieldBasePath:
+		m.ResetBasePath()
+		return nil
+	}
+	return fmt.Errorf("unknown ApiSubscription field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ApiSubscriptionMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.owner != nil {
+		edges = append(edges, apisubscription.EdgeOwner)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ApiSubscriptionMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case apisubscription.EdgeOwner:
+		if id := m.owner; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ApiSubscriptionMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ApiSubscriptionMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ApiSubscriptionMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedowner {
+		edges = append(edges, apisubscription.EdgeOwner)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ApiSubscriptionMutation) EdgeCleared(name string) bool {
+	switch name {
+	case apisubscription.EdgeOwner:
+		return m.clearedowner
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ApiSubscriptionMutation) ClearEdge(name string) error {
+	switch name {
+	case apisubscription.EdgeOwner:
+		m.ClearOwner()
+		return nil
+	}
+	return fmt.Errorf("unknown ApiSubscription unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ApiSubscriptionMutation) ResetEdge(name string) error {
+	switch name {
+	case apisubscription.EdgeOwner:
+		m.ResetOwner()
+		return nil
+	}
+	return fmt.Errorf("unknown ApiSubscription edge %s", name)
+}
+
+// ApplicationMutation represents an operation that mutates the Application nodes in the graph.
+type ApplicationMutation struct {
+	config
+	op                       Op
+	typ                      string
+	id                       *int
+	name                     *string
+	zone                     *string
+	clientId                 *string
+	clientSecret             *string
+	clearedFields            map[string]struct{}
+	owner                    *int
+	clearedowner             bool
+	subscribed_apis          map[int]struct{}
+	removedsubscribed_apis   map[int]struct{}
+	clearedsubscribed_apis   bool
+	subscribed_events        map[int]struct{}
+	removedsubscribed_events map[int]struct{}
+	clearedsubscribed_events bool
+	done                     bool
+	oldValue                 func(context.Context) (*Application, error)
+	predicates               []predicate.Application
 }
 
 var _ ent.Mutation = (*ApplicationMutation)(nil)
@@ -328,6 +785,114 @@ func (m *ApplicationMutation) ResetOwner() {
 	m.clearedowner = false
 }
 
+// AddSubscribedAPIIDs adds the "subscribed_apis" edge to the ApiSubscription entity by ids.
+func (m *ApplicationMutation) AddSubscribedAPIIDs(ids ...int) {
+	if m.subscribed_apis == nil {
+		m.subscribed_apis = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.subscribed_apis[ids[i]] = struct{}{}
+	}
+}
+
+// ClearSubscribedApis clears the "subscribed_apis" edge to the ApiSubscription entity.
+func (m *ApplicationMutation) ClearSubscribedApis() {
+	m.clearedsubscribed_apis = true
+}
+
+// SubscribedApisCleared reports if the "subscribed_apis" edge to the ApiSubscription entity was cleared.
+func (m *ApplicationMutation) SubscribedApisCleared() bool {
+	return m.clearedsubscribed_apis
+}
+
+// RemoveSubscribedAPIIDs removes the "subscribed_apis" edge to the ApiSubscription entity by IDs.
+func (m *ApplicationMutation) RemoveSubscribedAPIIDs(ids ...int) {
+	if m.removedsubscribed_apis == nil {
+		m.removedsubscribed_apis = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.subscribed_apis, ids[i])
+		m.removedsubscribed_apis[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedSubscribedApis returns the removed IDs of the "subscribed_apis" edge to the ApiSubscription entity.
+func (m *ApplicationMutation) RemovedSubscribedApisIDs() (ids []int) {
+	for id := range m.removedsubscribed_apis {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// SubscribedApisIDs returns the "subscribed_apis" edge IDs in the mutation.
+func (m *ApplicationMutation) SubscribedApisIDs() (ids []int) {
+	for id := range m.subscribed_apis {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetSubscribedApis resets all changes to the "subscribed_apis" edge.
+func (m *ApplicationMutation) ResetSubscribedApis() {
+	m.subscribed_apis = nil
+	m.clearedsubscribed_apis = false
+	m.removedsubscribed_apis = nil
+}
+
+// AddSubscribedEventIDs adds the "subscribed_events" edge to the EventSubscription entity by ids.
+func (m *ApplicationMutation) AddSubscribedEventIDs(ids ...int) {
+	if m.subscribed_events == nil {
+		m.subscribed_events = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.subscribed_events[ids[i]] = struct{}{}
+	}
+}
+
+// ClearSubscribedEvents clears the "subscribed_events" edge to the EventSubscription entity.
+func (m *ApplicationMutation) ClearSubscribedEvents() {
+	m.clearedsubscribed_events = true
+}
+
+// SubscribedEventsCleared reports if the "subscribed_events" edge to the EventSubscription entity was cleared.
+func (m *ApplicationMutation) SubscribedEventsCleared() bool {
+	return m.clearedsubscribed_events
+}
+
+// RemoveSubscribedEventIDs removes the "subscribed_events" edge to the EventSubscription entity by IDs.
+func (m *ApplicationMutation) RemoveSubscribedEventIDs(ids ...int) {
+	if m.removedsubscribed_events == nil {
+		m.removedsubscribed_events = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.subscribed_events, ids[i])
+		m.removedsubscribed_events[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedSubscribedEvents returns the removed IDs of the "subscribed_events" edge to the EventSubscription entity.
+func (m *ApplicationMutation) RemovedSubscribedEventsIDs() (ids []int) {
+	for id := range m.removedsubscribed_events {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// SubscribedEventsIDs returns the "subscribed_events" edge IDs in the mutation.
+func (m *ApplicationMutation) SubscribedEventsIDs() (ids []int) {
+	for id := range m.subscribed_events {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetSubscribedEvents resets all changes to the "subscribed_events" edge.
+func (m *ApplicationMutation) ResetSubscribedEvents() {
+	m.subscribed_events = nil
+	m.clearedsubscribed_events = false
+	m.removedsubscribed_events = nil
+}
+
 // Where appends a list predicates to the ApplicationMutation builder.
 func (m *ApplicationMutation) Where(ps ...predicate.Application) {
 	m.predicates = append(m.predicates, ps...)
@@ -512,9 +1077,15 @@ func (m *ApplicationMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ApplicationMutation) AddedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 3)
 	if m.owner != nil {
 		edges = append(edges, application.EdgeOwner)
+	}
+	if m.subscribed_apis != nil {
+		edges = append(edges, application.EdgeSubscribedApis)
+	}
+	if m.subscribed_events != nil {
+		edges = append(edges, application.EdgeSubscribedEvents)
 	}
 	return edges
 }
@@ -527,27 +1098,65 @@ func (m *ApplicationMutation) AddedIDs(name string) []ent.Value {
 		if id := m.owner; id != nil {
 			return []ent.Value{*id}
 		}
+	case application.EdgeSubscribedApis:
+		ids := make([]ent.Value, 0, len(m.subscribed_apis))
+		for id := range m.subscribed_apis {
+			ids = append(ids, id)
+		}
+		return ids
+	case application.EdgeSubscribedEvents:
+		ids := make([]ent.Value, 0, len(m.subscribed_events))
+		for id := range m.subscribed_events {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ApplicationMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 3)
+	if m.removedsubscribed_apis != nil {
+		edges = append(edges, application.EdgeSubscribedApis)
+	}
+	if m.removedsubscribed_events != nil {
+		edges = append(edges, application.EdgeSubscribedEvents)
+	}
 	return edges
 }
 
 // RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
 // the given name in this mutation.
 func (m *ApplicationMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case application.EdgeSubscribedApis:
+		ids := make([]ent.Value, 0, len(m.removedsubscribed_apis))
+		for id := range m.removedsubscribed_apis {
+			ids = append(ids, id)
+		}
+		return ids
+	case application.EdgeSubscribedEvents:
+		ids := make([]ent.Value, 0, len(m.removedsubscribed_events))
+		for id := range m.removedsubscribed_events {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ApplicationMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 3)
 	if m.clearedowner {
 		edges = append(edges, application.EdgeOwner)
+	}
+	if m.clearedsubscribed_apis {
+		edges = append(edges, application.EdgeSubscribedApis)
+	}
+	if m.clearedsubscribed_events {
+		edges = append(edges, application.EdgeSubscribedEvents)
 	}
 	return edges
 }
@@ -558,6 +1167,10 @@ func (m *ApplicationMutation) EdgeCleared(name string) bool {
 	switch name {
 	case application.EdgeOwner:
 		return m.clearedowner
+	case application.EdgeSubscribedApis:
+		return m.clearedsubscribed_apis
+	case application.EdgeSubscribedEvents:
+		return m.clearedsubscribed_events
 	}
 	return false
 }
@@ -580,8 +1193,461 @@ func (m *ApplicationMutation) ResetEdge(name string) error {
 	case application.EdgeOwner:
 		m.ResetOwner()
 		return nil
+	case application.EdgeSubscribedApis:
+		m.ResetSubscribedApis()
+		return nil
+	case application.EdgeSubscribedEvents:
+		m.ResetSubscribedEvents()
+		return nil
 	}
 	return fmt.Errorf("unknown Application edge %s", name)
+}
+
+// EventSubscriptionMutation represents an operation that mutates the EventSubscription nodes in the graph.
+type EventSubscriptionMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *int
+	_type         *string
+	eventType     *string
+	clearedFields map[string]struct{}
+	owner         *int
+	clearedowner  bool
+	done          bool
+	oldValue      func(context.Context) (*EventSubscription, error)
+	predicates    []predicate.EventSubscription
+}
+
+var _ ent.Mutation = (*EventSubscriptionMutation)(nil)
+
+// eventsubscriptionOption allows management of the mutation configuration using functional options.
+type eventsubscriptionOption func(*EventSubscriptionMutation)
+
+// newEventSubscriptionMutation creates new mutation for the EventSubscription entity.
+func newEventSubscriptionMutation(c config, op Op, opts ...eventsubscriptionOption) *EventSubscriptionMutation {
+	m := &EventSubscriptionMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeEventSubscription,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withEventSubscriptionID sets the ID field of the mutation.
+func withEventSubscriptionID(id int) eventsubscriptionOption {
+	return func(m *EventSubscriptionMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *EventSubscription
+		)
+		m.oldValue = func(ctx context.Context) (*EventSubscription, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().EventSubscription.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withEventSubscription sets the old EventSubscription of the mutation.
+func withEventSubscription(node *EventSubscription) eventsubscriptionOption {
+	return func(m *EventSubscriptionMutation) {
+		m.oldValue = func(context.Context) (*EventSubscription, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m EventSubscriptionMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m EventSubscriptionMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *EventSubscriptionMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *EventSubscriptionMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().EventSubscription.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetType sets the "type" field.
+func (m *EventSubscriptionMutation) SetType(s string) {
+	m._type = &s
+}
+
+// GetType returns the value of the "type" field in the mutation.
+func (m *EventSubscriptionMutation) GetType() (r string, exists bool) {
+	v := m._type
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldType returns the old "type" field's value of the EventSubscription entity.
+// If the EventSubscription object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventSubscriptionMutation) OldType(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldType is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldType requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldType: %w", err)
+	}
+	return oldValue.Type, nil
+}
+
+// ResetType resets all changes to the "type" field.
+func (m *EventSubscriptionMutation) ResetType() {
+	m._type = nil
+}
+
+// SetEventType sets the "eventType" field.
+func (m *EventSubscriptionMutation) SetEventType(s string) {
+	m.eventType = &s
+}
+
+// EventType returns the value of the "eventType" field in the mutation.
+func (m *EventSubscriptionMutation) EventType() (r string, exists bool) {
+	v := m.eventType
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEventType returns the old "eventType" field's value of the EventSubscription entity.
+// If the EventSubscription object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventSubscriptionMutation) OldEventType(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEventType is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEventType requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEventType: %w", err)
+	}
+	return oldValue.EventType, nil
+}
+
+// ResetEventType resets all changes to the "eventType" field.
+func (m *EventSubscriptionMutation) ResetEventType() {
+	m.eventType = nil
+}
+
+// SetOwnerID sets the "owner" edge to the Application entity by id.
+func (m *EventSubscriptionMutation) SetOwnerID(id int) {
+	m.owner = &id
+}
+
+// ClearOwner clears the "owner" edge to the Application entity.
+func (m *EventSubscriptionMutation) ClearOwner() {
+	m.clearedowner = true
+}
+
+// OwnerCleared reports if the "owner" edge to the Application entity was cleared.
+func (m *EventSubscriptionMutation) OwnerCleared() bool {
+	return m.clearedowner
+}
+
+// OwnerID returns the "owner" edge ID in the mutation.
+func (m *EventSubscriptionMutation) OwnerID() (id int, exists bool) {
+	if m.owner != nil {
+		return *m.owner, true
+	}
+	return
+}
+
+// OwnerIDs returns the "owner" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// OwnerID instead. It exists only for internal usage by the builders.
+func (m *EventSubscriptionMutation) OwnerIDs() (ids []int) {
+	if id := m.owner; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetOwner resets all changes to the "owner" edge.
+func (m *EventSubscriptionMutation) ResetOwner() {
+	m.owner = nil
+	m.clearedowner = false
+}
+
+// Where appends a list predicates to the EventSubscriptionMutation builder.
+func (m *EventSubscriptionMutation) Where(ps ...predicate.EventSubscription) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the EventSubscriptionMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *EventSubscriptionMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.EventSubscription, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *EventSubscriptionMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *EventSubscriptionMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (EventSubscription).
+func (m *EventSubscriptionMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *EventSubscriptionMutation) Fields() []string {
+	fields := make([]string, 0, 2)
+	if m._type != nil {
+		fields = append(fields, eventsubscription.FieldType)
+	}
+	if m.eventType != nil {
+		fields = append(fields, eventsubscription.FieldEventType)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *EventSubscriptionMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case eventsubscription.FieldType:
+		return m.GetType()
+	case eventsubscription.FieldEventType:
+		return m.EventType()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *EventSubscriptionMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case eventsubscription.FieldType:
+		return m.OldType(ctx)
+	case eventsubscription.FieldEventType:
+		return m.OldEventType(ctx)
+	}
+	return nil, fmt.Errorf("unknown EventSubscription field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *EventSubscriptionMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case eventsubscription.FieldType:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetType(v)
+		return nil
+	case eventsubscription.FieldEventType:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEventType(v)
+		return nil
+	}
+	return fmt.Errorf("unknown EventSubscription field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *EventSubscriptionMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *EventSubscriptionMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *EventSubscriptionMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown EventSubscription numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *EventSubscriptionMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *EventSubscriptionMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *EventSubscriptionMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown EventSubscription nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *EventSubscriptionMutation) ResetField(name string) error {
+	switch name {
+	case eventsubscription.FieldType:
+		m.ResetType()
+		return nil
+	case eventsubscription.FieldEventType:
+		m.ResetEventType()
+		return nil
+	}
+	return fmt.Errorf("unknown EventSubscription field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *EventSubscriptionMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.owner != nil {
+		edges = append(edges, eventsubscription.EdgeOwner)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *EventSubscriptionMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case eventsubscription.EdgeOwner:
+		if id := m.owner; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *EventSubscriptionMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *EventSubscriptionMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *EventSubscriptionMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedowner {
+		edges = append(edges, eventsubscription.EdgeOwner)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *EventSubscriptionMutation) EdgeCleared(name string) bool {
+	switch name {
+	case eventsubscription.EdgeOwner:
+		return m.clearedowner
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *EventSubscriptionMutation) ClearEdge(name string) error {
+	switch name {
+	case eventsubscription.EdgeOwner:
+		m.ClearOwner()
+		return nil
+	}
+	return fmt.Errorf("unknown EventSubscription unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *EventSubscriptionMutation) ResetEdge(name string) error {
+	switch name {
+	case eventsubscription.EdgeOwner:
+		m.ResetOwner()
+		return nil
+	}
+	return fmt.Errorf("unknown EventSubscription edge %s", name)
 }
 
 // TeamMutation represents an operation that mutates the Team nodes in the graph.

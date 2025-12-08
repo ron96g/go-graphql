@@ -22,12 +22,28 @@ func (r *queryResolver) Nodes(ctx context.Context, ids []int) ([]ent.Noder, erro
 	return r.client.Noders(ctx, ids)
 }
 
+// APISubscriptions is the resolver for the apiSubscriptions field.
+func (r *queryResolver) APISubscriptions(ctx context.Context, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.ApiSubscriptionWhereInput) (*ent.ApiSubscriptionConnection, error) {
+	return r.client.Debug().ApiSubscription.Query().
+		Paginate(ctx, after, first, before, last,
+			ent.WithApiSubscriptionFilter(where.Filter),
+		)
+}
+
 // Applications is the resolver for the applications field.
 func (r *queryResolver) Applications(ctx context.Context, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy []*ent.ApplicationOrder, where *ent.ApplicationWhereInput) (*ent.ApplicationConnection, error) {
 	return r.client.Debug().Application.Query().
 		Paginate(ctx, after, first, before, last,
 			ent.WithApplicationOrder(orderBy),
 			ent.WithApplicationFilter(where.Filter),
+		)
+}
+
+// EventSubscriptions is the resolver for the eventSubscriptions field.
+func (r *queryResolver) EventSubscriptions(ctx context.Context, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.EventSubscriptionWhereInput) (*ent.EventSubscriptionConnection, error) {
+	return r.client.Debug().EventSubscription.Query().
+		Paginate(ctx, after, first, before, last,
+			ent.WithEventSubscriptionFilter(where.Filter),
 		)
 }
 

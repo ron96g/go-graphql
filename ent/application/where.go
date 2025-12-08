@@ -356,6 +356,52 @@ func HasOwnerWith(preds ...predicate.Team) predicate.Application {
 	})
 }
 
+// HasSubscribedApis applies the HasEdge predicate on the "subscribed_apis" edge.
+func HasSubscribedApis() predicate.Application {
+	return predicate.Application(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, SubscribedApisTable, SubscribedApisColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasSubscribedApisWith applies the HasEdge predicate on the "subscribed_apis" edge with a given conditions (other predicates).
+func HasSubscribedApisWith(preds ...predicate.ApiSubscription) predicate.Application {
+	return predicate.Application(func(s *sql.Selector) {
+		step := newSubscribedApisStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasSubscribedEvents applies the HasEdge predicate on the "subscribed_events" edge.
+func HasSubscribedEvents() predicate.Application {
+	return predicate.Application(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, SubscribedEventsTable, SubscribedEventsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasSubscribedEventsWith applies the HasEdge predicate on the "subscribed_events" edge with a given conditions (other predicates).
+func HasSubscribedEventsWith(preds ...predicate.EventSubscription) predicate.Application {
+	return predicate.Application(func(s *sql.Selector) {
+		step := newSubscribedEventsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.Application) predicate.Application {
 	return predicate.Application(sql.AndPredicates(predicates...))

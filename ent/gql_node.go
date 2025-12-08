@@ -14,7 +14,9 @@ import (
 	"entgo.io/ent/dialect/sql/schema"
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/hashicorp/go-multierror"
+	"github.com/ron96g/go-graphql/ent/apisubscription"
 	"github.com/ron96g/go-graphql/ent/application"
+	"github.com/ron96g/go-graphql/ent/eventsubscription"
 	"github.com/ron96g/go-graphql/ent/team"
 	"golang.org/x/sync/semaphore"
 )
@@ -24,10 +26,20 @@ type Noder interface {
 	IsNode()
 }
 
+var apisubscriptionImplementors = []string{"ApiSubscription", "Node"}
+
+// IsNode implements the Node interface check for GQLGen.
+func (*ApiSubscription) IsNode() {}
+
 var applicationImplementors = []string{"Application", "Node"}
 
 // IsNode implements the Node interface check for GQLGen.
 func (*Application) IsNode() {}
+
+var eventsubscriptionImplementors = []string{"EventSubscription", "Node"}
+
+// IsNode implements the Node interface check for GQLGen.
+func (*EventSubscription) IsNode() {}
 
 var teamImplementors = []string{"Team", "Node"}
 
@@ -92,11 +104,29 @@ func (c *Client) Noder(ctx context.Context, id int, opts ...NodeOption) (_ Noder
 
 func (c *Client) noder(ctx context.Context, table string, id int) (Noder, error) {
 	switch table {
+	case apisubscription.Table:
+		query := c.ApiSubscription.Query().
+			Where(apisubscription.ID(id))
+		if fc := graphql.GetFieldContext(ctx); fc != nil {
+			if err := query.collectField(ctx, true, graphql.GetOperationContext(ctx), fc.Field, nil, apisubscriptionImplementors...); err != nil {
+				return nil, err
+			}
+		}
+		return query.Only(ctx)
 	case application.Table:
 		query := c.Application.Query().
 			Where(application.ID(id))
 		if fc := graphql.GetFieldContext(ctx); fc != nil {
 			if err := query.collectField(ctx, true, graphql.GetOperationContext(ctx), fc.Field, nil, applicationImplementors...); err != nil {
+				return nil, err
+			}
+		}
+		return query.Only(ctx)
+	case eventsubscription.Table:
+		query := c.EventSubscription.Query().
+			Where(eventsubscription.ID(id))
+		if fc := graphql.GetFieldContext(ctx); fc != nil {
+			if err := query.collectField(ctx, true, graphql.GetOperationContext(ctx), fc.Field, nil, eventsubscriptionImplementors...); err != nil {
 				return nil, err
 			}
 		}
@@ -183,10 +213,42 @@ func (c *Client) noders(ctx context.Context, table string, ids []int) ([]Noder, 
 		idmap[id] = append(idmap[id], &noders[i])
 	}
 	switch table {
+	case apisubscription.Table:
+		query := c.ApiSubscription.Query().
+			Where(apisubscription.IDIn(ids...))
+		query, err := query.CollectFields(ctx, apisubscriptionImplementors...)
+		if err != nil {
+			return nil, err
+		}
+		nodes, err := query.All(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, node := range nodes {
+			for _, noder := range idmap[node.ID] {
+				*noder = node
+			}
+		}
 	case application.Table:
 		query := c.Application.Query().
 			Where(application.IDIn(ids...))
 		query, err := query.CollectFields(ctx, applicationImplementors...)
+		if err != nil {
+			return nil, err
+		}
+		nodes, err := query.All(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, node := range nodes {
+			for _, noder := range idmap[node.ID] {
+				*noder = node
+			}
+		}
+	case eventsubscription.Table:
+		query := c.EventSubscription.Query().
+			Where(eventsubscription.IDIn(ids...))
+		query, err := query.CollectFields(ctx, eventsubscriptionImplementors...)
 		if err != nil {
 			return nil, err
 		}

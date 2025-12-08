@@ -8,26 +8,106 @@ import (
 	"github.com/ron96g/go-graphql/ent/team"
 )
 
-// CreateApplicationInput represents a mutation input for creating applications.
-type CreateApplicationInput struct {
-	Name         string
-	Zone         string
-	ClientId     string
-	ClientSecret string
-	OwnerID      int
+// CreateApiSubscriptionInput represents a mutation input for creating apisubscriptions.
+type CreateApiSubscriptionInput struct {
+	Type     string
+	BasePath string
+	OwnerID  int
 }
 
-// Mutate applies the CreateApplicationInput on the ApplicationMutation builder.
-func (i *CreateApplicationInput) Mutate(m *ApplicationMutation) {
-	m.SetName(i.Name)
-	m.SetZone(i.Zone)
-	m.SetClientId(i.ClientId)
-	m.SetClientSecret(i.ClientSecret)
+// Mutate applies the CreateApiSubscriptionInput on the ApiSubscriptionMutation builder.
+func (i *CreateApiSubscriptionInput) Mutate(m *ApiSubscriptionMutation) {
+	m.SetType(i.Type)
+	m.SetBasePath(i.BasePath)
 	m.SetOwnerID(i.OwnerID)
 }
 
-// SetInput applies the change-set in the CreateApplicationInput on the ApplicationCreate builder.
-func (c *ApplicationCreate) SetInput(i CreateApplicationInput) *ApplicationCreate {
+// SetInput applies the change-set in the CreateApiSubscriptionInput on the ApiSubscriptionCreate builder.
+func (c *ApiSubscriptionCreate) SetInput(i CreateApiSubscriptionInput) *ApiSubscriptionCreate {
+	i.Mutate(c.Mutation())
+	return c
+}
+
+// UpdateApiSubscriptionInput represents a mutation input for updating apisubscriptions.
+type UpdateApiSubscriptionInput struct {
+	Type     *string
+	BasePath *string
+	OwnerID  *int
+}
+
+// Mutate applies the UpdateApiSubscriptionInput on the ApiSubscriptionMutation builder.
+func (i *UpdateApiSubscriptionInput) Mutate(m *ApiSubscriptionMutation) {
+	if v := i.Type; v != nil {
+		m.SetType(*v)
+	}
+	if v := i.BasePath; v != nil {
+		m.SetBasePath(*v)
+	}
+	if v := i.OwnerID; v != nil {
+		m.SetOwnerID(*v)
+	}
+}
+
+// SetInput applies the change-set in the UpdateApiSubscriptionInput on the ApiSubscriptionUpdate builder.
+func (c *ApiSubscriptionUpdate) SetInput(i UpdateApiSubscriptionInput) *ApiSubscriptionUpdate {
+	i.Mutate(c.Mutation())
+	return c
+}
+
+// SetInput applies the change-set in the UpdateApiSubscriptionInput on the ApiSubscriptionUpdateOne builder.
+func (c *ApiSubscriptionUpdateOne) SetInput(i UpdateApiSubscriptionInput) *ApiSubscriptionUpdateOne {
+	i.Mutate(c.Mutation())
+	return c
+}
+
+// CreateEventSubscriptionInput represents a mutation input for creating eventsubscriptions.
+type CreateEventSubscriptionInput struct {
+	Type      string
+	EventType string
+	OwnerID   int
+}
+
+// Mutate applies the CreateEventSubscriptionInput on the EventSubscriptionMutation builder.
+func (i *CreateEventSubscriptionInput) Mutate(m *EventSubscriptionMutation) {
+	m.SetType(i.Type)
+	m.SetEventType(i.EventType)
+	m.SetOwnerID(i.OwnerID)
+}
+
+// SetInput applies the change-set in the CreateEventSubscriptionInput on the EventSubscriptionCreate builder.
+func (c *EventSubscriptionCreate) SetInput(i CreateEventSubscriptionInput) *EventSubscriptionCreate {
+	i.Mutate(c.Mutation())
+	return c
+}
+
+// UpdateEventSubscriptionInput represents a mutation input for updating eventsubscriptions.
+type UpdateEventSubscriptionInput struct {
+	Type      *string
+	EventType *string
+	OwnerID   *int
+}
+
+// Mutate applies the UpdateEventSubscriptionInput on the EventSubscriptionMutation builder.
+func (i *UpdateEventSubscriptionInput) Mutate(m *EventSubscriptionMutation) {
+	if v := i.Type; v != nil {
+		m.SetType(*v)
+	}
+	if v := i.EventType; v != nil {
+		m.SetEventType(*v)
+	}
+	if v := i.OwnerID; v != nil {
+		m.SetOwnerID(*v)
+	}
+}
+
+// SetInput applies the change-set in the UpdateEventSubscriptionInput on the EventSubscriptionUpdate builder.
+func (c *EventSubscriptionUpdate) SetInput(i UpdateEventSubscriptionInput) *EventSubscriptionUpdate {
+	i.Mutate(c.Mutation())
+	return c
+}
+
+// SetInput applies the change-set in the UpdateEventSubscriptionInput on the EventSubscriptionUpdateOne builder.
+func (c *EventSubscriptionUpdateOne) SetInput(i UpdateEventSubscriptionInput) *EventSubscriptionUpdateOne {
 	i.Mutate(c.Mutation())
 	return c
 }

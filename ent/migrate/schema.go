@@ -8,6 +8,27 @@ import (
 )
 
 var (
+	// APISubscriptionsColumns holds the columns for the "api_subscriptions" table.
+	APISubscriptionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "type", Type: field.TypeString},
+		{Name: "base_path", Type: field.TypeString},
+		{Name: "application_subscribed_apis", Type: field.TypeInt},
+	}
+	// APISubscriptionsTable holds the schema information for the "api_subscriptions" table.
+	APISubscriptionsTable = &schema.Table{
+		Name:       "api_subscriptions",
+		Columns:    APISubscriptionsColumns,
+		PrimaryKey: []*schema.Column{APISubscriptionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "api_subscriptions_applications_subscribed_apis",
+				Columns:    []*schema.Column{APISubscriptionsColumns[3]},
+				RefColumns: []*schema.Column{ApplicationsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+	}
 	// ApplicationsColumns holds the columns for the "applications" table.
 	ApplicationsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -31,6 +52,27 @@ var (
 			},
 		},
 	}
+	// EventSubscriptionsColumns holds the columns for the "event_subscriptions" table.
+	EventSubscriptionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "type", Type: field.TypeString},
+		{Name: "event_type", Type: field.TypeString},
+		{Name: "application_subscribed_events", Type: field.TypeInt},
+	}
+	// EventSubscriptionsTable holds the schema information for the "event_subscriptions" table.
+	EventSubscriptionsTable = &schema.Table{
+		Name:       "event_subscriptions",
+		Columns:    EventSubscriptionsColumns,
+		PrimaryKey: []*schema.Column{EventSubscriptionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "event_subscriptions_applications_subscribed_events",
+				Columns:    []*schema.Column{EventSubscriptionsColumns[3]},
+				RefColumns: []*schema.Column{ApplicationsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+	}
 	// TeamsColumns holds the columns for the "teams" table.
 	TeamsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -47,11 +89,15 @@ var (
 	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
+		APISubscriptionsTable,
 		ApplicationsTable,
+		EventSubscriptionsTable,
 		TeamsTable,
 	}
 )
 
 func init() {
+	APISubscriptionsTable.ForeignKeys[0].RefTable = ApplicationsTable
 	ApplicationsTable.ForeignKeys[0].RefTable = TeamsTable
+	EventSubscriptionsTable.ForeignKeys[0].RefTable = ApplicationsTable
 }

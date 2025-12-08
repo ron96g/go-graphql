@@ -8,7 +8,63 @@ import (
 	"github.com/99designs/gqlgen/graphql"
 )
 
+func (_m *ApiSubscription) Owner(ctx context.Context) (*Application, error) {
+	result, err := _m.Edges.OwnerOrErr()
+	if IsNotLoaded(err) {
+		result, err = _m.QueryOwner().Only(ctx)
+	}
+	return result, err
+}
+
 func (_m *Application) Owner(ctx context.Context) (*Team, error) {
+	result, err := _m.Edges.OwnerOrErr()
+	if IsNotLoaded(err) {
+		result, err = _m.QueryOwner().Only(ctx)
+	}
+	return result, err
+}
+
+func (_m *Application) SubscribedApis(
+	ctx context.Context, after *Cursor, first *int, before *Cursor, last *int, where *ApiSubscriptionWhereInput,
+) (*ApiSubscriptionConnection, error) {
+	opts := []ApiSubscriptionPaginateOption{
+		WithApiSubscriptionFilter(where.Filter),
+	}
+	alias := graphql.GetFieldContext(ctx).Field.Alias
+	totalCount, hasTotalCount := _m.Edges.totalCount[1][alias]
+	if nodes, err := _m.NamedSubscribedApis(alias); err == nil || hasTotalCount {
+		pager, err := newApiSubscriptionPager(opts, last != nil)
+		if err != nil {
+			return nil, err
+		}
+		conn := &ApiSubscriptionConnection{Edges: []*ApiSubscriptionEdge{}, TotalCount: totalCount}
+		conn.build(nodes, pager, after, first, before, last)
+		return conn, nil
+	}
+	return _m.QuerySubscribedApis().Paginate(ctx, after, first, before, last, opts...)
+}
+
+func (_m *Application) SubscribedEvents(
+	ctx context.Context, after *Cursor, first *int, before *Cursor, last *int, where *EventSubscriptionWhereInput,
+) (*EventSubscriptionConnection, error) {
+	opts := []EventSubscriptionPaginateOption{
+		WithEventSubscriptionFilter(where.Filter),
+	}
+	alias := graphql.GetFieldContext(ctx).Field.Alias
+	totalCount, hasTotalCount := _m.Edges.totalCount[2][alias]
+	if nodes, err := _m.NamedSubscribedEvents(alias); err == nil || hasTotalCount {
+		pager, err := newEventSubscriptionPager(opts, last != nil)
+		if err != nil {
+			return nil, err
+		}
+		conn := &EventSubscriptionConnection{Edges: []*EventSubscriptionEdge{}, TotalCount: totalCount}
+		conn.build(nodes, pager, after, first, before, last)
+		return conn, nil
+	}
+	return _m.QuerySubscribedEvents().Paginate(ctx, after, first, before, last, opts...)
+}
+
+func (_m *EventSubscription) Owner(ctx context.Context) (*Application, error) {
 	result, err := _m.Edges.OwnerOrErr()
 	if IsNotLoaded(err) {
 		result, err = _m.QueryOwner().Only(ctx)

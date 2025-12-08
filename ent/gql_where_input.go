@@ -7,10 +7,266 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/ron96g/go-graphql/ent/apisubscription"
 	"github.com/ron96g/go-graphql/ent/application"
+	"github.com/ron96g/go-graphql/ent/eventsubscription"
 	"github.com/ron96g/go-graphql/ent/predicate"
 	"github.com/ron96g/go-graphql/ent/team"
 )
+
+// ApiSubscriptionWhereInput represents a where input for filtering ApiSubscription queries.
+type ApiSubscriptionWhereInput struct {
+	Predicates []predicate.ApiSubscription  `json:"-"`
+	Not        *ApiSubscriptionWhereInput   `json:"not,omitempty"`
+	Or         []*ApiSubscriptionWhereInput `json:"or,omitempty"`
+	And        []*ApiSubscriptionWhereInput `json:"and,omitempty"`
+
+	// "id" field predicates.
+	ID      *int  `json:"id,omitempty"`
+	IDNEQ   *int  `json:"idNEQ,omitempty"`
+	IDIn    []int `json:"idIn,omitempty"`
+	IDNotIn []int `json:"idNotIn,omitempty"`
+	IDGT    *int  `json:"idGT,omitempty"`
+	IDGTE   *int  `json:"idGTE,omitempty"`
+	IDLT    *int  `json:"idLT,omitempty"`
+	IDLTE   *int  `json:"idLTE,omitempty"`
+
+	// "type" field predicates.
+	Type             *string  `json:"type,omitempty"`
+	TypeNEQ          *string  `json:"typeNEQ,omitempty"`
+	TypeIn           []string `json:"typeIn,omitempty"`
+	TypeNotIn        []string `json:"typeNotIn,omitempty"`
+	TypeGT           *string  `json:"typeGT,omitempty"`
+	TypeGTE          *string  `json:"typeGTE,omitempty"`
+	TypeLT           *string  `json:"typeLT,omitempty"`
+	TypeLTE          *string  `json:"typeLTE,omitempty"`
+	TypeContains     *string  `json:"typeContains,omitempty"`
+	TypeHasPrefix    *string  `json:"typeHasPrefix,omitempty"`
+	TypeHasSuffix    *string  `json:"typeHasSuffix,omitempty"`
+	TypeEqualFold    *string  `json:"typeEqualFold,omitempty"`
+	TypeContainsFold *string  `json:"typeContainsFold,omitempty"`
+
+	// "basePath" field predicates.
+	BasePath             *string  `json:"basepath,omitempty"`
+	BasePathNEQ          *string  `json:"basepathNEQ,omitempty"`
+	BasePathIn           []string `json:"basepathIn,omitempty"`
+	BasePathNotIn        []string `json:"basepathNotIn,omitempty"`
+	BasePathGT           *string  `json:"basepathGT,omitempty"`
+	BasePathGTE          *string  `json:"basepathGTE,omitempty"`
+	BasePathLT           *string  `json:"basepathLT,omitempty"`
+	BasePathLTE          *string  `json:"basepathLTE,omitempty"`
+	BasePathContains     *string  `json:"basepathContains,omitempty"`
+	BasePathHasPrefix    *string  `json:"basepathHasPrefix,omitempty"`
+	BasePathHasSuffix    *string  `json:"basepathHasSuffix,omitempty"`
+	BasePathEqualFold    *string  `json:"basepathEqualFold,omitempty"`
+	BasePathContainsFold *string  `json:"basepathContainsFold,omitempty"`
+
+	// "owner" edge predicates.
+	HasOwner     *bool                    `json:"hasOwner,omitempty"`
+	HasOwnerWith []*ApplicationWhereInput `json:"hasOwnerWith,omitempty"`
+}
+
+// AddPredicates adds custom predicates to the where input to be used during the filtering phase.
+func (i *ApiSubscriptionWhereInput) AddPredicates(predicates ...predicate.ApiSubscription) {
+	i.Predicates = append(i.Predicates, predicates...)
+}
+
+// Filter applies the ApiSubscriptionWhereInput filter on the ApiSubscriptionQuery builder.
+func (i *ApiSubscriptionWhereInput) Filter(q *ApiSubscriptionQuery) (*ApiSubscriptionQuery, error) {
+	if i == nil {
+		return q, nil
+	}
+	p, err := i.P()
+	if err != nil {
+		if err == ErrEmptyApiSubscriptionWhereInput {
+			return q, nil
+		}
+		return nil, err
+	}
+	return q.Where(p), nil
+}
+
+// ErrEmptyApiSubscriptionWhereInput is returned in case the ApiSubscriptionWhereInput is empty.
+var ErrEmptyApiSubscriptionWhereInput = errors.New("ent: empty predicate ApiSubscriptionWhereInput")
+
+// P returns a predicate for filtering apisubscriptions.
+// An error is returned if the input is empty or invalid.
+func (i *ApiSubscriptionWhereInput) P() (predicate.ApiSubscription, error) {
+	var predicates []predicate.ApiSubscription
+	if i.Not != nil {
+		p, err := i.Not.P()
+		if err != nil {
+			return nil, fmt.Errorf("%w: field 'not'", err)
+		}
+		predicates = append(predicates, apisubscription.Not(p))
+	}
+	switch n := len(i.Or); {
+	case n == 1:
+		p, err := i.Or[0].P()
+		if err != nil {
+			return nil, fmt.Errorf("%w: field 'or'", err)
+		}
+		predicates = append(predicates, p)
+	case n > 1:
+		or := make([]predicate.ApiSubscription, 0, n)
+		for _, w := range i.Or {
+			p, err := w.P()
+			if err != nil {
+				return nil, fmt.Errorf("%w: field 'or'", err)
+			}
+			or = append(or, p)
+		}
+		predicates = append(predicates, apisubscription.Or(or...))
+	}
+	switch n := len(i.And); {
+	case n == 1:
+		p, err := i.And[0].P()
+		if err != nil {
+			return nil, fmt.Errorf("%w: field 'and'", err)
+		}
+		predicates = append(predicates, p)
+	case n > 1:
+		and := make([]predicate.ApiSubscription, 0, n)
+		for _, w := range i.And {
+			p, err := w.P()
+			if err != nil {
+				return nil, fmt.Errorf("%w: field 'and'", err)
+			}
+			and = append(and, p)
+		}
+		predicates = append(predicates, apisubscription.And(and...))
+	}
+	predicates = append(predicates, i.Predicates...)
+	if i.ID != nil {
+		predicates = append(predicates, apisubscription.IDEQ(*i.ID))
+	}
+	if i.IDNEQ != nil {
+		predicates = append(predicates, apisubscription.IDNEQ(*i.IDNEQ))
+	}
+	if len(i.IDIn) > 0 {
+		predicates = append(predicates, apisubscription.IDIn(i.IDIn...))
+	}
+	if len(i.IDNotIn) > 0 {
+		predicates = append(predicates, apisubscription.IDNotIn(i.IDNotIn...))
+	}
+	if i.IDGT != nil {
+		predicates = append(predicates, apisubscription.IDGT(*i.IDGT))
+	}
+	if i.IDGTE != nil {
+		predicates = append(predicates, apisubscription.IDGTE(*i.IDGTE))
+	}
+	if i.IDLT != nil {
+		predicates = append(predicates, apisubscription.IDLT(*i.IDLT))
+	}
+	if i.IDLTE != nil {
+		predicates = append(predicates, apisubscription.IDLTE(*i.IDLTE))
+	}
+	if i.Type != nil {
+		predicates = append(predicates, apisubscription.TypeEQ(*i.Type))
+	}
+	if i.TypeNEQ != nil {
+		predicates = append(predicates, apisubscription.TypeNEQ(*i.TypeNEQ))
+	}
+	if len(i.TypeIn) > 0 {
+		predicates = append(predicates, apisubscription.TypeIn(i.TypeIn...))
+	}
+	if len(i.TypeNotIn) > 0 {
+		predicates = append(predicates, apisubscription.TypeNotIn(i.TypeNotIn...))
+	}
+	if i.TypeGT != nil {
+		predicates = append(predicates, apisubscription.TypeGT(*i.TypeGT))
+	}
+	if i.TypeGTE != nil {
+		predicates = append(predicates, apisubscription.TypeGTE(*i.TypeGTE))
+	}
+	if i.TypeLT != nil {
+		predicates = append(predicates, apisubscription.TypeLT(*i.TypeLT))
+	}
+	if i.TypeLTE != nil {
+		predicates = append(predicates, apisubscription.TypeLTE(*i.TypeLTE))
+	}
+	if i.TypeContains != nil {
+		predicates = append(predicates, apisubscription.TypeContains(*i.TypeContains))
+	}
+	if i.TypeHasPrefix != nil {
+		predicates = append(predicates, apisubscription.TypeHasPrefix(*i.TypeHasPrefix))
+	}
+	if i.TypeHasSuffix != nil {
+		predicates = append(predicates, apisubscription.TypeHasSuffix(*i.TypeHasSuffix))
+	}
+	if i.TypeEqualFold != nil {
+		predicates = append(predicates, apisubscription.TypeEqualFold(*i.TypeEqualFold))
+	}
+	if i.TypeContainsFold != nil {
+		predicates = append(predicates, apisubscription.TypeContainsFold(*i.TypeContainsFold))
+	}
+	if i.BasePath != nil {
+		predicates = append(predicates, apisubscription.BasePathEQ(*i.BasePath))
+	}
+	if i.BasePathNEQ != nil {
+		predicates = append(predicates, apisubscription.BasePathNEQ(*i.BasePathNEQ))
+	}
+	if len(i.BasePathIn) > 0 {
+		predicates = append(predicates, apisubscription.BasePathIn(i.BasePathIn...))
+	}
+	if len(i.BasePathNotIn) > 0 {
+		predicates = append(predicates, apisubscription.BasePathNotIn(i.BasePathNotIn...))
+	}
+	if i.BasePathGT != nil {
+		predicates = append(predicates, apisubscription.BasePathGT(*i.BasePathGT))
+	}
+	if i.BasePathGTE != nil {
+		predicates = append(predicates, apisubscription.BasePathGTE(*i.BasePathGTE))
+	}
+	if i.BasePathLT != nil {
+		predicates = append(predicates, apisubscription.BasePathLT(*i.BasePathLT))
+	}
+	if i.BasePathLTE != nil {
+		predicates = append(predicates, apisubscription.BasePathLTE(*i.BasePathLTE))
+	}
+	if i.BasePathContains != nil {
+		predicates = append(predicates, apisubscription.BasePathContains(*i.BasePathContains))
+	}
+	if i.BasePathHasPrefix != nil {
+		predicates = append(predicates, apisubscription.BasePathHasPrefix(*i.BasePathHasPrefix))
+	}
+	if i.BasePathHasSuffix != nil {
+		predicates = append(predicates, apisubscription.BasePathHasSuffix(*i.BasePathHasSuffix))
+	}
+	if i.BasePathEqualFold != nil {
+		predicates = append(predicates, apisubscription.BasePathEqualFold(*i.BasePathEqualFold))
+	}
+	if i.BasePathContainsFold != nil {
+		predicates = append(predicates, apisubscription.BasePathContainsFold(*i.BasePathContainsFold))
+	}
+
+	if i.HasOwner != nil {
+		p := apisubscription.HasOwner()
+		if !*i.HasOwner {
+			p = apisubscription.Not(p)
+		}
+		predicates = append(predicates, p)
+	}
+	if len(i.HasOwnerWith) > 0 {
+		with := make([]predicate.Application, 0, len(i.HasOwnerWith))
+		for _, w := range i.HasOwnerWith {
+			p, err := w.P()
+			if err != nil {
+				return nil, fmt.Errorf("%w: field 'HasOwnerWith'", err)
+			}
+			with = append(with, p)
+		}
+		predicates = append(predicates, apisubscription.HasOwnerWith(with...))
+	}
+	switch len(predicates) {
+	case 0:
+		return nil, ErrEmptyApiSubscriptionWhereInput
+	case 1:
+		return predicates[0], nil
+	default:
+		return apisubscription.And(predicates...), nil
+	}
+}
 
 // ApplicationWhereInput represents a where input for filtering Application queries.
 type ApplicationWhereInput struct {
@@ -92,6 +348,14 @@ type ApplicationWhereInput struct {
 	// "owner" edge predicates.
 	HasOwner     *bool             `json:"hasOwner,omitempty"`
 	HasOwnerWith []*TeamWhereInput `json:"hasOwnerWith,omitempty"`
+
+	// "subscribed_apis" edge predicates.
+	HasSubscribedApis     *bool                        `json:"hasSubscribedApis,omitempty"`
+	HasSubscribedApisWith []*ApiSubscriptionWhereInput `json:"hasSubscribedApisWith,omitempty"`
+
+	// "subscribed_events" edge predicates.
+	HasSubscribedEvents     *bool                          `json:"hasSubscribedEvents,omitempty"`
+	HasSubscribedEventsWith []*EventSubscriptionWhereInput `json:"hasSubscribedEventsWith,omitempty"`
 }
 
 // AddPredicates adds custom predicates to the where input to be used during the filtering phase.
@@ -364,6 +628,42 @@ func (i *ApplicationWhereInput) P() (predicate.Application, error) {
 		}
 		predicates = append(predicates, application.HasOwnerWith(with...))
 	}
+	if i.HasSubscribedApis != nil {
+		p := application.HasSubscribedApis()
+		if !*i.HasSubscribedApis {
+			p = application.Not(p)
+		}
+		predicates = append(predicates, p)
+	}
+	if len(i.HasSubscribedApisWith) > 0 {
+		with := make([]predicate.ApiSubscription, 0, len(i.HasSubscribedApisWith))
+		for _, w := range i.HasSubscribedApisWith {
+			p, err := w.P()
+			if err != nil {
+				return nil, fmt.Errorf("%w: field 'HasSubscribedApisWith'", err)
+			}
+			with = append(with, p)
+		}
+		predicates = append(predicates, application.HasSubscribedApisWith(with...))
+	}
+	if i.HasSubscribedEvents != nil {
+		p := application.HasSubscribedEvents()
+		if !*i.HasSubscribedEvents {
+			p = application.Not(p)
+		}
+		predicates = append(predicates, p)
+	}
+	if len(i.HasSubscribedEventsWith) > 0 {
+		with := make([]predicate.EventSubscription, 0, len(i.HasSubscribedEventsWith))
+		for _, w := range i.HasSubscribedEventsWith {
+			p, err := w.P()
+			if err != nil {
+				return nil, fmt.Errorf("%w: field 'HasSubscribedEventsWith'", err)
+			}
+			with = append(with, p)
+		}
+		predicates = append(predicates, application.HasSubscribedEventsWith(with...))
+	}
 	switch len(predicates) {
 	case 0:
 		return nil, ErrEmptyApplicationWhereInput
@@ -371,6 +671,260 @@ func (i *ApplicationWhereInput) P() (predicate.Application, error) {
 		return predicates[0], nil
 	default:
 		return application.And(predicates...), nil
+	}
+}
+
+// EventSubscriptionWhereInput represents a where input for filtering EventSubscription queries.
+type EventSubscriptionWhereInput struct {
+	Predicates []predicate.EventSubscription  `json:"-"`
+	Not        *EventSubscriptionWhereInput   `json:"not,omitempty"`
+	Or         []*EventSubscriptionWhereInput `json:"or,omitempty"`
+	And        []*EventSubscriptionWhereInput `json:"and,omitempty"`
+
+	// "id" field predicates.
+	ID      *int  `json:"id,omitempty"`
+	IDNEQ   *int  `json:"idNEQ,omitempty"`
+	IDIn    []int `json:"idIn,omitempty"`
+	IDNotIn []int `json:"idNotIn,omitempty"`
+	IDGT    *int  `json:"idGT,omitempty"`
+	IDGTE   *int  `json:"idGTE,omitempty"`
+	IDLT    *int  `json:"idLT,omitempty"`
+	IDLTE   *int  `json:"idLTE,omitempty"`
+
+	// "type" field predicates.
+	Type             *string  `json:"type,omitempty"`
+	TypeNEQ          *string  `json:"typeNEQ,omitempty"`
+	TypeIn           []string `json:"typeIn,omitempty"`
+	TypeNotIn        []string `json:"typeNotIn,omitempty"`
+	TypeGT           *string  `json:"typeGT,omitempty"`
+	TypeGTE          *string  `json:"typeGTE,omitempty"`
+	TypeLT           *string  `json:"typeLT,omitempty"`
+	TypeLTE          *string  `json:"typeLTE,omitempty"`
+	TypeContains     *string  `json:"typeContains,omitempty"`
+	TypeHasPrefix    *string  `json:"typeHasPrefix,omitempty"`
+	TypeHasSuffix    *string  `json:"typeHasSuffix,omitempty"`
+	TypeEqualFold    *string  `json:"typeEqualFold,omitempty"`
+	TypeContainsFold *string  `json:"typeContainsFold,omitempty"`
+
+	// "eventType" field predicates.
+	EventType             *string  `json:"eventtype,omitempty"`
+	EventTypeNEQ          *string  `json:"eventtypeNEQ,omitempty"`
+	EventTypeIn           []string `json:"eventtypeIn,omitempty"`
+	EventTypeNotIn        []string `json:"eventtypeNotIn,omitempty"`
+	EventTypeGT           *string  `json:"eventtypeGT,omitempty"`
+	EventTypeGTE          *string  `json:"eventtypeGTE,omitempty"`
+	EventTypeLT           *string  `json:"eventtypeLT,omitempty"`
+	EventTypeLTE          *string  `json:"eventtypeLTE,omitempty"`
+	EventTypeContains     *string  `json:"eventtypeContains,omitempty"`
+	EventTypeHasPrefix    *string  `json:"eventtypeHasPrefix,omitempty"`
+	EventTypeHasSuffix    *string  `json:"eventtypeHasSuffix,omitempty"`
+	EventTypeEqualFold    *string  `json:"eventtypeEqualFold,omitempty"`
+	EventTypeContainsFold *string  `json:"eventtypeContainsFold,omitempty"`
+
+	// "owner" edge predicates.
+	HasOwner     *bool                    `json:"hasOwner,omitempty"`
+	HasOwnerWith []*ApplicationWhereInput `json:"hasOwnerWith,omitempty"`
+}
+
+// AddPredicates adds custom predicates to the where input to be used during the filtering phase.
+func (i *EventSubscriptionWhereInput) AddPredicates(predicates ...predicate.EventSubscription) {
+	i.Predicates = append(i.Predicates, predicates...)
+}
+
+// Filter applies the EventSubscriptionWhereInput filter on the EventSubscriptionQuery builder.
+func (i *EventSubscriptionWhereInput) Filter(q *EventSubscriptionQuery) (*EventSubscriptionQuery, error) {
+	if i == nil {
+		return q, nil
+	}
+	p, err := i.P()
+	if err != nil {
+		if err == ErrEmptyEventSubscriptionWhereInput {
+			return q, nil
+		}
+		return nil, err
+	}
+	return q.Where(p), nil
+}
+
+// ErrEmptyEventSubscriptionWhereInput is returned in case the EventSubscriptionWhereInput is empty.
+var ErrEmptyEventSubscriptionWhereInput = errors.New("ent: empty predicate EventSubscriptionWhereInput")
+
+// P returns a predicate for filtering eventsubscriptions.
+// An error is returned if the input is empty or invalid.
+func (i *EventSubscriptionWhereInput) P() (predicate.EventSubscription, error) {
+	var predicates []predicate.EventSubscription
+	if i.Not != nil {
+		p, err := i.Not.P()
+		if err != nil {
+			return nil, fmt.Errorf("%w: field 'not'", err)
+		}
+		predicates = append(predicates, eventsubscription.Not(p))
+	}
+	switch n := len(i.Or); {
+	case n == 1:
+		p, err := i.Or[0].P()
+		if err != nil {
+			return nil, fmt.Errorf("%w: field 'or'", err)
+		}
+		predicates = append(predicates, p)
+	case n > 1:
+		or := make([]predicate.EventSubscription, 0, n)
+		for _, w := range i.Or {
+			p, err := w.P()
+			if err != nil {
+				return nil, fmt.Errorf("%w: field 'or'", err)
+			}
+			or = append(or, p)
+		}
+		predicates = append(predicates, eventsubscription.Or(or...))
+	}
+	switch n := len(i.And); {
+	case n == 1:
+		p, err := i.And[0].P()
+		if err != nil {
+			return nil, fmt.Errorf("%w: field 'and'", err)
+		}
+		predicates = append(predicates, p)
+	case n > 1:
+		and := make([]predicate.EventSubscription, 0, n)
+		for _, w := range i.And {
+			p, err := w.P()
+			if err != nil {
+				return nil, fmt.Errorf("%w: field 'and'", err)
+			}
+			and = append(and, p)
+		}
+		predicates = append(predicates, eventsubscription.And(and...))
+	}
+	predicates = append(predicates, i.Predicates...)
+	if i.ID != nil {
+		predicates = append(predicates, eventsubscription.IDEQ(*i.ID))
+	}
+	if i.IDNEQ != nil {
+		predicates = append(predicates, eventsubscription.IDNEQ(*i.IDNEQ))
+	}
+	if len(i.IDIn) > 0 {
+		predicates = append(predicates, eventsubscription.IDIn(i.IDIn...))
+	}
+	if len(i.IDNotIn) > 0 {
+		predicates = append(predicates, eventsubscription.IDNotIn(i.IDNotIn...))
+	}
+	if i.IDGT != nil {
+		predicates = append(predicates, eventsubscription.IDGT(*i.IDGT))
+	}
+	if i.IDGTE != nil {
+		predicates = append(predicates, eventsubscription.IDGTE(*i.IDGTE))
+	}
+	if i.IDLT != nil {
+		predicates = append(predicates, eventsubscription.IDLT(*i.IDLT))
+	}
+	if i.IDLTE != nil {
+		predicates = append(predicates, eventsubscription.IDLTE(*i.IDLTE))
+	}
+	if i.Type != nil {
+		predicates = append(predicates, eventsubscription.TypeEQ(*i.Type))
+	}
+	if i.TypeNEQ != nil {
+		predicates = append(predicates, eventsubscription.TypeNEQ(*i.TypeNEQ))
+	}
+	if len(i.TypeIn) > 0 {
+		predicates = append(predicates, eventsubscription.TypeIn(i.TypeIn...))
+	}
+	if len(i.TypeNotIn) > 0 {
+		predicates = append(predicates, eventsubscription.TypeNotIn(i.TypeNotIn...))
+	}
+	if i.TypeGT != nil {
+		predicates = append(predicates, eventsubscription.TypeGT(*i.TypeGT))
+	}
+	if i.TypeGTE != nil {
+		predicates = append(predicates, eventsubscription.TypeGTE(*i.TypeGTE))
+	}
+	if i.TypeLT != nil {
+		predicates = append(predicates, eventsubscription.TypeLT(*i.TypeLT))
+	}
+	if i.TypeLTE != nil {
+		predicates = append(predicates, eventsubscription.TypeLTE(*i.TypeLTE))
+	}
+	if i.TypeContains != nil {
+		predicates = append(predicates, eventsubscription.TypeContains(*i.TypeContains))
+	}
+	if i.TypeHasPrefix != nil {
+		predicates = append(predicates, eventsubscription.TypeHasPrefix(*i.TypeHasPrefix))
+	}
+	if i.TypeHasSuffix != nil {
+		predicates = append(predicates, eventsubscription.TypeHasSuffix(*i.TypeHasSuffix))
+	}
+	if i.TypeEqualFold != nil {
+		predicates = append(predicates, eventsubscription.TypeEqualFold(*i.TypeEqualFold))
+	}
+	if i.TypeContainsFold != nil {
+		predicates = append(predicates, eventsubscription.TypeContainsFold(*i.TypeContainsFold))
+	}
+	if i.EventType != nil {
+		predicates = append(predicates, eventsubscription.EventTypeEQ(*i.EventType))
+	}
+	if i.EventTypeNEQ != nil {
+		predicates = append(predicates, eventsubscription.EventTypeNEQ(*i.EventTypeNEQ))
+	}
+	if len(i.EventTypeIn) > 0 {
+		predicates = append(predicates, eventsubscription.EventTypeIn(i.EventTypeIn...))
+	}
+	if len(i.EventTypeNotIn) > 0 {
+		predicates = append(predicates, eventsubscription.EventTypeNotIn(i.EventTypeNotIn...))
+	}
+	if i.EventTypeGT != nil {
+		predicates = append(predicates, eventsubscription.EventTypeGT(*i.EventTypeGT))
+	}
+	if i.EventTypeGTE != nil {
+		predicates = append(predicates, eventsubscription.EventTypeGTE(*i.EventTypeGTE))
+	}
+	if i.EventTypeLT != nil {
+		predicates = append(predicates, eventsubscription.EventTypeLT(*i.EventTypeLT))
+	}
+	if i.EventTypeLTE != nil {
+		predicates = append(predicates, eventsubscription.EventTypeLTE(*i.EventTypeLTE))
+	}
+	if i.EventTypeContains != nil {
+		predicates = append(predicates, eventsubscription.EventTypeContains(*i.EventTypeContains))
+	}
+	if i.EventTypeHasPrefix != nil {
+		predicates = append(predicates, eventsubscription.EventTypeHasPrefix(*i.EventTypeHasPrefix))
+	}
+	if i.EventTypeHasSuffix != nil {
+		predicates = append(predicates, eventsubscription.EventTypeHasSuffix(*i.EventTypeHasSuffix))
+	}
+	if i.EventTypeEqualFold != nil {
+		predicates = append(predicates, eventsubscription.EventTypeEqualFold(*i.EventTypeEqualFold))
+	}
+	if i.EventTypeContainsFold != nil {
+		predicates = append(predicates, eventsubscription.EventTypeContainsFold(*i.EventTypeContainsFold))
+	}
+
+	if i.HasOwner != nil {
+		p := eventsubscription.HasOwner()
+		if !*i.HasOwner {
+			p = eventsubscription.Not(p)
+		}
+		predicates = append(predicates, p)
+	}
+	if len(i.HasOwnerWith) > 0 {
+		with := make([]predicate.Application, 0, len(i.HasOwnerWith))
+		for _, w := range i.HasOwnerWith {
+			p, err := w.P()
+			if err != nil {
+				return nil, fmt.Errorf("%w: field 'HasOwnerWith'", err)
+			}
+			with = append(with, p)
+		}
+		predicates = append(predicates, eventsubscription.HasOwnerWith(with...))
+	}
+	switch len(predicates) {
+	case 0:
+		return nil, ErrEmptyEventSubscriptionWhereInput
+	case 1:
+		return predicates[0], nil
+	default:
+		return eventsubscription.And(predicates...), nil
 	}
 }
 

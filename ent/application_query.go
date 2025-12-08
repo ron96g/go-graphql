@@ -4,6 +4,7 @@ package ent
 
 import (
 	"context"
+	"database/sql/driver"
 	"fmt"
 	"math"
 
@@ -11,7 +12,9 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/ron96g/go-graphql/ent/apisubscription"
 	"github.com/ron96g/go-graphql/ent/application"
+	"github.com/ron96g/go-graphql/ent/eventsubscription"
 	"github.com/ron96g/go-graphql/ent/predicate"
 	"github.com/ron96g/go-graphql/ent/team"
 )
@@ -19,14 +22,18 @@ import (
 // ApplicationQuery is the builder for querying Application entities.
 type ApplicationQuery struct {
 	config
-	ctx        *QueryContext
-	order      []application.OrderOption
-	inters     []Interceptor
-	predicates []predicate.Application
-	withOwner  *TeamQuery
-	withFKs    bool
-	modifiers  []func(*sql.Selector)
-	loadTotal  []func(context.Context, []*Application) error
+	ctx                       *QueryContext
+	order                     []application.OrderOption
+	inters                    []Interceptor
+	predicates                []predicate.Application
+	withOwner                 *TeamQuery
+	withSubscribedApis        *ApiSubscriptionQuery
+	withSubscribedEvents      *EventSubscriptionQuery
+	withFKs                   bool
+	modifiers                 []func(*sql.Selector)
+	loadTotal                 []func(context.Context, []*Application) error
+	withNamedSubscribedApis   map[string]*ApiSubscriptionQuery
+	withNamedSubscribedEvents map[string]*EventSubscriptionQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -78,6 +85,50 @@ func (_q *ApplicationQuery) QueryOwner() *TeamQuery {
 			sqlgraph.From(application.Table, application.FieldID, selector),
 			sqlgraph.To(team.Table, team.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, application.OwnerTable, application.OwnerColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QuerySubscribedApis chains the current query on the "subscribed_apis" edge.
+func (_q *ApplicationQuery) QuerySubscribedApis() *ApiSubscriptionQuery {
+	query := (&ApiSubscriptionClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(application.Table, application.FieldID, selector),
+			sqlgraph.To(apisubscription.Table, apisubscription.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, application.SubscribedApisTable, application.SubscribedApisColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QuerySubscribedEvents chains the current query on the "subscribed_events" edge.
+func (_q *ApplicationQuery) QuerySubscribedEvents() *EventSubscriptionQuery {
+	query := (&EventSubscriptionClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(application.Table, application.FieldID, selector),
+			sqlgraph.To(eventsubscription.Table, eventsubscription.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, application.SubscribedEventsTable, application.SubscribedEventsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -272,12 +323,14 @@ func (_q *ApplicationQuery) Clone() *ApplicationQuery {
 		return nil
 	}
 	return &ApplicationQuery{
-		config:     _q.config,
-		ctx:        _q.ctx.Clone(),
-		order:      append([]application.OrderOption{}, _q.order...),
-		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.Application{}, _q.predicates...),
-		withOwner:  _q.withOwner.Clone(),
+		config:               _q.config,
+		ctx:                  _q.ctx.Clone(),
+		order:                append([]application.OrderOption{}, _q.order...),
+		inters:               append([]Interceptor{}, _q.inters...),
+		predicates:           append([]predicate.Application{}, _q.predicates...),
+		withOwner:            _q.withOwner.Clone(),
+		withSubscribedApis:   _q.withSubscribedApis.Clone(),
+		withSubscribedEvents: _q.withSubscribedEvents.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -292,6 +345,28 @@ func (_q *ApplicationQuery) WithOwner(opts ...func(*TeamQuery)) *ApplicationQuer
 		opt(query)
 	}
 	_q.withOwner = query
+	return _q
+}
+
+// WithSubscribedApis tells the query-builder to eager-load the nodes that are connected to
+// the "subscribed_apis" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ApplicationQuery) WithSubscribedApis(opts ...func(*ApiSubscriptionQuery)) *ApplicationQuery {
+	query := (&ApiSubscriptionClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withSubscribedApis = query
+	return _q
+}
+
+// WithSubscribedEvents tells the query-builder to eager-load the nodes that are connected to
+// the "subscribed_events" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ApplicationQuery) WithSubscribedEvents(opts ...func(*EventSubscriptionQuery)) *ApplicationQuery {
+	query := (&EventSubscriptionClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withSubscribedEvents = query
 	return _q
 }
 
@@ -374,8 +449,10 @@ func (_q *ApplicationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*
 		nodes       = []*Application{}
 		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
-		loadedTypes = [1]bool{
+		loadedTypes = [3]bool{
 			_q.withOwner != nil,
+			_q.withSubscribedApis != nil,
+			_q.withSubscribedEvents != nil,
 		}
 	)
 	if _q.withOwner != nil {
@@ -408,6 +485,36 @@ func (_q *ApplicationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*
 	if query := _q.withOwner; query != nil {
 		if err := _q.loadOwner(ctx, query, nodes, nil,
 			func(n *Application, e *Team) { n.Edges.Owner = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withSubscribedApis; query != nil {
+		if err := _q.loadSubscribedApis(ctx, query, nodes,
+			func(n *Application) { n.Edges.SubscribedApis = []*ApiSubscription{} },
+			func(n *Application, e *ApiSubscription) { n.Edges.SubscribedApis = append(n.Edges.SubscribedApis, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withSubscribedEvents; query != nil {
+		if err := _q.loadSubscribedEvents(ctx, query, nodes,
+			func(n *Application) { n.Edges.SubscribedEvents = []*EventSubscription{} },
+			func(n *Application, e *EventSubscription) {
+				n.Edges.SubscribedEvents = append(n.Edges.SubscribedEvents, e)
+			}); err != nil {
+			return nil, err
+		}
+	}
+	for name, query := range _q.withNamedSubscribedApis {
+		if err := _q.loadSubscribedApis(ctx, query, nodes,
+			func(n *Application) { n.appendNamedSubscribedApis(name) },
+			func(n *Application, e *ApiSubscription) { n.appendNamedSubscribedApis(name, e) }); err != nil {
+			return nil, err
+		}
+	}
+	for name, query := range _q.withNamedSubscribedEvents {
+		if err := _q.loadSubscribedEvents(ctx, query, nodes,
+			func(n *Application) { n.appendNamedSubscribedEvents(name) },
+			func(n *Application, e *EventSubscription) { n.appendNamedSubscribedEvents(name, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -448,6 +555,68 @@ func (_q *ApplicationQuery) loadOwner(ctx context.Context, query *TeamQuery, nod
 		for i := range nodes {
 			assign(nodes[i], n)
 		}
+	}
+	return nil
+}
+func (_q *ApplicationQuery) loadSubscribedApis(ctx context.Context, query *ApiSubscriptionQuery, nodes []*Application, init func(*Application), assign func(*Application, *ApiSubscription)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*Application)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	query.withFKs = true
+	query.Where(predicate.ApiSubscription(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(application.SubscribedApisColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.application_subscribed_apis
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "application_subscribed_apis" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "application_subscribed_apis" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *ApplicationQuery) loadSubscribedEvents(ctx context.Context, query *EventSubscriptionQuery, nodes []*Application, init func(*Application), assign func(*Application, *EventSubscription)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*Application)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	query.withFKs = true
+	query.Where(predicate.EventSubscription(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(application.SubscribedEventsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.application_subscribed_events
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "application_subscribed_events" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "application_subscribed_events" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
 	}
 	return nil
 }
@@ -534,6 +703,34 @@ func (_q *ApplicationQuery) sqlQuery(ctx context.Context) *sql.Selector {
 		selector.Limit(*limit)
 	}
 	return selector
+}
+
+// WithNamedSubscribedApis tells the query-builder to eager-load the nodes that are connected to the "subscribed_apis"
+// edge with the given name. The optional arguments are used to configure the query builder of the edge.
+func (_q *ApplicationQuery) WithNamedSubscribedApis(name string, opts ...func(*ApiSubscriptionQuery)) *ApplicationQuery {
+	query := (&ApiSubscriptionClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	if _q.withNamedSubscribedApis == nil {
+		_q.withNamedSubscribedApis = make(map[string]*ApiSubscriptionQuery)
+	}
+	_q.withNamedSubscribedApis[name] = query
+	return _q
+}
+
+// WithNamedSubscribedEvents tells the query-builder to eager-load the nodes that are connected to the "subscribed_events"
+// edge with the given name. The optional arguments are used to configure the query builder of the edge.
+func (_q *ApplicationQuery) WithNamedSubscribedEvents(name string, opts ...func(*EventSubscriptionQuery)) *ApplicationQuery {
+	query := (&EventSubscriptionClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	if _q.withNamedSubscribedEvents == nil {
+		_q.withNamedSubscribedEvents = make(map[string]*EventSubscriptionQuery)
+	}
+	_q.withNamedSubscribedEvents[name] = query
+	return _q
 }
 
 // ApplicationGroupBy is the group-by builder for Application entities.

@@ -9,6 +9,18 @@ import (
 	"github.com/ron96g/go-graphql/ent"
 )
 
+// The ApiSubscriptionFunc type is an adapter to allow the use of ordinary
+// function as ApiSubscription mutator.
+type ApiSubscriptionFunc func(context.Context, *ent.ApiSubscriptionMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ApiSubscriptionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ApiSubscriptionMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ApiSubscriptionMutation", m)
+}
+
 // The ApplicationFunc type is an adapter to allow the use of ordinary
 // function as Application mutator.
 type ApplicationFunc func(context.Context, *ent.ApplicationMutation) (ent.Value, error)
@@ -19,6 +31,18 @@ func (f ApplicationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value,
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ApplicationMutation", m)
+}
+
+// The EventSubscriptionFunc type is an adapter to allow the use of ordinary
+// function as EventSubscription mutator.
+type EventSubscriptionFunc func(context.Context, *ent.EventSubscriptionMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f EventSubscriptionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.EventSubscriptionMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.EventSubscriptionMutation", m)
 }
 
 // The TeamFunc type is an adapter to allow the use of ordinary

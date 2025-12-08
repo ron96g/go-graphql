@@ -22,6 +22,10 @@ const (
 	FieldClientSecret = "client_secret"
 	// EdgeOwner holds the string denoting the owner edge name in mutations.
 	EdgeOwner = "owner"
+	// EdgeSubscribedApis holds the string denoting the subscribed_apis edge name in mutations.
+	EdgeSubscribedApis = "subscribed_apis"
+	// EdgeSubscribedEvents holds the string denoting the subscribed_events edge name in mutations.
+	EdgeSubscribedEvents = "subscribed_events"
 	// Table holds the table name of the application in the database.
 	Table = "applications"
 	// OwnerTable is the table that holds the owner relation/edge.
@@ -31,6 +35,20 @@ const (
 	OwnerInverseTable = "teams"
 	// OwnerColumn is the table column denoting the owner relation/edge.
 	OwnerColumn = "team_applications"
+	// SubscribedApisTable is the table that holds the subscribed_apis relation/edge.
+	SubscribedApisTable = "api_subscriptions"
+	// SubscribedApisInverseTable is the table name for the ApiSubscription entity.
+	// It exists in this package in order to avoid circular dependency with the "apisubscription" package.
+	SubscribedApisInverseTable = "api_subscriptions"
+	// SubscribedApisColumn is the table column denoting the subscribed_apis relation/edge.
+	SubscribedApisColumn = "application_subscribed_apis"
+	// SubscribedEventsTable is the table that holds the subscribed_events relation/edge.
+	SubscribedEventsTable = "event_subscriptions"
+	// SubscribedEventsInverseTable is the table name for the EventSubscription entity.
+	// It exists in this package in order to avoid circular dependency with the "eventsubscription" package.
+	SubscribedEventsInverseTable = "event_subscriptions"
+	// SubscribedEventsColumn is the table column denoting the subscribed_events relation/edge.
+	SubscribedEventsColumn = "application_subscribed_events"
 )
 
 // Columns holds all SQL columns for application fields.
@@ -108,10 +126,52 @@ func ByOwnerField(field string, opts ...sql.OrderTermOption) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newOwnerStep(), sql.OrderByField(field, opts...))
 	}
 }
+
+// BySubscribedApisCount orders the results by subscribed_apis count.
+func BySubscribedApisCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newSubscribedApisStep(), opts...)
+	}
+}
+
+// BySubscribedApis orders the results by subscribed_apis terms.
+func BySubscribedApis(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newSubscribedApisStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// BySubscribedEventsCount orders the results by subscribed_events count.
+func BySubscribedEventsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newSubscribedEventsStep(), opts...)
+	}
+}
+
+// BySubscribedEvents orders the results by subscribed_events terms.
+func BySubscribedEvents(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newSubscribedEventsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newOwnerStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(OwnerInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, true, OwnerTable, OwnerColumn),
+	)
+}
+func newSubscribedApisStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(SubscribedApisInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, SubscribedApisTable, SubscribedApisColumn),
+	)
+}
+func newSubscribedEventsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(SubscribedEventsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, SubscribedEventsTable, SubscribedEventsColumn),
 	)
 }

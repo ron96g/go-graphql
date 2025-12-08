@@ -15,7 +15,9 @@ import (
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"github.com/ron96g/go-graphql/ent/apisubscription"
 	"github.com/ron96g/go-graphql/ent/application"
+	"github.com/ron96g/go-graphql/ent/eventsubscription"
 	"github.com/ron96g/go-graphql/ent/team"
 )
 
@@ -24,8 +26,12 @@ type Client struct {
 	config
 	// Schema is the client for creating, migrating and dropping schema.
 	Schema *migrate.Schema
+	// ApiSubscription is the client for interacting with the ApiSubscription builders.
+	ApiSubscription *ApiSubscriptionClient
 	// Application is the client for interacting with the Application builders.
 	Application *ApplicationClient
+	// EventSubscription is the client for interacting with the EventSubscription builders.
+	EventSubscription *EventSubscriptionClient
 	// Team is the client for interacting with the Team builders.
 	Team *TeamClient
 	// additional fields for node api
@@ -41,7 +47,9 @@ func NewClient(opts ...Option) *Client {
 
 func (c *Client) init() {
 	c.Schema = migrate.NewSchema(c.driver)
+	c.ApiSubscription = NewApiSubscriptionClient(c.config)
 	c.Application = NewApplicationClient(c.config)
+	c.EventSubscription = NewEventSubscriptionClient(c.config)
 	c.Team = NewTeamClient(c.config)
 }
 
@@ -133,10 +141,12 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	cfg := c.config
 	cfg.driver = tx
 	return &Tx{
-		ctx:         ctx,
-		config:      cfg,
-		Application: NewApplicationClient(cfg),
-		Team:        NewTeamClient(cfg),
+		ctx:               ctx,
+		config:            cfg,
+		ApiSubscription:   NewApiSubscriptionClient(cfg),
+		Application:       NewApplicationClient(cfg),
+		EventSubscription: NewEventSubscriptionClient(cfg),
+		Team:              NewTeamClient(cfg),
 	}, nil
 }
 
@@ -154,17 +164,19 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	cfg := c.config
 	cfg.driver = &txDriver{tx: tx, drv: c.driver}
 	return &Tx{
-		ctx:         ctx,
-		config:      cfg,
-		Application: NewApplicationClient(cfg),
-		Team:        NewTeamClient(cfg),
+		ctx:               ctx,
+		config:            cfg,
+		ApiSubscription:   NewApiSubscriptionClient(cfg),
+		Application:       NewApplicationClient(cfg),
+		EventSubscription: NewEventSubscriptionClient(cfg),
+		Team:              NewTeamClient(cfg),
 	}, nil
 }
 
 // Debug returns a new debug-client. It's used to get verbose logging on specific operations.
 //
 //	client.Debug().
-//		Application.
+//		ApiSubscription.
 //		Query().
 //		Count(ctx)
 func (c *Client) Debug() *Client {
@@ -186,26 +198,183 @@ func (c *Client) Close() error {
 // Use adds the mutation hooks to all the entity clients.
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
+	c.ApiSubscription.Use(hooks...)
 	c.Application.Use(hooks...)
+	c.EventSubscription.Use(hooks...)
 	c.Team.Use(hooks...)
 }
 
 // Intercept adds the query interceptors to all the entity clients.
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
+	c.ApiSubscription.Intercept(interceptors...)
 	c.Application.Intercept(interceptors...)
+	c.EventSubscription.Intercept(interceptors...)
 	c.Team.Intercept(interceptors...)
 }
 
 // Mutate implements the ent.Mutator interface.
 func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 	switch m := m.(type) {
+	case *ApiSubscriptionMutation:
+		return c.ApiSubscription.mutate(ctx, m)
 	case *ApplicationMutation:
 		return c.Application.mutate(ctx, m)
+	case *EventSubscriptionMutation:
+		return c.EventSubscription.mutate(ctx, m)
 	case *TeamMutation:
 		return c.Team.mutate(ctx, m)
 	default:
 		return nil, fmt.Errorf("ent: unknown mutation type %T", m)
+	}
+}
+
+// ApiSubscriptionClient is a client for the ApiSubscription schema.
+type ApiSubscriptionClient struct {
+	config
+}
+
+// NewApiSubscriptionClient returns a client for the ApiSubscription from the given config.
+func NewApiSubscriptionClient(c config) *ApiSubscriptionClient {
+	return &ApiSubscriptionClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `apisubscription.Hooks(f(g(h())))`.
+func (c *ApiSubscriptionClient) Use(hooks ...Hook) {
+	c.hooks.ApiSubscription = append(c.hooks.ApiSubscription, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `apisubscription.Intercept(f(g(h())))`.
+func (c *ApiSubscriptionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ApiSubscription = append(c.inters.ApiSubscription, interceptors...)
+}
+
+// Create returns a builder for creating a ApiSubscription entity.
+func (c *ApiSubscriptionClient) Create() *ApiSubscriptionCreate {
+	mutation := newApiSubscriptionMutation(c.config, OpCreate)
+	return &ApiSubscriptionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ApiSubscription entities.
+func (c *ApiSubscriptionClient) CreateBulk(builders ...*ApiSubscriptionCreate) *ApiSubscriptionCreateBulk {
+	return &ApiSubscriptionCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ApiSubscriptionClient) MapCreateBulk(slice any, setFunc func(*ApiSubscriptionCreate, int)) *ApiSubscriptionCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ApiSubscriptionCreateBulk{err: fmt.Errorf("calling to ApiSubscriptionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ApiSubscriptionCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ApiSubscriptionCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ApiSubscription.
+func (c *ApiSubscriptionClient) Update() *ApiSubscriptionUpdate {
+	mutation := newApiSubscriptionMutation(c.config, OpUpdate)
+	return &ApiSubscriptionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ApiSubscriptionClient) UpdateOne(_m *ApiSubscription) *ApiSubscriptionUpdateOne {
+	mutation := newApiSubscriptionMutation(c.config, OpUpdateOne, withApiSubscription(_m))
+	return &ApiSubscriptionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ApiSubscriptionClient) UpdateOneID(id int) *ApiSubscriptionUpdateOne {
+	mutation := newApiSubscriptionMutation(c.config, OpUpdateOne, withApiSubscriptionID(id))
+	return &ApiSubscriptionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ApiSubscription.
+func (c *ApiSubscriptionClient) Delete() *ApiSubscriptionDelete {
+	mutation := newApiSubscriptionMutation(c.config, OpDelete)
+	return &ApiSubscriptionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ApiSubscriptionClient) DeleteOne(_m *ApiSubscription) *ApiSubscriptionDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ApiSubscriptionClient) DeleteOneID(id int) *ApiSubscriptionDeleteOne {
+	builder := c.Delete().Where(apisubscription.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ApiSubscriptionDeleteOne{builder}
+}
+
+// Query returns a query builder for ApiSubscription.
+func (c *ApiSubscriptionClient) Query() *ApiSubscriptionQuery {
+	return &ApiSubscriptionQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeApiSubscription},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ApiSubscription entity by its id.
+func (c *ApiSubscriptionClient) Get(ctx context.Context, id int) (*ApiSubscription, error) {
+	return c.Query().Where(apisubscription.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ApiSubscriptionClient) GetX(ctx context.Context, id int) *ApiSubscription {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryOwner queries the owner edge of a ApiSubscription.
+func (c *ApiSubscriptionClient) QueryOwner(_m *ApiSubscription) *ApplicationQuery {
+	query := (&ApplicationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(apisubscription.Table, apisubscription.FieldID, id),
+			sqlgraph.To(application.Table, application.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, apisubscription.OwnerTable, apisubscription.OwnerColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ApiSubscriptionClient) Hooks() []Hook {
+	return c.hooks.ApiSubscription
+}
+
+// Interceptors returns the client interceptors.
+func (c *ApiSubscriptionClient) Interceptors() []Interceptor {
+	return c.inters.ApiSubscription
+}
+
+func (c *ApiSubscriptionClient) mutate(ctx context.Context, m *ApiSubscriptionMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ApiSubscriptionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ApiSubscriptionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ApiSubscriptionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ApiSubscriptionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ApiSubscription mutation op: %q", m.Op())
 	}
 }
 
@@ -333,6 +502,38 @@ func (c *ApplicationClient) QueryOwner(_m *Application) *TeamQuery {
 	return query
 }
 
+// QuerySubscribedApis queries the subscribed_apis edge of a Application.
+func (c *ApplicationClient) QuerySubscribedApis(_m *Application) *ApiSubscriptionQuery {
+	query := (&ApiSubscriptionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(application.Table, application.FieldID, id),
+			sqlgraph.To(apisubscription.Table, apisubscription.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, application.SubscribedApisTable, application.SubscribedApisColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QuerySubscribedEvents queries the subscribed_events edge of a Application.
+func (c *ApplicationClient) QuerySubscribedEvents(_m *Application) *EventSubscriptionQuery {
+	query := (&EventSubscriptionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(application.Table, application.FieldID, id),
+			sqlgraph.To(eventsubscription.Table, eventsubscription.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, application.SubscribedEventsTable, application.SubscribedEventsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *ApplicationClient) Hooks() []Hook {
 	return c.hooks.Application
@@ -355,6 +556,155 @@ func (c *ApplicationClient) mutate(ctx context.Context, m *ApplicationMutation) 
 		return (&ApplicationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown Application mutation op: %q", m.Op())
+	}
+}
+
+// EventSubscriptionClient is a client for the EventSubscription schema.
+type EventSubscriptionClient struct {
+	config
+}
+
+// NewEventSubscriptionClient returns a client for the EventSubscription from the given config.
+func NewEventSubscriptionClient(c config) *EventSubscriptionClient {
+	return &EventSubscriptionClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `eventsubscription.Hooks(f(g(h())))`.
+func (c *EventSubscriptionClient) Use(hooks ...Hook) {
+	c.hooks.EventSubscription = append(c.hooks.EventSubscription, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `eventsubscription.Intercept(f(g(h())))`.
+func (c *EventSubscriptionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.EventSubscription = append(c.inters.EventSubscription, interceptors...)
+}
+
+// Create returns a builder for creating a EventSubscription entity.
+func (c *EventSubscriptionClient) Create() *EventSubscriptionCreate {
+	mutation := newEventSubscriptionMutation(c.config, OpCreate)
+	return &EventSubscriptionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of EventSubscription entities.
+func (c *EventSubscriptionClient) CreateBulk(builders ...*EventSubscriptionCreate) *EventSubscriptionCreateBulk {
+	return &EventSubscriptionCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *EventSubscriptionClient) MapCreateBulk(slice any, setFunc func(*EventSubscriptionCreate, int)) *EventSubscriptionCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &EventSubscriptionCreateBulk{err: fmt.Errorf("calling to EventSubscriptionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*EventSubscriptionCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &EventSubscriptionCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for EventSubscription.
+func (c *EventSubscriptionClient) Update() *EventSubscriptionUpdate {
+	mutation := newEventSubscriptionMutation(c.config, OpUpdate)
+	return &EventSubscriptionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *EventSubscriptionClient) UpdateOne(_m *EventSubscription) *EventSubscriptionUpdateOne {
+	mutation := newEventSubscriptionMutation(c.config, OpUpdateOne, withEventSubscription(_m))
+	return &EventSubscriptionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *EventSubscriptionClient) UpdateOneID(id int) *EventSubscriptionUpdateOne {
+	mutation := newEventSubscriptionMutation(c.config, OpUpdateOne, withEventSubscriptionID(id))
+	return &EventSubscriptionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for EventSubscription.
+func (c *EventSubscriptionClient) Delete() *EventSubscriptionDelete {
+	mutation := newEventSubscriptionMutation(c.config, OpDelete)
+	return &EventSubscriptionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *EventSubscriptionClient) DeleteOne(_m *EventSubscription) *EventSubscriptionDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *EventSubscriptionClient) DeleteOneID(id int) *EventSubscriptionDeleteOne {
+	builder := c.Delete().Where(eventsubscription.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &EventSubscriptionDeleteOne{builder}
+}
+
+// Query returns a query builder for EventSubscription.
+func (c *EventSubscriptionClient) Query() *EventSubscriptionQuery {
+	return &EventSubscriptionQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeEventSubscription},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a EventSubscription entity by its id.
+func (c *EventSubscriptionClient) Get(ctx context.Context, id int) (*EventSubscription, error) {
+	return c.Query().Where(eventsubscription.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *EventSubscriptionClient) GetX(ctx context.Context, id int) *EventSubscription {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryOwner queries the owner edge of a EventSubscription.
+func (c *EventSubscriptionClient) QueryOwner(_m *EventSubscription) *ApplicationQuery {
+	query := (&ApplicationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(eventsubscription.Table, eventsubscription.FieldID, id),
+			sqlgraph.To(application.Table, application.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, eventsubscription.OwnerTable, eventsubscription.OwnerColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *EventSubscriptionClient) Hooks() []Hook {
+	return c.hooks.EventSubscription
+}
+
+// Interceptors returns the client interceptors.
+func (c *EventSubscriptionClient) Interceptors() []Interceptor {
+	return c.inters.EventSubscription
+}
+
+func (c *EventSubscriptionClient) mutate(ctx context.Context, m *EventSubscriptionMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&EventSubscriptionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&EventSubscriptionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&EventSubscriptionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&EventSubscriptionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown EventSubscription mutation op: %q", m.Op())
 	}
 }
 
@@ -510,9 +860,9 @@ func (c *TeamClient) mutate(ctx context.Context, m *TeamMutation) (Value, error)
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		Application, Team []ent.Hook
+		ApiSubscription, Application, EventSubscription, Team []ent.Hook
 	}
 	inters struct {
-		Application, Team []ent.Interceptor
+		ApiSubscription, Application, EventSubscription, Team []ent.Interceptor
 	}
 )

@@ -23,6 +23,9 @@ autobind:
   - github.com/99designs/gqlgen/graphql/introspection
   - github.com/ron96g/go-graphql/ent
   - github.com/ron96g/go-graphql/ent/team
+  - github.com/ron96g/go-graphql/ent/application
+  - github.com/ron96g/go-graphql/ent/apisubscription
+  - github.com/ron96g/go-graphql/ent/eventsubscription
 
 # This section declares type mapping between the GraphQL and Go type systems.
 models:

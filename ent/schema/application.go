@@ -28,8 +28,7 @@ func (Application) Fields() []ent.Field {
 			Immutable().
 			NotEmpty(),
 		field.Text("clientSecret").
-			NotEmpty().
-			Sensitive(),
+			NotEmpty(),
 	}
 }
 
@@ -41,13 +40,20 @@ func (Application) Edges() []ent.Edge {
 			Required().
 			Annotations().
 			Unique(),
+		edge.To("subscribed_apis", ApiSubscription.Type).
+			Annotations(
+				entgql.RelayConnection(),
+			),
+		edge.To("subscribed_events", EventSubscription.Type).
+			Annotations(
+				entgql.RelayConnection(),
+			),
 	}
 }
 
 func (Application) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entgql.QueryField(),
-		entgql.Mutations(entgql.MutationCreate()),
 		entgql.MultiOrder(),
 		entgql.RelayConnection(),
 	}

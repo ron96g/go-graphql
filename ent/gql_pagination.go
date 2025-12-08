@@ -14,7 +14,9 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/errcode"
+	"github.com/ron96g/go-graphql/ent/apisubscription"
 	"github.com/ron96g/go-graphql/ent/application"
+	"github.com/ron96g/go-graphql/ent/eventsubscription"
 	"github.com/ron96g/go-graphql/ent/team"
 	"github.com/vektah/gqlparser/v2/gqlerror"
 )
@@ -97,6 +99,255 @@ func paginateLimit(first, last *int) int {
 		limit = *last + 1
 	}
 	return limit
+}
+
+// ApiSubscriptionEdge is the edge representation of ApiSubscription.
+type ApiSubscriptionEdge struct {
+	Node   *ApiSubscription `json:"node"`
+	Cursor Cursor           `json:"cursor"`
+}
+
+// ApiSubscriptionConnection is the connection containing edges to ApiSubscription.
+type ApiSubscriptionConnection struct {
+	Edges      []*ApiSubscriptionEdge `json:"edges"`
+	PageInfo   PageInfo               `json:"pageInfo"`
+	TotalCount int                    `json:"totalCount"`
+}
+
+func (c *ApiSubscriptionConnection) build(nodes []*ApiSubscription, pager *apisubscriptionPager, after *Cursor, first *int, before *Cursor, last *int) {
+	c.PageInfo.HasNextPage = before != nil
+	c.PageInfo.HasPreviousPage = after != nil
+	if first != nil && *first+1 == len(nodes) {
+		c.PageInfo.HasNextPage = true
+		nodes = nodes[:len(nodes)-1]
+	} else if last != nil && *last+1 == len(nodes) {
+		c.PageInfo.HasPreviousPage = true
+		nodes = nodes[:len(nodes)-1]
+	}
+	var nodeAt func(int) *ApiSubscription
+	if last != nil {
+		n := len(nodes) - 1
+		nodeAt = func(i int) *ApiSubscription {
+			return nodes[n-i]
+		}
+	} else {
+		nodeAt = func(i int) *ApiSubscription {
+			return nodes[i]
+		}
+	}
+	c.Edges = make([]*ApiSubscriptionEdge, len(nodes))
+	for i := range nodes {
+		node := nodeAt(i)
+		c.Edges[i] = &ApiSubscriptionEdge{
+			Node:   node,
+			Cursor: pager.toCursor(node),
+		}
+	}
+	if l := len(c.Edges); l > 0 {
+		c.PageInfo.StartCursor = &c.Edges[0].Cursor
+		c.PageInfo.EndCursor = &c.Edges[l-1].Cursor
+	}
+	if c.TotalCount == 0 {
+		c.TotalCount = len(nodes)
+	}
+}
+
+// ApiSubscriptionPaginateOption enables pagination customization.
+type ApiSubscriptionPaginateOption func(*apisubscriptionPager) error
+
+// WithApiSubscriptionOrder configures pagination ordering.
+func WithApiSubscriptionOrder(order *ApiSubscriptionOrder) ApiSubscriptionPaginateOption {
+	if order == nil {
+		order = DefaultApiSubscriptionOrder
+	}
+	o := *order
+	return func(pager *apisubscriptionPager) error {
+		if err := o.Direction.Validate(); err != nil {
+			return err
+		}
+		if o.Field == nil {
+			o.Field = DefaultApiSubscriptionOrder.Field
+		}
+		pager.order = &o
+		return nil
+	}
+}
+
+// WithApiSubscriptionFilter configures pagination filter.
+func WithApiSubscriptionFilter(filter func(*ApiSubscriptionQuery) (*ApiSubscriptionQuery, error)) ApiSubscriptionPaginateOption {
+	return func(pager *apisubscriptionPager) error {
+		if filter == nil {
+			return errors.New("ApiSubscriptionQuery filter cannot be nil")
+		}
+		pager.filter = filter
+		return nil
+	}
+}
+
+type apisubscriptionPager struct {
+	reverse bool
+	order   *ApiSubscriptionOrder
+	filter  func(*ApiSubscriptionQuery) (*ApiSubscriptionQuery, error)
+}
+
+func newApiSubscriptionPager(opts []ApiSubscriptionPaginateOption, reverse bool) (*apisubscriptionPager, error) {
+	pager := &apisubscriptionPager{reverse: reverse}
+	for _, opt := range opts {
+		if err := opt(pager); err != nil {
+			return nil, err
+		}
+	}
+	if pager.order == nil {
+		pager.order = DefaultApiSubscriptionOrder
+	}
+	return pager, nil
+}
+
+func (p *apisubscriptionPager) applyFilter(query *ApiSubscriptionQuery) (*ApiSubscriptionQuery, error) {
+	if p.filter != nil {
+		return p.filter(query)
+	}
+	return query, nil
+}
+
+func (p *apisubscriptionPager) toCursor(_m *ApiSubscription) Cursor {
+	return p.order.Field.toCursor(_m)
+}
+
+func (p *apisubscriptionPager) applyCursors(query *ApiSubscriptionQuery, after, before *Cursor) (*ApiSubscriptionQuery, error) {
+	direction := p.order.Direction
+	if p.reverse {
+		direction = direction.Reverse()
+	}
+	for _, predicate := range entgql.CursorsPredicate(after, before, DefaultApiSubscriptionOrder.Field.column, p.order.Field.column, direction) {
+		query = query.Where(predicate)
+	}
+	return query, nil
+}
+
+func (p *apisubscriptionPager) applyOrder(query *ApiSubscriptionQuery) *ApiSubscriptionQuery {
+	direction := p.order.Direction
+	if p.reverse {
+		direction = direction.Reverse()
+	}
+	query = query.Order(p.order.Field.toTerm(direction.OrderTermOption()))
+	if p.order.Field != DefaultApiSubscriptionOrder.Field {
+		query = query.Order(DefaultApiSubscriptionOrder.Field.toTerm(direction.OrderTermOption()))
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(p.order.Field.column)
+	}
+	return query
+}
+
+func (p *apisubscriptionPager) orderExpr(query *ApiSubscriptionQuery) sql.Querier {
+	direction := p.order.Direction
+	if p.reverse {
+		direction = direction.Reverse()
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(p.order.Field.column)
+	}
+	return sql.ExprFunc(func(b *sql.Builder) {
+		b.Ident(p.order.Field.column).Pad().WriteString(string(direction))
+		if p.order.Field != DefaultApiSubscriptionOrder.Field {
+			b.Comma().Ident(DefaultApiSubscriptionOrder.Field.column).Pad().WriteString(string(direction))
+		}
+	})
+}
+
+// Paginate executes the query and returns a relay based cursor connection to ApiSubscription.
+func (_m *ApiSubscriptionQuery) Paginate(
+	ctx context.Context, after *Cursor, first *int,
+	before *Cursor, last *int, opts ...ApiSubscriptionPaginateOption,
+) (*ApiSubscriptionConnection, error) {
+	if err := validateFirstLast(first, last); err != nil {
+		return nil, err
+	}
+	pager, err := newApiSubscriptionPager(opts, last != nil)
+	if err != nil {
+		return nil, err
+	}
+	if _m, err = pager.applyFilter(_m); err != nil {
+		return nil, err
+	}
+	conn := &ApiSubscriptionConnection{Edges: []*ApiSubscriptionEdge{}}
+	ignoredEdges := !hasCollectedField(ctx, edgesField)
+	if hasCollectedField(ctx, totalCountField) || hasCollectedField(ctx, pageInfoField) {
+		hasPagination := after != nil || first != nil || before != nil || last != nil
+		if hasPagination || ignoredEdges {
+			c := _m.Clone()
+			c.ctx.Fields = nil
+			if conn.TotalCount, err = c.Count(ctx); err != nil {
+				return nil, err
+			}
+			conn.PageInfo.HasNextPage = first != nil && conn.TotalCount > 0
+			conn.PageInfo.HasPreviousPage = last != nil && conn.TotalCount > 0
+		}
+	}
+	if ignoredEdges || (first != nil && *first == 0) || (last != nil && *last == 0) {
+		return conn, nil
+	}
+	if _m, err = pager.applyCursors(_m, after, before); err != nil {
+		return nil, err
+	}
+	limit := paginateLimit(first, last)
+	if limit != 0 {
+		_m.Limit(limit)
+	}
+	if field := collectedField(ctx, edgesField, nodeField); field != nil {
+		if err := _m.collectField(ctx, limit == 1, graphql.GetOperationContext(ctx), *field, []string{edgesField, nodeField}); err != nil {
+			return nil, err
+		}
+	}
+	_m = pager.applyOrder(_m)
+	nodes, err := _m.All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	conn.build(nodes, pager, after, first, before, last)
+	return conn, nil
+}
+
+// ApiSubscriptionOrderField defines the ordering field of ApiSubscription.
+type ApiSubscriptionOrderField struct {
+	// Value extracts the ordering value from the given ApiSubscription.
+	Value    func(*ApiSubscription) (ent.Value, error)
+	column   string // field or computed.
+	toTerm   func(...sql.OrderTermOption) apisubscription.OrderOption
+	toCursor func(*ApiSubscription) Cursor
+}
+
+// ApiSubscriptionOrder defines the ordering of ApiSubscription.
+type ApiSubscriptionOrder struct {
+	Direction OrderDirection             `json:"direction"`
+	Field     *ApiSubscriptionOrderField `json:"field"`
+}
+
+// DefaultApiSubscriptionOrder is the default ordering of ApiSubscription.
+var DefaultApiSubscriptionOrder = &ApiSubscriptionOrder{
+	Direction: entgql.OrderDirectionAsc,
+	Field: &ApiSubscriptionOrderField{
+		Value: func(_m *ApiSubscription) (ent.Value, error) {
+			return _m.ID, nil
+		},
+		column: apisubscription.FieldID,
+		toTerm: apisubscription.ByID,
+		toCursor: func(_m *ApiSubscription) Cursor {
+			return Cursor{ID: _m.ID}
+		},
+	},
+}
+
+// ToEdge converts ApiSubscription into ApiSubscriptionEdge.
+func (_m *ApiSubscription) ToEdge(order *ApiSubscriptionOrder) *ApiSubscriptionEdge {
+	if order == nil {
+		order = DefaultApiSubscriptionOrder
+	}
+	return &ApiSubscriptionEdge{
+		Node:   _m,
+		Cursor: order.Field.toCursor(_m),
+	}
 }
 
 // ApplicationEdge is the edge representation of Application.
@@ -444,6 +695,255 @@ func (_m *Application) ToEdge(order *ApplicationOrder) *ApplicationEdge {
 		order = DefaultApplicationOrder
 	}
 	return &ApplicationEdge{
+		Node:   _m,
+		Cursor: order.Field.toCursor(_m),
+	}
+}
+
+// EventSubscriptionEdge is the edge representation of EventSubscription.
+type EventSubscriptionEdge struct {
+	Node   *EventSubscription `json:"node"`
+	Cursor Cursor             `json:"cursor"`
+}
+
+// EventSubscriptionConnection is the connection containing edges to EventSubscription.
+type EventSubscriptionConnection struct {
+	Edges      []*EventSubscriptionEdge `json:"edges"`
+	PageInfo   PageInfo                 `json:"pageInfo"`
+	TotalCount int                      `json:"totalCount"`
+}
+
+func (c *EventSubscriptionConnection) build(nodes []*EventSubscription, pager *eventsubscriptionPager, after *Cursor, first *int, before *Cursor, last *int) {
+	c.PageInfo.HasNextPage = before != nil
+	c.PageInfo.HasPreviousPage = after != nil
+	if first != nil && *first+1 == len(nodes) {
+		c.PageInfo.HasNextPage = true
+		nodes = nodes[:len(nodes)-1]
+	} else if last != nil && *last+1 == len(nodes) {
+		c.PageInfo.HasPreviousPage = true
+		nodes = nodes[:len(nodes)-1]
+	}
+	var nodeAt func(int) *EventSubscription
+	if last != nil {
+		n := len(nodes) - 1
+		nodeAt = func(i int) *EventSubscription {
+			return nodes[n-i]
+		}
+	} else {
+		nodeAt = func(i int) *EventSubscription {
+			return nodes[i]
+		}
+	}
+	c.Edges = make([]*EventSubscriptionEdge, len(nodes))
+	for i := range nodes {
+		node := nodeAt(i)
+		c.Edges[i] = &EventSubscriptionEdge{
+			Node:   node,
+			Cursor: pager.toCursor(node),
+		}
+	}
+	if l := len(c.Edges); l > 0 {
+		c.PageInfo.StartCursor = &c.Edges[0].Cursor
+		c.PageInfo.EndCursor = &c.Edges[l-1].Cursor
+	}
+	if c.TotalCount == 0 {
+		c.TotalCount = len(nodes)
+	}
+}
+
+// EventSubscriptionPaginateOption enables pagination customization.
+type EventSubscriptionPaginateOption func(*eventsubscriptionPager) error
+
+// WithEventSubscriptionOrder configures pagination ordering.
+func WithEventSubscriptionOrder(order *EventSubscriptionOrder) EventSubscriptionPaginateOption {
+	if order == nil {
+		order = DefaultEventSubscriptionOrder
+	}
+	o := *order
+	return func(pager *eventsubscriptionPager) error {
+		if err := o.Direction.Validate(); err != nil {
+			return err
+		}
+		if o.Field == nil {
+			o.Field = DefaultEventSubscriptionOrder.Field
+		}
+		pager.order = &o
+		return nil
+	}
+}
+
+// WithEventSubscriptionFilter configures pagination filter.
+func WithEventSubscriptionFilter(filter func(*EventSubscriptionQuery) (*EventSubscriptionQuery, error)) EventSubscriptionPaginateOption {
+	return func(pager *eventsubscriptionPager) error {
+		if filter == nil {
+			return errors.New("EventSubscriptionQuery filter cannot be nil")
+		}
+		pager.filter = filter
+		return nil
+	}
+}
+
+type eventsubscriptionPager struct {
+	reverse bool
+	order   *EventSubscriptionOrder
+	filter  func(*EventSubscriptionQuery) (*EventSubscriptionQuery, error)
+}
+
+func newEventSubscriptionPager(opts []EventSubscriptionPaginateOption, reverse bool) (*eventsubscriptionPager, error) {
+	pager := &eventsubscriptionPager{reverse: reverse}
+	for _, opt := range opts {
+		if err := opt(pager); err != nil {
+			return nil, err
+		}
+	}
+	if pager.order == nil {
+		pager.order = DefaultEventSubscriptionOrder
+	}
+	return pager, nil
+}
+
+func (p *eventsubscriptionPager) applyFilter(query *EventSubscriptionQuery) (*EventSubscriptionQuery, error) {
+	if p.filter != nil {
+		return p.filter(query)
+	}
+	return query, nil
+}
+
+func (p *eventsubscriptionPager) toCursor(_m *EventSubscription) Cursor {
+	return p.order.Field.toCursor(_m)
+}
+
+func (p *eventsubscriptionPager) applyCursors(query *EventSubscriptionQuery, after, before *Cursor) (*EventSubscriptionQuery, error) {
+	direction := p.order.Direction
+	if p.reverse {
+		direction = direction.Reverse()
+	}
+	for _, predicate := range entgql.CursorsPredicate(after, before, DefaultEventSubscriptionOrder.Field.column, p.order.Field.column, direction) {
+		query = query.Where(predicate)
+	}
+	return query, nil
+}
+
+func (p *eventsubscriptionPager) applyOrder(query *EventSubscriptionQuery) *EventSubscriptionQuery {
+	direction := p.order.Direction
+	if p.reverse {
+		direction = direction.Reverse()
+	}
+	query = query.Order(p.order.Field.toTerm(direction.OrderTermOption()))
+	if p.order.Field != DefaultEventSubscriptionOrder.Field {
+		query = query.Order(DefaultEventSubscriptionOrder.Field.toTerm(direction.OrderTermOption()))
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(p.order.Field.column)
+	}
+	return query
+}
+
+func (p *eventsubscriptionPager) orderExpr(query *EventSubscriptionQuery) sql.Querier {
+	direction := p.order.Direction
+	if p.reverse {
+		direction = direction.Reverse()
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(p.order.Field.column)
+	}
+	return sql.ExprFunc(func(b *sql.Builder) {
+		b.Ident(p.order.Field.column).Pad().WriteString(string(direction))
+		if p.order.Field != DefaultEventSubscriptionOrder.Field {
+			b.Comma().Ident(DefaultEventSubscriptionOrder.Field.column).Pad().WriteString(string(direction))
+		}
+	})
+}
+
+// Paginate executes the query and returns a relay based cursor connection to EventSubscription.
+func (_m *EventSubscriptionQuery) Paginate(
+	ctx context.Context, after *Cursor, first *int,
+	before *Cursor, last *int, opts ...EventSubscriptionPaginateOption,
+) (*EventSubscriptionConnection, error) {
+	if err := validateFirstLast(first, last); err != nil {
+		return nil, err
+	}
+	pager, err := newEventSubscriptionPager(opts, last != nil)
+	if err != nil {
+		return nil, err
+	}
+	if _m, err = pager.applyFilter(_m); err != nil {
+		return nil, err
+	}
+	conn := &EventSubscriptionConnection{Edges: []*EventSubscriptionEdge{}}
+	ignoredEdges := !hasCollectedField(ctx, edgesField)
+	if hasCollectedField(ctx, totalCountField) || hasCollectedField(ctx, pageInfoField) {
+		hasPagination := after != nil || first != nil || before != nil || last != nil
+		if hasPagination || ignoredEdges {
+			c := _m.Clone()
+			c.ctx.Fields = nil
+			if conn.TotalCount, err = c.Count(ctx); err != nil {
+				return nil, err
+			}
+			conn.PageInfo.HasNextPage = first != nil && conn.TotalCount > 0
+			conn.PageInfo.HasPreviousPage = last != nil && conn.TotalCount > 0
+		}
+	}
+	if ignoredEdges || (first != nil && *first == 0) || (last != nil && *last == 0) {
+		return conn, nil
+	}
+	if _m, err = pager.applyCursors(_m, after, before); err != nil {
+		return nil, err
+	}
+	limit := paginateLimit(first, last)
+	if limit != 0 {
+		_m.Limit(limit)
+	}
+	if field := collectedField(ctx, edgesField, nodeField); field != nil {
+		if err := _m.collectField(ctx, limit == 1, graphql.GetOperationContext(ctx), *field, []string{edgesField, nodeField}); err != nil {
+			return nil, err
+		}
+	}
+	_m = pager.applyOrder(_m)
+	nodes, err := _m.All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	conn.build(nodes, pager, after, first, before, last)
+	return conn, nil
+}
+
+// EventSubscriptionOrderField defines the ordering field of EventSubscription.
+type EventSubscriptionOrderField struct {
+	// Value extracts the ordering value from the given EventSubscription.
+	Value    func(*EventSubscription) (ent.Value, error)
+	column   string // field or computed.
+	toTerm   func(...sql.OrderTermOption) eventsubscription.OrderOption
+	toCursor func(*EventSubscription) Cursor
+}
+
+// EventSubscriptionOrder defines the ordering of EventSubscription.
+type EventSubscriptionOrder struct {
+	Direction OrderDirection               `json:"direction"`
+	Field     *EventSubscriptionOrderField `json:"field"`
+}
+
+// DefaultEventSubscriptionOrder is the default ordering of EventSubscription.
+var DefaultEventSubscriptionOrder = &EventSubscriptionOrder{
+	Direction: entgql.OrderDirectionAsc,
+	Field: &EventSubscriptionOrderField{
+		Value: func(_m *EventSubscription) (ent.Value, error) {
+			return _m.ID, nil
+		},
+		column: eventsubscription.FieldID,
+		toTerm: eventsubscription.ByID,
+		toCursor: func(_m *EventSubscription) Cursor {
+			return Cursor{ID: _m.ID}
+		},
+	},
+}
+
+// ToEdge converts EventSubscription into EventSubscriptionEdge.
+func (_m *EventSubscription) ToEdge(order *EventSubscriptionOrder) *EventSubscriptionEdge {
+	if order == nil {
+		order = DefaultEventSubscriptionOrder
+	}
+	return &EventSubscriptionEdge{
 		Node:   _m,
 		Cursor: order.Field.toCursor(_m),
 	}

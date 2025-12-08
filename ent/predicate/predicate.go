@@ -6,8 +6,14 @@ import (
 	"entgo.io/ent/dialect/sql"
 )
 
+// ApiSubscription is the predicate function for apisubscription builders.
+type ApiSubscription func(*sql.Selector)
+
 // Application is the predicate function for application builders.
 type Application func(*sql.Selector)
+
+// EventSubscription is the predicate function for eventsubscription builders.
+type EventSubscription func(*sql.Selector)
 
 // Team is the predicate function for team builders.
 type Team func(*sql.Selector)

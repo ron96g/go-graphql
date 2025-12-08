@@ -42,12 +42,33 @@ type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
-	Application struct {
-		ClientId func(childComplexity int) int
+	ApiSubscription struct {
+		BasePath func(childComplexity int) int
 		ID       func(childComplexity int) int
-		Name     func(childComplexity int) int
 		Owner    func(childComplexity int) int
-		Zone     func(childComplexity int) int
+		Type     func(childComplexity int) int
+	}
+
+	ApiSubscriptionConnection struct {
+		Edges      func(childComplexity int) int
+		PageInfo   func(childComplexity int) int
+		TotalCount func(childComplexity int) int
+	}
+
+	ApiSubscriptionEdge struct {
+		Cursor func(childComplexity int) int
+		Node   func(childComplexity int) int
+	}
+
+	Application struct {
+		ClientId         func(childComplexity int) int
+		ClientSecret     func(childComplexity int) int
+		ID               func(childComplexity int) int
+		Name             func(childComplexity int) int
+		Owner            func(childComplexity int) int
+		SubscribedApis   func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.ApiSubscriptionWhereInput) int
+		SubscribedEvents func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.EventSubscriptionWhereInput) int
+		Zone             func(childComplexity int) int
 	}
 
 	ApplicationConnection struct {
@@ -61,10 +82,27 @@ type ComplexityRoot struct {
 		Node   func(childComplexity int) int
 	}
 
+	EventSubscription struct {
+		EventType func(childComplexity int) int
+		ID        func(childComplexity int) int
+		Owner     func(childComplexity int) int
+		Type      func(childComplexity int) int
+	}
+
+	EventSubscriptionConnection struct {
+		Edges      func(childComplexity int) int
+		PageInfo   func(childComplexity int) int
+		TotalCount func(childComplexity int) int
+	}
+
+	EventSubscriptionEdge struct {
+		Cursor func(childComplexity int) int
+		Node   func(childComplexity int) int
+	}
+
 	Mutation struct {
-		CreateApplication func(childComplexity int, input ent.CreateApplicationInput) int
-		CreateTeam        func(childComplexity int, input ent.CreateTeamInput) int
-		DeleteTeam        func(childComplexity int, id int) int
+		CreateTeam func(childComplexity int, input ent.CreateTeamInput) int
+		DeleteTeam func(childComplexity int, id int) int
 	}
 
 	PageInfo struct {
@@ -75,10 +113,12 @@ type ComplexityRoot struct {
 	}
 
 	Query struct {
-		Applications func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy []*ent.ApplicationOrder, where *ent.ApplicationWhereInput) int
-		Node         func(childComplexity int, id int) int
-		Nodes        func(childComplexity int, ids []int) int
-		Teams        func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy []*ent.TeamOrder, where *ent.TeamWhereInput) int
+		APISubscriptions   func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.ApiSubscriptionWhereInput) int
+		Applications       func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy []*ent.ApplicationOrder, where *ent.ApplicationWhereInput) int
+		EventSubscriptions func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.EventSubscriptionWhereInput) int
+		Node               func(childComplexity int, id int) int
+		Nodes              func(childComplexity int, ids []int) int
+		Teams              func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy []*ent.TeamOrder, where *ent.TeamWhereInput) int
 	}
 
 	Team struct {
@@ -121,12 +161,82 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 	_ = ec
 	switch typeName + "." + field {
 
+	case "ApiSubscription.basepath":
+		if e.complexity.ApiSubscription.BasePath == nil {
+			break
+		}
+
+		return e.complexity.ApiSubscription.BasePath(childComplexity), true
+
+	case "ApiSubscription.id":
+		if e.complexity.ApiSubscription.ID == nil {
+			break
+		}
+
+		return e.complexity.ApiSubscription.ID(childComplexity), true
+
+	case "ApiSubscription.owner":
+		if e.complexity.ApiSubscription.Owner == nil {
+			break
+		}
+
+		return e.complexity.ApiSubscription.Owner(childComplexity), true
+
+	case "ApiSubscription.type":
+		if e.complexity.ApiSubscription.Type == nil {
+			break
+		}
+
+		return e.complexity.ApiSubscription.Type(childComplexity), true
+
+	case "ApiSubscriptionConnection.edges":
+		if e.complexity.ApiSubscriptionConnection.Edges == nil {
+			break
+		}
+
+		return e.complexity.ApiSubscriptionConnection.Edges(childComplexity), true
+
+	case "ApiSubscriptionConnection.pageInfo":
+		if e.complexity.ApiSubscriptionConnection.PageInfo == nil {
+			break
+		}
+
+		return e.complexity.ApiSubscriptionConnection.PageInfo(childComplexity), true
+
+	case "ApiSubscriptionConnection.totalCount":
+		if e.complexity.ApiSubscriptionConnection.TotalCount == nil {
+			break
+		}
+
+		return e.complexity.ApiSubscriptionConnection.TotalCount(childComplexity), true
+
+	case "ApiSubscriptionEdge.cursor":
+		if e.complexity.ApiSubscriptionEdge.Cursor == nil {
+			break
+		}
+
+		return e.complexity.ApiSubscriptionEdge.Cursor(childComplexity), true
+
+	case "ApiSubscriptionEdge.node":
+		if e.complexity.ApiSubscriptionEdge.Node == nil {
+			break
+		}
+
+		return e.complexity.ApiSubscriptionEdge.Node(childComplexity), true
+
 	case "Application.clientid":
 		if e.complexity.Application.ClientId == nil {
 			break
 		}
 
 		return e.complexity.Application.ClientId(childComplexity), true
+
+	case "Application.clientsecret":
+		if e.complexity.Application.ClientSecret == nil {
+			break
+		}
+
+		return e.complexity.Application.ClientSecret(childComplexity), true
 
 	case "Application.id":
 		if e.complexity.Application.ID == nil {
@@ -148,6 +258,30 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Application.Owner(childComplexity), true
+
+	case "Application.subscribedApis":
+		if e.complexity.Application.SubscribedApis == nil {
+			break
+		}
+
+		args, err := ec.field_Application_subscribedApis_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Application.SubscribedApis(childComplexity, args["after"].(*entgql.Cursor[int]), args["first"].(*int), args["before"].(*entgql.Cursor[int]), args["last"].(*int), args["where"].(*ent.ApiSubscriptionWhereInput)), true
+
+	case "Application.subscribedEvents":
+		if e.complexity.Application.SubscribedEvents == nil {
+			break
+		}
+
+		args, err := ec.field_Application_subscribedEvents_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Application.SubscribedEvents(childComplexity, args["after"].(*entgql.Cursor[int]), args["first"].(*int), args["before"].(*entgql.Cursor[int]), args["last"].(*int), args["where"].(*ent.EventSubscriptionWhereInput)), true
 
 	case "Application.zone":
 		if e.complexity.Application.Zone == nil {
@@ -191,17 +325,68 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.ApplicationEdge.Node(childComplexity), true
 
-	case "Mutation.createApplication":
-		if e.complexity.Mutation.CreateApplication == nil {
+	case "EventSubscription.eventtype":
+		if e.complexity.EventSubscription.EventType == nil {
 			break
 		}
 
-		args, err := ec.field_Mutation_createApplication_args(ctx, rawArgs)
-		if err != nil {
-			return 0, false
+		return e.complexity.EventSubscription.EventType(childComplexity), true
+
+	case "EventSubscription.id":
+		if e.complexity.EventSubscription.ID == nil {
+			break
 		}
 
-		return e.complexity.Mutation.CreateApplication(childComplexity, args["input"].(ent.CreateApplicationInput)), true
+		return e.complexity.EventSubscription.ID(childComplexity), true
+
+	case "EventSubscription.owner":
+		if e.complexity.EventSubscription.Owner == nil {
+			break
+		}
+
+		return e.complexity.EventSubscription.Owner(childComplexity), true
+
+	case "EventSubscription.type":
+		if e.complexity.EventSubscription.Type == nil {
+			break
+		}
+
+		return e.complexity.EventSubscription.Type(childComplexity), true
+
+	case "EventSubscriptionConnection.edges":
+		if e.complexity.EventSubscriptionConnection.Edges == nil {
+			break
+		}
+
+		return e.complexity.EventSubscriptionConnection.Edges(childComplexity), true
+
+	case "EventSubscriptionConnection.pageInfo":
+		if e.complexity.EventSubscriptionConnection.PageInfo == nil {
+			break
+		}
+
+		return e.complexity.EventSubscriptionConnection.PageInfo(childComplexity), true
+
+	case "EventSubscriptionConnection.totalCount":
+		if e.complexity.EventSubscriptionConnection.TotalCount == nil {
+			break
+		}
+
+		return e.complexity.EventSubscriptionConnection.TotalCount(childComplexity), true
+
+	case "EventSubscriptionEdge.cursor":
+		if e.complexity.EventSubscriptionEdge.Cursor == nil {
+			break
+		}
+
+		return e.complexity.EventSubscriptionEdge.Cursor(childComplexity), true
+
+	case "EventSubscriptionEdge.node":
+		if e.complexity.EventSubscriptionEdge.Node == nil {
+			break
+		}
+
+		return e.complexity.EventSubscriptionEdge.Node(childComplexity), true
 
 	case "Mutation.createTeam":
 		if e.complexity.Mutation.CreateTeam == nil {
@@ -255,6 +440,18 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.PageInfo.StartCursor(childComplexity), true
 
+	case "Query.apiSubscriptions":
+		if e.complexity.Query.APISubscriptions == nil {
+			break
+		}
+
+		args, err := ec.field_Query_apiSubscriptions_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Query.APISubscriptions(childComplexity, args["after"].(*entgql.Cursor[int]), args["first"].(*int), args["before"].(*entgql.Cursor[int]), args["last"].(*int), args["where"].(*ent.ApiSubscriptionWhereInput)), true
+
 	case "Query.applications":
 		if e.complexity.Query.Applications == nil {
 			break
@@ -266,6 +463,18 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Query.Applications(childComplexity, args["after"].(*entgql.Cursor[int]), args["first"].(*int), args["before"].(*entgql.Cursor[int]), args["last"].(*int), args["orderBy"].([]*ent.ApplicationOrder), args["where"].(*ent.ApplicationWhereInput)), true
+
+	case "Query.eventSubscriptions":
+		if e.complexity.Query.EventSubscriptions == nil {
+			break
+		}
+
+		args, err := ec.field_Query_eventSubscriptions_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Query.EventSubscriptions(childComplexity, args["after"].(*entgql.Cursor[int]), args["first"].(*int), args["before"].(*entgql.Cursor[int]), args["last"].(*int), args["where"].(*ent.EventSubscriptionWhereInput)), true
 
 	case "Query.node":
 		if e.complexity.Query.Node == nil {
@@ -393,12 +602,17 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 	opCtx := graphql.GetOperationContext(ctx)
 	ec := executionContext{opCtx, e, 0, 0, make(chan graphql.DeferredResult)}
 	inputUnmarshalMap := graphql.BuildUnmarshalerMap(
+		ec.unmarshalInputApiSubscriptionWhereInput,
 		ec.unmarshalInputApplicationOrder,
 		ec.unmarshalInputApplicationWhereInput,
-		ec.unmarshalInputCreateApplicationInput,
+		ec.unmarshalInputCreateApiSubscriptionInput,
+		ec.unmarshalInputCreateEventSubscriptionInput,
 		ec.unmarshalInputCreateTeamInput,
+		ec.unmarshalInputEventSubscriptionWhereInput,
 		ec.unmarshalInputTeamOrder,
 		ec.unmarshalInputTeamWhereInput,
+		ec.unmarshalInputUpdateApiSubscriptionInput,
+		ec.unmarshalInputUpdateEventSubscriptionInput,
 	)
 	first := true
 
@@ -498,12 +712,158 @@ func (ec *executionContext) introspectType(name string) (*introspection.Type, er
 var sources = []*ast.Source{
 	{Name: "../../ent.graphql", Input: `directive @goField(forceResolver: Boolean, name: String, omittable: Boolean) on FIELD_DEFINITION | INPUT_FIELD_DEFINITION
 directive @goModel(model: String, models: [String!], forceGenerate: Boolean) on OBJECT | INPUT_OBJECT | SCALAR | ENUM | INTERFACE | UNION
+type ApiSubscription implements Node {
+  id: ID!
+  type: String!
+  basepath: String! @goField(name: "BasePath", forceResolver: false)
+  owner: Application!
+}
+"""
+A connection to a list of items.
+"""
+type ApiSubscriptionConnection {
+  """
+  A list of edges.
+  """
+  edges: [ApiSubscriptionEdge]
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+  """
+  Identifies the total count of items in the connection.
+  """
+  totalCount: Int!
+}
+"""
+An edge in a connection.
+"""
+type ApiSubscriptionEdge {
+  """
+  The item at the end of the edge.
+  """
+  node: ApiSubscription
+  """
+  A cursor for use in pagination.
+  """
+  cursor: Cursor!
+}
+"""
+ApiSubscriptionWhereInput is used for filtering ApiSubscription objects.
+Input was generated by ent.
+"""
+input ApiSubscriptionWhereInput {
+  not: ApiSubscriptionWhereInput
+  and: [ApiSubscriptionWhereInput!]
+  or: [ApiSubscriptionWhereInput!]
+  """
+  id field predicates
+  """
+  id: ID
+  idNEQ: ID
+  idIn: [ID!]
+  idNotIn: [ID!]
+  idGT: ID
+  idGTE: ID
+  idLT: ID
+  idLTE: ID
+  """
+  type field predicates
+  """
+  type: String
+  typeNEQ: String
+  typeIn: [String!]
+  typeNotIn: [String!]
+  typeGT: String
+  typeGTE: String
+  typeLT: String
+  typeLTE: String
+  typeContains: String
+  typeHasPrefix: String
+  typeHasSuffix: String
+  typeEqualFold: String
+  typeContainsFold: String
+  """
+  basePath field predicates
+  """
+  basepath: String
+  basepathNEQ: String
+  basepathIn: [String!]
+  basepathNotIn: [String!]
+  basepathGT: String
+  basepathGTE: String
+  basepathLT: String
+  basepathLTE: String
+  basepathContains: String
+  basepathHasPrefix: String
+  basepathHasSuffix: String
+  basepathEqualFold: String
+  basepathContainsFold: String
+  """
+  owner edge predicates
+  """
+  hasOwner: Boolean
+  hasOwnerWith: [ApplicationWhereInput!]
+}
 type Application implements Node {
   id: ID!
   name: String!
   zone: String!
   clientid: String! @goField(name: "ClientId", forceResolver: false)
+  clientsecret: String! @goField(name: "ClientSecret", forceResolver: false)
   owner: Team!
+  subscribedApis(
+    """
+    Returns the elements in the list that come after the specified cursor.
+    """
+    after: Cursor
+
+    """
+    Returns the first _n_ elements from the list.
+    """
+    first: Int
+
+    """
+    Returns the elements in the list that come before the specified cursor.
+    """
+    before: Cursor
+
+    """
+    Returns the last _n_ elements from the list.
+    """
+    last: Int
+
+    """
+    Filtering options for ApiSubscriptions returned from the connection.
+    """
+    where: ApiSubscriptionWhereInput
+  ): ApiSubscriptionConnection!
+  subscribedEvents(
+    """
+    Returns the elements in the list that come after the specified cursor.
+    """
+    after: Cursor
+
+    """
+    Returns the first _n_ elements from the list.
+    """
+    first: Int
+
+    """
+    Returns the elements in the list that come before the specified cursor.
+    """
+    before: Cursor
+
+    """
+    Returns the last _n_ elements from the list.
+    """
+    last: Int
+
+    """
+    Filtering options for EventSubscriptions returned from the connection.
+    """
+    where: EventSubscriptionWhereInput
+  ): EventSubscriptionConnection!
 }
 """
 A connection to a list of items.
@@ -623,20 +983,53 @@ input ApplicationWhereInput {
   clientidEqualFold: String
   clientidContainsFold: String
   """
+  clientSecret field predicates
+  """
+  clientsecret: String
+  clientsecretNEQ: String
+  clientsecretIn: [String!]
+  clientsecretNotIn: [String!]
+  clientsecretGT: String
+  clientsecretGTE: String
+  clientsecretLT: String
+  clientsecretLTE: String
+  clientsecretContains: String
+  clientsecretHasPrefix: String
+  clientsecretHasSuffix: String
+  clientsecretEqualFold: String
+  clientsecretContainsFold: String
+  """
   owner edge predicates
   """
   hasOwner: Boolean
   hasOwnerWith: [TeamWhereInput!]
+  """
+  subscribed_apis edge predicates
+  """
+  hasSubscribedApis: Boolean
+  hasSubscribedApisWith: [ApiSubscriptionWhereInput!]
+  """
+  subscribed_events edge predicates
+  """
+  hasSubscribedEvents: Boolean
+  hasSubscribedEventsWith: [EventSubscriptionWhereInput!]
 }
 """
-CreateApplicationInput is used for create Application object.
+CreateApiSubscriptionInput is used for create ApiSubscription object.
 Input was generated by ent.
 """
-input CreateApplicationInput {
-  name: String!
-  zone: String!
-  clientid: String!
-  clientsecret: String!
+input CreateApiSubscriptionInput {
+  type: String!
+  basepath: String!
+  ownerID: ID!
+}
+"""
+CreateEventSubscriptionInput is used for create EventSubscription object.
+Input was generated by ent.
+"""
+input CreateEventSubscriptionInput {
+  type: String!
+  eventtype: String!
   ownerID: ID!
 }
 """
@@ -655,6 +1048,99 @@ Define a Relay Cursor type:
 https://relay.dev/graphql/connections.htm#sec-Cursor
 """
 scalar Cursor
+type EventSubscription implements Node {
+  id: ID!
+  type: String!
+  eventtype: String! @goField(name: "EventType", forceResolver: false)
+  owner: Application!
+}
+"""
+A connection to a list of items.
+"""
+type EventSubscriptionConnection {
+  """
+  A list of edges.
+  """
+  edges: [EventSubscriptionEdge]
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+  """
+  Identifies the total count of items in the connection.
+  """
+  totalCount: Int!
+}
+"""
+An edge in a connection.
+"""
+type EventSubscriptionEdge {
+  """
+  The item at the end of the edge.
+  """
+  node: EventSubscription
+  """
+  A cursor for use in pagination.
+  """
+  cursor: Cursor!
+}
+"""
+EventSubscriptionWhereInput is used for filtering EventSubscription objects.
+Input was generated by ent.
+"""
+input EventSubscriptionWhereInput {
+  not: EventSubscriptionWhereInput
+  and: [EventSubscriptionWhereInput!]
+  or: [EventSubscriptionWhereInput!]
+  """
+  id field predicates
+  """
+  id: ID
+  idNEQ: ID
+  idIn: [ID!]
+  idNotIn: [ID!]
+  idGT: ID
+  idGTE: ID
+  idLT: ID
+  idLTE: ID
+  """
+  type field predicates
+  """
+  type: String
+  typeNEQ: String
+  typeIn: [String!]
+  typeNotIn: [String!]
+  typeGT: String
+  typeGTE: String
+  typeLT: String
+  typeLTE: String
+  typeContains: String
+  typeHasPrefix: String
+  typeHasSuffix: String
+  typeEqualFold: String
+  typeContainsFold: String
+  """
+  eventType field predicates
+  """
+  eventtype: String
+  eventtypeNEQ: String
+  eventtypeIn: [String!]
+  eventtypeNotIn: [String!]
+  eventtypeGT: String
+  eventtypeGTE: String
+  eventtypeLT: String
+  eventtypeLTE: String
+  eventtypeContains: String
+  eventtypeHasPrefix: String
+  eventtypeHasSuffix: String
+  eventtypeEqualFold: String
+  eventtypeContainsFold: String
+  """
+  owner edge predicates
+  """
+  hasOwner: Boolean
+  hasOwnerWith: [ApplicationWhereInput!]
+}
 """
 An object with an ID.
 Follows the [Relay Global Object Identification Specification](https://relay.dev/graphql/objectidentification.htm)
@@ -719,6 +1205,32 @@ type Query {
     """
     ids: [ID!]!
   ): [Node]!
+  apiSubscriptions(
+    """
+    Returns the elements in the list that come after the specified cursor.
+    """
+    after: Cursor
+
+    """
+    Returns the first _n_ elements from the list.
+    """
+    first: Int
+
+    """
+    Returns the elements in the list that come before the specified cursor.
+    """
+    before: Cursor
+
+    """
+    Returns the last _n_ elements from the list.
+    """
+    last: Int
+
+    """
+    Filtering options for ApiSubscriptions returned from the connection.
+    """
+    where: ApiSubscriptionWhereInput
+  ): ApiSubscriptionConnection!
   applications(
     """
     Returns the elements in the list that come after the specified cursor.
@@ -750,6 +1262,32 @@ type Query {
     """
     where: ApplicationWhereInput
   ): ApplicationConnection!
+  eventSubscriptions(
+    """
+    Returns the elements in the list that come after the specified cursor.
+    """
+    after: Cursor
+
+    """
+    Returns the first _n_ elements from the list.
+    """
+    first: Int
+
+    """
+    Returns the elements in the list that come before the specified cursor.
+    """
+    before: Cursor
+
+    """
+    Returns the last _n_ elements from the list.
+    """
+    last: Int
+
+    """
+    Filtering options for EventSubscriptions returned from the connection.
+    """
+    where: EventSubscriptionWhereInput
+  ): EventSubscriptionConnection!
   teams(
     """
     Returns the elements in the list that come after the specified cursor.
@@ -957,10 +1495,27 @@ input TeamWhereInput {
 The builtin Time type
 """
 scalar Time
+"""
+UpdateApiSubscriptionInput is used for update ApiSubscription object.
+Input was generated by ent.
+"""
+input UpdateApiSubscriptionInput {
+  type: String
+  basepath: String
+  ownerID: ID
+}
+"""
+UpdateEventSubscriptionInput is used for update EventSubscription object.
+Input was generated by ent.
+"""
+input UpdateEventSubscriptionInput {
+  type: String
+  eventtype: String
+  ownerID: ID
+}
 `, BuiltIn: false},
 	{Name: "../../mutate.graphql", Input: `type Mutation {
     createTeam(input: CreateTeamInput!): Team!
-    createApplication(input: CreateApplicationInput!): Application!
 
     deleteTeam(id: ID!): ID!
 }`, BuiltIn: false},
