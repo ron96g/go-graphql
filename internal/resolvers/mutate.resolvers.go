@@ -7,9 +7,14 @@ package resolvers
 
 import (
 	"context"
+	"fmt"
+	"time"
 
 	"github.com/ron96g/go-graphql/ent"
+	"github.com/ron96g/go-graphql/ent/approval"
+	"github.com/ron96g/go-graphql/ent/approvalrequest"
 	"github.com/ron96g/go-graphql/ent/team"
+	"github.com/ron96g/go-graphql/internal/resolvers/model"
 )
 
 // CreateTeam is the resolver for the createTeam field.
@@ -22,19 +27,161 @@ func (r *mutationResolver) DeleteTeam(ctx context.Context, id int) (int, error) 
 	return r.client.Debug().Team.Delete().Where(team.ID(id)).Exec(ctx)
 }
 
+// TransitionApprovalRequest is the resolver for the transitionApprovalRequest field.
+// TODO: in the actual implementation this would update the internal Kubernetes Custom Resource.
+func (r *mutationResolver) TransitionApprovalRequest(ctx context.Context, id int, action model.ApprovalAction, comment *string) (*ent.ApprovalRequest, error) {
+	// Fetch the approval request with its subscription edges
+	request, err := r.client.ApprovalRequest.Query().
+		Where(approvalrequest.ID(id)).
+		WithAPISubscription().
+		WithEventSubscription().
+		Only(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch approval request: %w", err)
+	}
+
+	// Verify the request is still pending
+	if request.Status != approvalrequest.StatusPending {
+		return nil, fmt.Errorf("approval request is not pending (current status: %s)", request.Status)
+	}
+
+	now := time.Now()
+
+	switch action {
+	case model.ApprovalActionGrant:
+		// Use a transaction for atomic operations
+		tx, err := r.client.Tx(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("failed to start transaction: %w", err)
+		}
+
+		// Update request status to GRANTED
+		updateOp := tx.ApprovalRequest.UpdateOneID(id).
+			SetStatus(approvalrequest.StatusGranted).
+			SetResolvedAt(now)
+		if comment != nil {
+			updateOp.SetComment(*comment)
+		}
+		request, err = updateOp.Save(ctx)
+		if err != nil {
+			_ = tx.Rollback()
+			return nil, fmt.Errorf("failed to update approval request: %w", err)
+		}
+
+		// Determine subscription type and create/update approval
+		var subscriptionType approval.SubscriptionType
+		var apiSubID, eventSubID *int
+
+		if request.Edges.APISubscription != nil {
+			subscriptionType = approval.SubscriptionTypeApi
+			apiSubID = &request.Edges.APISubscription.ID
+		} else if request.Edges.EventSubscription != nil {
+			subscriptionType = approval.SubscriptionTypeEvent
+			eventSubID = &request.Edges.EventSubscription.ID
+		} else {
+			_ = tx.Rollback()
+			return nil, fmt.Errorf("approval request has no associated subscription")
+		}
+
+		// Create approval linked to this request and subscription
+		_, err = tx.Approval.Create().
+			SetSubscriptionType(subscriptionType).
+			SetGrantedByID(request.ID).
+			SetNillableAPISubscriptionID(apiSubID).
+			SetNillableEventSubscriptionID(eventSubID).
+			Save(ctx)
+		if err != nil {
+			_ = tx.Rollback()
+			return nil, fmt.Errorf("failed to create approval: %w", err)
+		}
+
+		// Commit transaction
+		if err := tx.Commit(); err != nil {
+			return nil, fmt.Errorf("failed to commit transaction: %w", err)
+		}
+
+		return request, nil
+
+	case model.ApprovalActionReject:
+		// Simply update the request status to REJECTED (no Approval created)
+		updateOp := r.client.ApprovalRequest.UpdateOneID(id).
+			SetStatus(approvalrequest.StatusRejected).
+			SetResolvedAt(now)
+		if comment != nil {
+			updateOp.SetComment(*comment)
+		}
+		request, err = updateOp.Save(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("failed to reject approval request: %w", err)
+		}
+		return request, nil
+
+	default:
+		return nil, fmt.Errorf("invalid action: %s", action)
+	}
+}
+
+// TransitionApproval is the resolver for the transitionApproval field.
+// Valid transitions:
+// - GRANTED -> REJECTED (action: REJECT)
+// - REJECTED -> GRANTED (action: GRANT)
+// - GRANTED -> PAUSED (action: PAUSE)
+// - PAUSED -> GRANTED (action: RESUME)
+func (r *mutationResolver) TransitionApproval(ctx context.Context, id int, action model.ApprovalTransitionAction) (*ent.Approval, error) {
+	// Fetch the current approval
+	currentApproval, err := r.client.Approval.Get(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch approval: %w", err)
+	}
+
+	// Validate and determine new status based on current status and action
+	var newStatus approval.Status
+
+	switch action {
+	case model.ApprovalTransitionActionGrant:
+		// REJECTED -> GRANTED
+		if currentApproval.Status != approval.StatusRejected {
+			return nil, fmt.Errorf("cannot grant: approval is not rejected (current status: %s)", currentApproval.Status)
+		}
+		newStatus = approval.StatusGranted
+
+	case model.ApprovalTransitionActionReject:
+		// GRANTED -> REJECTED
+		if currentApproval.Status != approval.StatusGranted {
+			return nil, fmt.Errorf("cannot reject: approval is not granted (current status: %s)", currentApproval.Status)
+		}
+		newStatus = approval.StatusRejected
+
+	case model.ApprovalTransitionActionPause:
+		// GRANTED -> PAUSED
+		if currentApproval.Status != approval.StatusGranted {
+			return nil, fmt.Errorf("cannot pause: approval is not granted (current status: %s)", currentApproval.Status)
+		}
+		newStatus = approval.StatusPaused
+
+	case model.ApprovalTransitionActionResume:
+		// PAUSED -> GRANTED
+		if currentApproval.Status != approval.StatusPaused {
+			return nil, fmt.Errorf("cannot resume: approval is not paused (current status: %s)", currentApproval.Status)
+		}
+		newStatus = approval.StatusGranted
+
+	default:
+		return nil, fmt.Errorf("invalid action: %s", action)
+	}
+
+	// Update the approval status
+	updatedApproval, err := r.client.Approval.UpdateOneID(id).
+		SetStatus(newStatus).
+		Save(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to update approval: %w", err)
+	}
+
+	return updatedApproval, nil
+}
+
 // Mutation returns MutationResolver implementation.
 func (r *Resolver) Mutation() MutationResolver { return &mutationResolver{r} }
 
 type mutationResolver struct{ *Resolver }
-
-// !!! WARNING !!!
-// The code below was going to be deleted when updating resolvers. It has been copied here so you have
-// one last chance to move it out of harms way if you want. There are two reasons this happens:
-//  - When renaming or deleting a resolver the old code will be put in here. You can safely delete
-//    it when you're done.
-//  - You have helper methods in this file. Move them out to keep these resolver files clean.
-/*
-	func (r *mutationResolver) CreateApplication(ctx context.Context, input ent.CreateApplicationInput) (*ent.Application, error) {
-	return r.client.Debug().Application.Create().SetInput(input).Save(ctx)
-}
-*/

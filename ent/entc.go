@@ -23,6 +23,7 @@ func main() {
 	}
 	opts := []entc.Option{
 		entc.Extensions(ex),
+		entc.FeatureNames("privacy"),
 	}
 	cfg := &gen.Config{}
 	if err := entc.Generate("./ent/schema", cfg, opts...); err != nil {

@@ -8,11 +8,20 @@ import (
 	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
+
+	privacymixin "github.com/ron96g/go-graphql/ent/schema/mixin"
 )
 
 // Team holds the schema definition for the Team entity.
 type Team struct {
 	ent.Schema
+}
+
+// Mixin adds shared mixins to the Team schema.
+func (Team) Mixin() []ent.Mixin {
+	return []ent.Mixin{
+		privacymixin.PrivacyMixin{},
+	}
 }
 
 // Fields of the Team.
@@ -34,6 +43,10 @@ func (Team) Fields() []ent.Field {
 		field.Enum("type").
 			NamedValues("Customer", "CUSTOMER", "Platform", "PLATFORM").
 			Default("CUSTOMER"),
+		field.String("contact_email").
+			Optional().
+			Nillable().
+			Comment("Team contact email address"),
 	}
 }
 

@@ -8,12 +8,77 @@ import (
 	"github.com/99designs/gqlgen/graphql"
 )
 
+func (_m *ApiExposure) Owner(ctx context.Context) (*Application, error) {
+	result, err := _m.Edges.OwnerOrErr()
+	if IsNotLoaded(err) {
+		result, err = _m.QueryOwner().Only(ctx)
+	}
+	return result, err
+}
+
+func (_m *ApiExposure) Subscriptions(
+	ctx context.Context, after *Cursor, first *int, before *Cursor, last *int, where *ApiSubscriptionWhereInput,
+) (*ApiSubscriptionConnection, error) {
+	opts := []ApiSubscriptionPaginateOption{
+		WithApiSubscriptionFilter(where.Filter),
+	}
+	alias := graphql.GetFieldContext(ctx).Field.Alias
+	totalCount, hasTotalCount := _m.Edges.totalCount[1][alias]
+	if nodes, err := _m.NamedSubscriptions(alias); err == nil || hasTotalCount {
+		pager, err := newApiSubscriptionPager(opts, last != nil)
+		if err != nil {
+			return nil, err
+		}
+		conn := &ApiSubscriptionConnection{Edges: []*ApiSubscriptionEdge{}, TotalCount: totalCount}
+		conn.build(nodes, pager, after, first, before, last)
+		return conn, nil
+	}
+	return _m.QuerySubscriptions().Paginate(ctx, after, first, before, last, opts...)
+}
+
 func (_m *ApiSubscription) Owner(ctx context.Context) (*Application, error) {
 	result, err := _m.Edges.OwnerOrErr()
 	if IsNotLoaded(err) {
 		result, err = _m.QueryOwner().Only(ctx)
 	}
 	return result, err
+}
+
+func (_m *ApiSubscription) Target(ctx context.Context) (*ApiExposure, error) {
+	result, err := _m.Edges.TargetOrErr()
+	if IsNotLoaded(err) {
+		result, err = _m.QueryTarget().Only(ctx)
+	}
+	return result, err
+}
+
+func (_m *ApiSubscription) ApprovalRequests(
+	ctx context.Context, after *Cursor, first *int, before *Cursor, last *int, orderBy []*ApprovalRequestOrder, where *ApprovalRequestWhereInput,
+) (*ApprovalRequestConnection, error) {
+	opts := []ApprovalRequestPaginateOption{
+		WithApprovalRequestOrder(orderBy),
+		WithApprovalRequestFilter(where.Filter),
+	}
+	alias := graphql.GetFieldContext(ctx).Field.Alias
+	totalCount, hasTotalCount := _m.Edges.totalCount[2][alias]
+	if nodes, err := _m.NamedApprovalRequests(alias); err == nil || hasTotalCount {
+		pager, err := newApprovalRequestPager(opts, last != nil)
+		if err != nil {
+			return nil, err
+		}
+		conn := &ApprovalRequestConnection{Edges: []*ApprovalRequestEdge{}, TotalCount: totalCount}
+		conn.build(nodes, pager, after, first, before, last)
+		return conn, nil
+	}
+	return _m.QueryApprovalRequests().Paginate(ctx, after, first, before, last, opts...)
+}
+
+func (_m *ApiSubscription) Approval(ctx context.Context) (*Approval, error) {
+	result, err := _m.Edges.ApprovalOrErr()
+	if IsNotLoaded(err) {
+		result, err = _m.QueryApproval().Only(ctx)
+	}
+	return result, MaskNotFound(err)
 }
 
 func (_m *Application) Owner(ctx context.Context) (*Team, error) {
@@ -64,12 +129,165 @@ func (_m *Application) SubscribedEvents(
 	return _m.QuerySubscribedEvents().Paginate(ctx, after, first, before, last, opts...)
 }
 
+func (_m *Application) ExposedApis(
+	ctx context.Context, after *Cursor, first *int, before *Cursor, last *int, where *ApiExposureWhereInput,
+) (*ApiExposureConnection, error) {
+	opts := []ApiExposurePaginateOption{
+		WithApiExposureFilter(where.Filter),
+	}
+	alias := graphql.GetFieldContext(ctx).Field.Alias
+	totalCount, hasTotalCount := _m.Edges.totalCount[3][alias]
+	if nodes, err := _m.NamedExposedApis(alias); err == nil || hasTotalCount {
+		pager, err := newApiExposurePager(opts, last != nil)
+		if err != nil {
+			return nil, err
+		}
+		conn := &ApiExposureConnection{Edges: []*ApiExposureEdge{}, TotalCount: totalCount}
+		conn.build(nodes, pager, after, first, before, last)
+		return conn, nil
+	}
+	return _m.QueryExposedApis().Paginate(ctx, after, first, before, last, opts...)
+}
+
+func (_m *Application) ExposedEvents(
+	ctx context.Context, after *Cursor, first *int, before *Cursor, last *int, where *EventExposureWhereInput,
+) (*EventExposureConnection, error) {
+	opts := []EventExposurePaginateOption{
+		WithEventExposureFilter(where.Filter),
+	}
+	alias := graphql.GetFieldContext(ctx).Field.Alias
+	totalCount, hasTotalCount := _m.Edges.totalCount[4][alias]
+	if nodes, err := _m.NamedExposedEvents(alias); err == nil || hasTotalCount {
+		pager, err := newEventExposurePager(opts, last != nil)
+		if err != nil {
+			return nil, err
+		}
+		conn := &EventExposureConnection{Edges: []*EventExposureEdge{}, TotalCount: totalCount}
+		conn.build(nodes, pager, after, first, before, last)
+		return conn, nil
+	}
+	return _m.QueryExposedEvents().Paginate(ctx, after, first, before, last, opts...)
+}
+
+func (_m *Approval) APISubscription(ctx context.Context) (*ApiSubscription, error) {
+	result, err := _m.Edges.APISubscriptionOrErr()
+	if IsNotLoaded(err) {
+		result, err = _m.QueryAPISubscription().Only(ctx)
+	}
+	return result, MaskNotFound(err)
+}
+
+func (_m *Approval) EventSubscription(ctx context.Context) (*EventSubscription, error) {
+	result, err := _m.Edges.EventSubscriptionOrErr()
+	if IsNotLoaded(err) {
+		result, err = _m.QueryEventSubscription().Only(ctx)
+	}
+	return result, MaskNotFound(err)
+}
+
+func (_m *Approval) GrantedBy(ctx context.Context) (*ApprovalRequest, error) {
+	result, err := _m.Edges.GrantedByOrErr()
+	if IsNotLoaded(err) {
+		result, err = _m.QueryGrantedBy().Only(ctx)
+	}
+	return result, MaskNotFound(err)
+}
+
+func (_m *ApprovalRequest) APISubscription(ctx context.Context) (*ApiSubscription, error) {
+	result, err := _m.Edges.APISubscriptionOrErr()
+	if IsNotLoaded(err) {
+		result, err = _m.QueryAPISubscription().Only(ctx)
+	}
+	return result, MaskNotFound(err)
+}
+
+func (_m *ApprovalRequest) EventSubscription(ctx context.Context) (*EventSubscription, error) {
+	result, err := _m.Edges.EventSubscriptionOrErr()
+	if IsNotLoaded(err) {
+		result, err = _m.QueryEventSubscription().Only(ctx)
+	}
+	return result, MaskNotFound(err)
+}
+
+func (_m *ApprovalRequest) Approval(ctx context.Context) (*Approval, error) {
+	result, err := _m.Edges.ApprovalOrErr()
+	if IsNotLoaded(err) {
+		result, err = _m.QueryApproval().Only(ctx)
+	}
+	return result, MaskNotFound(err)
+}
+
+func (_m *EventExposure) Owner(ctx context.Context) (*Application, error) {
+	result, err := _m.Edges.OwnerOrErr()
+	if IsNotLoaded(err) {
+		result, err = _m.QueryOwner().Only(ctx)
+	}
+	return result, err
+}
+
+func (_m *EventExposure) Subscriptions(
+	ctx context.Context, after *Cursor, first *int, before *Cursor, last *int, where *EventSubscriptionWhereInput,
+) (*EventSubscriptionConnection, error) {
+	opts := []EventSubscriptionPaginateOption{
+		WithEventSubscriptionFilter(where.Filter),
+	}
+	alias := graphql.GetFieldContext(ctx).Field.Alias
+	totalCount, hasTotalCount := _m.Edges.totalCount[1][alias]
+	if nodes, err := _m.NamedSubscriptions(alias); err == nil || hasTotalCount {
+		pager, err := newEventSubscriptionPager(opts, last != nil)
+		if err != nil {
+			return nil, err
+		}
+		conn := &EventSubscriptionConnection{Edges: []*EventSubscriptionEdge{}, TotalCount: totalCount}
+		conn.build(nodes, pager, after, first, before, last)
+		return conn, nil
+	}
+	return _m.QuerySubscriptions().Paginate(ctx, after, first, before, last, opts...)
+}
+
 func (_m *EventSubscription) Owner(ctx context.Context) (*Application, error) {
 	result, err := _m.Edges.OwnerOrErr()
 	if IsNotLoaded(err) {
 		result, err = _m.QueryOwner().Only(ctx)
 	}
 	return result, err
+}
+
+func (_m *EventSubscription) Target(ctx context.Context) (*EventExposure, error) {
+	result, err := _m.Edges.TargetOrErr()
+	if IsNotLoaded(err) {
+		result, err = _m.QueryTarget().Only(ctx)
+	}
+	return result, err
+}
+
+func (_m *EventSubscription) ApprovalRequests(
+	ctx context.Context, after *Cursor, first *int, before *Cursor, last *int, orderBy []*ApprovalRequestOrder, where *ApprovalRequestWhereInput,
+) (*ApprovalRequestConnection, error) {
+	opts := []ApprovalRequestPaginateOption{
+		WithApprovalRequestOrder(orderBy),
+		WithApprovalRequestFilter(where.Filter),
+	}
+	alias := graphql.GetFieldContext(ctx).Field.Alias
+	totalCount, hasTotalCount := _m.Edges.totalCount[2][alias]
+	if nodes, err := _m.NamedApprovalRequests(alias); err == nil || hasTotalCount {
+		pager, err := newApprovalRequestPager(opts, last != nil)
+		if err != nil {
+			return nil, err
+		}
+		conn := &ApprovalRequestConnection{Edges: []*ApprovalRequestEdge{}, TotalCount: totalCount}
+		conn.build(nodes, pager, after, first, before, last)
+		return conn, nil
+	}
+	return _m.QueryApprovalRequests().Paginate(ctx, after, first, before, last, opts...)
+}
+
+func (_m *EventSubscription) Approval(ctx context.Context) (*Approval, error) {
+	result, err := _m.Edges.ApprovalOrErr()
+	if IsNotLoaded(err) {
+		result, err = _m.QueryApproval().Only(ctx)
+	}
+	return result, MaskNotFound(err)
 }
 
 func (_m *Team) Applications(

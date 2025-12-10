@@ -10,8 +10,10 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/ron96g/go-graphql/ent/apiexposure"
 	"github.com/ron96g/go-graphql/ent/apisubscription"
 	"github.com/ron96g/go-graphql/ent/application"
+	"github.com/ron96g/go-graphql/ent/eventexposure"
 	"github.com/ron96g/go-graphql/ent/eventsubscription"
 	"github.com/ron96g/go-graphql/ent/predicate"
 	"github.com/ron96g/go-graphql/ent/team"
@@ -72,6 +74,26 @@ func (_u *ApplicationUpdate) SetNillableClientSecret(v *string) *ApplicationUpda
 	return _u
 }
 
+// SetAppID sets the "app_id" field.
+func (_u *ApplicationUpdate) SetAppID(v string) *ApplicationUpdate {
+	_u.mutation.SetAppID(v)
+	return _u
+}
+
+// SetNillableAppID sets the "app_id" field if the given value is not nil.
+func (_u *ApplicationUpdate) SetNillableAppID(v *string) *ApplicationUpdate {
+	if v != nil {
+		_u.SetAppID(*v)
+	}
+	return _u
+}
+
+// ClearAppID clears the value of the "app_id" field.
+func (_u *ApplicationUpdate) ClearAppID() *ApplicationUpdate {
+	_u.mutation.ClearAppID()
+	return _u
+}
+
 // SetOwnerID sets the "owner" edge to the Team entity by ID.
 func (_u *ApplicationUpdate) SetOwnerID(id int) *ApplicationUpdate {
 	_u.mutation.SetOwnerID(id)
@@ -111,6 +133,36 @@ func (_u *ApplicationUpdate) AddSubscribedEvents(v ...*EventSubscription) *Appli
 		ids[i] = v[i].ID
 	}
 	return _u.AddSubscribedEventIDs(ids...)
+}
+
+// AddExposedAPIIDs adds the "exposed_apis" edge to the ApiExposure entity by IDs.
+func (_u *ApplicationUpdate) AddExposedAPIIDs(ids ...int) *ApplicationUpdate {
+	_u.mutation.AddExposedAPIIDs(ids...)
+	return _u
+}
+
+// AddExposedApis adds the "exposed_apis" edges to the ApiExposure entity.
+func (_u *ApplicationUpdate) AddExposedApis(v ...*ApiExposure) *ApplicationUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddExposedAPIIDs(ids...)
+}
+
+// AddExposedEventIDs adds the "exposed_events" edge to the EventExposure entity by IDs.
+func (_u *ApplicationUpdate) AddExposedEventIDs(ids ...int) *ApplicationUpdate {
+	_u.mutation.AddExposedEventIDs(ids...)
+	return _u
+}
+
+// AddExposedEvents adds the "exposed_events" edges to the EventExposure entity.
+func (_u *ApplicationUpdate) AddExposedEvents(v ...*EventExposure) *ApplicationUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddExposedEventIDs(ids...)
 }
 
 // Mutation returns the ApplicationMutation object of the builder.
@@ -164,6 +216,48 @@ func (_u *ApplicationUpdate) RemoveSubscribedEvents(v ...*EventSubscription) *Ap
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveSubscribedEventIDs(ids...)
+}
+
+// ClearExposedApis clears all "exposed_apis" edges to the ApiExposure entity.
+func (_u *ApplicationUpdate) ClearExposedApis() *ApplicationUpdate {
+	_u.mutation.ClearExposedApis()
+	return _u
+}
+
+// RemoveExposedAPIIDs removes the "exposed_apis" edge to ApiExposure entities by IDs.
+func (_u *ApplicationUpdate) RemoveExposedAPIIDs(ids ...int) *ApplicationUpdate {
+	_u.mutation.RemoveExposedAPIIDs(ids...)
+	return _u
+}
+
+// RemoveExposedApis removes "exposed_apis" edges to ApiExposure entities.
+func (_u *ApplicationUpdate) RemoveExposedApis(v ...*ApiExposure) *ApplicationUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveExposedAPIIDs(ids...)
+}
+
+// ClearExposedEvents clears all "exposed_events" edges to the EventExposure entity.
+func (_u *ApplicationUpdate) ClearExposedEvents() *ApplicationUpdate {
+	_u.mutation.ClearExposedEvents()
+	return _u
+}
+
+// RemoveExposedEventIDs removes the "exposed_events" edge to EventExposure entities by IDs.
+func (_u *ApplicationUpdate) RemoveExposedEventIDs(ids ...int) *ApplicationUpdate {
+	_u.mutation.RemoveExposedEventIDs(ids...)
+	return _u
+}
+
+// RemoveExposedEvents removes "exposed_events" edges to EventExposure entities.
+func (_u *ApplicationUpdate) RemoveExposedEvents(v ...*EventExposure) *ApplicationUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveExposedEventIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -236,6 +330,12 @@ func (_u *ApplicationUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	}
 	if value, ok := _u.mutation.ClientSecret(); ok {
 		_spec.SetField(application.FieldClientSecret, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.AppID(); ok {
+		_spec.SetField(application.FieldAppID, field.TypeString, value)
+	}
+	if _u.mutation.AppIDCleared() {
+		_spec.ClearField(application.FieldAppID, field.TypeString)
 	}
 	if _u.mutation.OwnerCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -356,6 +456,96 @@ func (_u *ApplicationUpdate) sqlSave(ctx context.Context) (_node int, err error)
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.ExposedApisCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   application.ExposedApisTable,
+			Columns: []string{application.ExposedApisColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(apiexposure.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedExposedApisIDs(); len(nodes) > 0 && !_u.mutation.ExposedApisCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   application.ExposedApisTable,
+			Columns: []string{application.ExposedApisColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(apiexposure.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ExposedApisIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   application.ExposedApisTable,
+			Columns: []string{application.ExposedApisColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(apiexposure.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ExposedEventsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   application.ExposedEventsTable,
+			Columns: []string{application.ExposedEventsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(eventexposure.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedExposedEventsIDs(); len(nodes) > 0 && !_u.mutation.ExposedEventsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   application.ExposedEventsTable,
+			Columns: []string{application.ExposedEventsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(eventexposure.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ExposedEventsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   application.ExposedEventsTable,
+			Columns: []string{application.ExposedEventsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(eventexposure.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{application.Label}
@@ -418,6 +608,26 @@ func (_u *ApplicationUpdateOne) SetNillableClientSecret(v *string) *ApplicationU
 	return _u
 }
 
+// SetAppID sets the "app_id" field.
+func (_u *ApplicationUpdateOne) SetAppID(v string) *ApplicationUpdateOne {
+	_u.mutation.SetAppID(v)
+	return _u
+}
+
+// SetNillableAppID sets the "app_id" field if the given value is not nil.
+func (_u *ApplicationUpdateOne) SetNillableAppID(v *string) *ApplicationUpdateOne {
+	if v != nil {
+		_u.SetAppID(*v)
+	}
+	return _u
+}
+
+// ClearAppID clears the value of the "app_id" field.
+func (_u *ApplicationUpdateOne) ClearAppID() *ApplicationUpdateOne {
+	_u.mutation.ClearAppID()
+	return _u
+}
+
 // SetOwnerID sets the "owner" edge to the Team entity by ID.
 func (_u *ApplicationUpdateOne) SetOwnerID(id int) *ApplicationUpdateOne {
 	_u.mutation.SetOwnerID(id)
@@ -457,6 +667,36 @@ func (_u *ApplicationUpdateOne) AddSubscribedEvents(v ...*EventSubscription) *Ap
 		ids[i] = v[i].ID
 	}
 	return _u.AddSubscribedEventIDs(ids...)
+}
+
+// AddExposedAPIIDs adds the "exposed_apis" edge to the ApiExposure entity by IDs.
+func (_u *ApplicationUpdateOne) AddExposedAPIIDs(ids ...int) *ApplicationUpdateOne {
+	_u.mutation.AddExposedAPIIDs(ids...)
+	return _u
+}
+
+// AddExposedApis adds the "exposed_apis" edges to the ApiExposure entity.
+func (_u *ApplicationUpdateOne) AddExposedApis(v ...*ApiExposure) *ApplicationUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddExposedAPIIDs(ids...)
+}
+
+// AddExposedEventIDs adds the "exposed_events" edge to the EventExposure entity by IDs.
+func (_u *ApplicationUpdateOne) AddExposedEventIDs(ids ...int) *ApplicationUpdateOne {
+	_u.mutation.AddExposedEventIDs(ids...)
+	return _u
+}
+
+// AddExposedEvents adds the "exposed_events" edges to the EventExposure entity.
+func (_u *ApplicationUpdateOne) AddExposedEvents(v ...*EventExposure) *ApplicationUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddExposedEventIDs(ids...)
 }
 
 // Mutation returns the ApplicationMutation object of the builder.
@@ -510,6 +750,48 @@ func (_u *ApplicationUpdateOne) RemoveSubscribedEvents(v ...*EventSubscription) 
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveSubscribedEventIDs(ids...)
+}
+
+// ClearExposedApis clears all "exposed_apis" edges to the ApiExposure entity.
+func (_u *ApplicationUpdateOne) ClearExposedApis() *ApplicationUpdateOne {
+	_u.mutation.ClearExposedApis()
+	return _u
+}
+
+// RemoveExposedAPIIDs removes the "exposed_apis" edge to ApiExposure entities by IDs.
+func (_u *ApplicationUpdateOne) RemoveExposedAPIIDs(ids ...int) *ApplicationUpdateOne {
+	_u.mutation.RemoveExposedAPIIDs(ids...)
+	return _u
+}
+
+// RemoveExposedApis removes "exposed_apis" edges to ApiExposure entities.
+func (_u *ApplicationUpdateOne) RemoveExposedApis(v ...*ApiExposure) *ApplicationUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveExposedAPIIDs(ids...)
+}
+
+// ClearExposedEvents clears all "exposed_events" edges to the EventExposure entity.
+func (_u *ApplicationUpdateOne) ClearExposedEvents() *ApplicationUpdateOne {
+	_u.mutation.ClearExposedEvents()
+	return _u
+}
+
+// RemoveExposedEventIDs removes the "exposed_events" edge to EventExposure entities by IDs.
+func (_u *ApplicationUpdateOne) RemoveExposedEventIDs(ids ...int) *ApplicationUpdateOne {
+	_u.mutation.RemoveExposedEventIDs(ids...)
+	return _u
+}
+
+// RemoveExposedEvents removes "exposed_events" edges to EventExposure entities.
+func (_u *ApplicationUpdateOne) RemoveExposedEvents(v ...*EventExposure) *ApplicationUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveExposedEventIDs(ids...)
 }
 
 // Where appends a list predicates to the ApplicationUpdate builder.
@@ -613,6 +895,12 @@ func (_u *ApplicationUpdateOne) sqlSave(ctx context.Context) (_node *Application
 	if value, ok := _u.mutation.ClientSecret(); ok {
 		_spec.SetField(application.FieldClientSecret, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.AppID(); ok {
+		_spec.SetField(application.FieldAppID, field.TypeString, value)
+	}
+	if _u.mutation.AppIDCleared() {
+		_spec.ClearField(application.FieldAppID, field.TypeString)
+	}
 	if _u.mutation.OwnerCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -725,6 +1013,96 @@ func (_u *ApplicationUpdateOne) sqlSave(ctx context.Context) (_node *Application
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(eventsubscription.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ExposedApisCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   application.ExposedApisTable,
+			Columns: []string{application.ExposedApisColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(apiexposure.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedExposedApisIDs(); len(nodes) > 0 && !_u.mutation.ExposedApisCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   application.ExposedApisTable,
+			Columns: []string{application.ExposedApisColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(apiexposure.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ExposedApisIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   application.ExposedApisTable,
+			Columns: []string{application.ExposedApisColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(apiexposure.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ExposedEventsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   application.ExposedEventsTable,
+			Columns: []string{application.ExposedEventsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(eventexposure.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedExposedEventsIDs(); len(nodes) > 0 && !_u.mutation.ExposedEventsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   application.ExposedEventsTable,
+			Columns: []string{application.ExposedEventsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(eventexposure.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ExposedEventsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   application.ExposedEventsTable,
+			Columns: []string{application.ExposedEventsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(eventexposure.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

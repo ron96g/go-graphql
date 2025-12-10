@@ -1,23 +1,21 @@
-import { TeamsView } from "./components/TeamsView";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { Layout } from "./components/Layout";
+import { TeamsDashboard } from "./components/teams/TeamsDashboard";
+import { TeamDashboard } from "./components/team/TeamDashboard";
+import { ApplicationDetail } from "./components/application/ApplicationDetail";
 
 function App() {
   return (
-    <div className="min-h-screen bg-gray-100">
-      <header className="bg-white shadow-sm border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 py-4">
-          <h1 className="text-2xl font-bold text-gray-900">
-            GraphQL Demo
-          </h1>
-          <p className="text-sm text-gray-500">
-            Teams, Applications & Subscriptions
-          </p>
-        </div>
-      </header>
-
-      <main className="max-w-7xl mx-auto px-4 py-8">
-        <TeamsView />
-      </main>
-    </div>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Layout />}>
+          <Route index element={<Navigate to="/teams" replace />} />
+          <Route path="teams" element={<TeamsDashboard />} />
+          <Route path="teams/:teamId" element={<TeamDashboard />} />
+          <Route path="applications/:applicationId" element={<ApplicationDetail />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   );
 }
 

@@ -11,6 +11,7 @@ import (
 
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/ron96g/go-graphql/ent"
+	"github.com/ron96g/go-graphql/internal/resolvers/model"
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
@@ -19,6 +20,8 @@ import (
 type MutationResolver interface {
 	CreateTeam(ctx context.Context, input ent.CreateTeamInput) (*ent.Team, error)
 	DeleteTeam(ctx context.Context, id int) (int, error)
+	TransitionApprovalRequest(ctx context.Context, id int, action model.ApprovalAction, comment *string) (*ent.ApprovalRequest, error)
+	TransitionApproval(ctx context.Context, id int, action model.ApprovalTransitionAction) (*ent.Approval, error)
 }
 
 // endregion ************************** generated!.gotpl **************************
@@ -44,6 +47,43 @@ func (ec *executionContext) field_Mutation_deleteTeam_args(ctx context.Context, 
 		return nil, err
 	}
 	args["id"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_transitionApprovalRequest_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id", ec.unmarshalNID2int)
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "action", ec.unmarshalNApprovalAction2githubᚗcomᚋron96gᚋgoᚑgraphqlᚋinternalᚋresolversᚋmodelᚐApprovalAction)
+	if err != nil {
+		return nil, err
+	}
+	args["action"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "comment", ec.unmarshalOString2ᚖstring)
+	if err != nil {
+		return nil, err
+	}
+	args["comment"] = arg2
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_transitionApproval_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id", ec.unmarshalNID2int)
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "action", ec.unmarshalNApprovalTransitionAction2githubᚗcomᚋron96gᚋgoᚑgraphqlᚋinternalᚋresolversᚋmodelᚐApprovalTransitionAction)
+	if err != nil {
+		return nil, err
+	}
+	args["action"] = arg1
 	return args, nil
 }
 
@@ -90,6 +130,8 @@ func (ec *executionContext) fieldContext_Mutation_createTeam(ctx context.Context
 				return ec.fieldContext_Team_createdAt(ctx, field)
 			case "type":
 				return ec.fieldContext_Team_type(ctx, field)
+			case "contactEmail":
+				return ec.fieldContext_Team_contactEmail(ctx, field)
 			case "applications":
 				return ec.fieldContext_Team_applications(ctx, field)
 			}
@@ -151,6 +193,124 @@ func (ec *executionContext) fieldContext_Mutation_deleteTeam(ctx context.Context
 	return fc, nil
 }
 
+func (ec *executionContext) _Mutation_transitionApprovalRequest(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Mutation_transitionApprovalRequest,
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.resolvers.Mutation().TransitionApprovalRequest(ctx, fc.Args["id"].(int), fc.Args["action"].(model.ApprovalAction), fc.Args["comment"].(*string))
+		},
+		nil,
+		ec.marshalNApprovalRequest2ᚖgithubᚗcomᚋron96gᚋgoᚑgraphqlᚋentᚐApprovalRequest,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Mutation_transitionApprovalRequest(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_ApprovalRequest_id(ctx, field)
+			case "status":
+				return ec.fieldContext_ApprovalRequest_status(ctx, field)
+			case "subscriptionType":
+				return ec.fieldContext_ApprovalRequest_subscriptionType(ctx, field)
+			case "requestedAt":
+				return ec.fieldContext_ApprovalRequest_requestedAt(ctx, field)
+			case "resolvedAt":
+				return ec.fieldContext_ApprovalRequest_resolvedAt(ctx, field)
+			case "comment":
+				return ec.fieldContext_ApprovalRequest_comment(ctx, field)
+			case "apiSubscription":
+				return ec.fieldContext_ApprovalRequest_apiSubscription(ctx, field)
+			case "eventSubscription":
+				return ec.fieldContext_ApprovalRequest_eventSubscription(ctx, field)
+			case "approval":
+				return ec.fieldContext_ApprovalRequest_approval(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type ApprovalRequest", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_transitionApprovalRequest_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_transitionApproval(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Mutation_transitionApproval,
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.resolvers.Mutation().TransitionApproval(ctx, fc.Args["id"].(int), fc.Args["action"].(model.ApprovalTransitionAction))
+		},
+		nil,
+		ec.marshalNApproval2ᚖgithubᚗcomᚋron96gᚋgoᚑgraphqlᚋentᚐApproval,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Mutation_transitionApproval(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_Approval_id(ctx, field)
+			case "status":
+				return ec.fieldContext_Approval_status(ctx, field)
+			case "subscriptionType":
+				return ec.fieldContext_Approval_subscriptionType(ctx, field)
+			case "grantedAt":
+				return ec.fieldContext_Approval_grantedAt(ctx, field)
+			case "apiSubscription":
+				return ec.fieldContext_Approval_apiSubscription(ctx, field)
+			case "eventSubscription":
+				return ec.fieldContext_Approval_eventSubscription(ctx, field)
+			case "grantedBy":
+				return ec.fieldContext_Approval_grantedBy(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type Approval", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_transitionApproval_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 // endregion **************************** field.gotpl *****************************
 
 // region    **************************** input.gotpl *****************************
@@ -196,6 +356,20 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "transitionApprovalRequest":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_transitionApprovalRequest(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "transitionApproval":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_transitionApproval(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -222,5 +396,25 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 // endregion **************************** object.gotpl ****************************
 
 // region    ***************************** type.gotpl *****************************
+
+func (ec *executionContext) unmarshalNApprovalAction2githubᚗcomᚋron96gᚋgoᚑgraphqlᚋinternalᚋresolversᚋmodelᚐApprovalAction(ctx context.Context, v any) (model.ApprovalAction, error) {
+	var res model.ApprovalAction
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNApprovalAction2githubᚗcomᚋron96gᚋgoᚑgraphqlᚋinternalᚋresolversᚋmodelᚐApprovalAction(ctx context.Context, sel ast.SelectionSet, v model.ApprovalAction) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) unmarshalNApprovalTransitionAction2githubᚗcomᚋron96gᚋgoᚑgraphqlᚋinternalᚋresolversᚋmodelᚐApprovalTransitionAction(ctx context.Context, v any) (model.ApprovalTransitionAction, error) {
+	var res model.ApprovalTransitionAction
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNApprovalTransitionAction2githubᚗcomᚋron96gᚋgoᚑgraphqlᚋinternalᚋresolversᚋmodelᚐApprovalTransitionAction(ctx context.Context, sel ast.SelectionSet, v model.ApprovalTransitionAction) graphql.Marshaler {
+	return v
+}
 
 // endregion ***************************** type.gotpl *****************************

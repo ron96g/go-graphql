@@ -3,6 +3,7 @@
 package application
 
 import (
+	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 )
@@ -20,12 +21,18 @@ const (
 	FieldClientId = "client_id"
 	// FieldClientSecret holds the string denoting the clientsecret field in the database.
 	FieldClientSecret = "client_secret"
+	// FieldAppID holds the string denoting the app_id field in the database.
+	FieldAppID = "app_id"
 	// EdgeOwner holds the string denoting the owner edge name in mutations.
 	EdgeOwner = "owner"
 	// EdgeSubscribedApis holds the string denoting the subscribed_apis edge name in mutations.
 	EdgeSubscribedApis = "subscribed_apis"
 	// EdgeSubscribedEvents holds the string denoting the subscribed_events edge name in mutations.
 	EdgeSubscribedEvents = "subscribed_events"
+	// EdgeExposedApis holds the string denoting the exposed_apis edge name in mutations.
+	EdgeExposedApis = "exposed_apis"
+	// EdgeExposedEvents holds the string denoting the exposed_events edge name in mutations.
+	EdgeExposedEvents = "exposed_events"
 	// Table holds the table name of the application in the database.
 	Table = "applications"
 	// OwnerTable is the table that holds the owner relation/edge.
@@ -49,6 +56,20 @@ const (
 	SubscribedEventsInverseTable = "event_subscriptions"
 	// SubscribedEventsColumn is the table column denoting the subscribed_events relation/edge.
 	SubscribedEventsColumn = "application_subscribed_events"
+	// ExposedApisTable is the table that holds the exposed_apis relation/edge.
+	ExposedApisTable = "api_exposures"
+	// ExposedApisInverseTable is the table name for the ApiExposure entity.
+	// It exists in this package in order to avoid circular dependency with the "apiexposure" package.
+	ExposedApisInverseTable = "api_exposures"
+	// ExposedApisColumn is the table column denoting the exposed_apis relation/edge.
+	ExposedApisColumn = "application_exposed_apis"
+	// ExposedEventsTable is the table that holds the exposed_events relation/edge.
+	ExposedEventsTable = "event_exposures"
+	// ExposedEventsInverseTable is the table name for the EventExposure entity.
+	// It exists in this package in order to avoid circular dependency with the "eventexposure" package.
+	ExposedEventsInverseTable = "event_exposures"
+	// ExposedEventsColumn is the table column denoting the exposed_events relation/edge.
+	ExposedEventsColumn = "application_exposed_events"
 )
 
 // Columns holds all SQL columns for application fields.
@@ -58,6 +79,7 @@ var Columns = []string{
 	FieldZone,
 	FieldClientId,
 	FieldClientSecret,
+	FieldAppID,
 }
 
 // ForeignKeys holds the SQL foreign-keys that are owned by the "applications"
@@ -81,7 +103,14 @@ func ValidColumn(column string) bool {
 	return false
 }
 
+// Note that the variables below are initialized by the runtime
+// package on the initialization of the application. Therefore,
+// it should be imported in the main as follows:
+//
+//	import _ "github.com/ron96g/go-graphql/ent/runtime"
 var (
+	Hooks  [1]ent.Hook
+	Policy ent.Policy
 	// NameValidator is a validator for the "name" field. It is called by the builders before save.
 	NameValidator func(string) error
 	// ZoneValidator is a validator for the "zone" field. It is called by the builders before save.
@@ -120,6 +149,11 @@ func ByClientSecret(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldClientSecret, opts...).ToFunc()
 }
 
+// ByAppID orders the results by the app_id field.
+func ByAppID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAppID, opts...).ToFunc()
+}
+
 // ByOwnerField orders the results by owner field.
 func ByOwnerField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -154,6 +188,34 @@ func BySubscribedEvents(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption 
 		sqlgraph.OrderByNeighborTerms(s, newSubscribedEventsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByExposedApisCount orders the results by exposed_apis count.
+func ByExposedApisCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newExposedApisStep(), opts...)
+	}
+}
+
+// ByExposedApis orders the results by exposed_apis terms.
+func ByExposedApis(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newExposedApisStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByExposedEventsCount orders the results by exposed_events count.
+func ByExposedEventsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newExposedEventsStep(), opts...)
+	}
+}
+
+// ByExposedEvents orders the results by exposed_events terms.
+func ByExposedEvents(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newExposedEventsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newOwnerStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -173,5 +235,19 @@ func newSubscribedEventsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(SubscribedEventsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, SubscribedEventsTable, SubscribedEventsColumn),
+	)
+}
+func newExposedApisStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ExposedApisInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, ExposedApisTable, ExposedApisColumn),
+	)
+}
+func newExposedEventsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ExposedEventsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, ExposedEventsTable, ExposedEventsColumn),
 	)
 }

@@ -14,8 +14,12 @@ import (
 	"entgo.io/ent/dialect/sql/schema"
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/hashicorp/go-multierror"
+	"github.com/ron96g/go-graphql/ent/apiexposure"
 	"github.com/ron96g/go-graphql/ent/apisubscription"
 	"github.com/ron96g/go-graphql/ent/application"
+	"github.com/ron96g/go-graphql/ent/approval"
+	"github.com/ron96g/go-graphql/ent/approvalrequest"
+	"github.com/ron96g/go-graphql/ent/eventexposure"
 	"github.com/ron96g/go-graphql/ent/eventsubscription"
 	"github.com/ron96g/go-graphql/ent/team"
 	"golang.org/x/sync/semaphore"
@@ -26,6 +30,11 @@ type Noder interface {
 	IsNode()
 }
 
+var apiexposureImplementors = []string{"ApiExposure", "Node"}
+
+// IsNode implements the Node interface check for GQLGen.
+func (*ApiExposure) IsNode() {}
+
 var apisubscriptionImplementors = []string{"ApiSubscription", "Node"}
 
 // IsNode implements the Node interface check for GQLGen.
@@ -35,6 +44,21 @@ var applicationImplementors = []string{"Application", "Node"}
 
 // IsNode implements the Node interface check for GQLGen.
 func (*Application) IsNode() {}
+
+var approvalImplementors = []string{"Approval", "Node"}
+
+// IsNode implements the Node interface check for GQLGen.
+func (*Approval) IsNode() {}
+
+var approvalrequestImplementors = []string{"ApprovalRequest", "Node"}
+
+// IsNode implements the Node interface check for GQLGen.
+func (*ApprovalRequest) IsNode() {}
+
+var eventexposureImplementors = []string{"EventExposure", "Node"}
+
+// IsNode implements the Node interface check for GQLGen.
+func (*EventExposure) IsNode() {}
 
 var eventsubscriptionImplementors = []string{"EventSubscription", "Node"}
 
@@ -104,6 +128,15 @@ func (c *Client) Noder(ctx context.Context, id int, opts ...NodeOption) (_ Noder
 
 func (c *Client) noder(ctx context.Context, table string, id int) (Noder, error) {
 	switch table {
+	case apiexposure.Table:
+		query := c.ApiExposure.Query().
+			Where(apiexposure.ID(id))
+		if fc := graphql.GetFieldContext(ctx); fc != nil {
+			if err := query.collectField(ctx, true, graphql.GetOperationContext(ctx), fc.Field, nil, apiexposureImplementors...); err != nil {
+				return nil, err
+			}
+		}
+		return query.Only(ctx)
 	case apisubscription.Table:
 		query := c.ApiSubscription.Query().
 			Where(apisubscription.ID(id))
@@ -118,6 +151,33 @@ func (c *Client) noder(ctx context.Context, table string, id int) (Noder, error)
 			Where(application.ID(id))
 		if fc := graphql.GetFieldContext(ctx); fc != nil {
 			if err := query.collectField(ctx, true, graphql.GetOperationContext(ctx), fc.Field, nil, applicationImplementors...); err != nil {
+				return nil, err
+			}
+		}
+		return query.Only(ctx)
+	case approval.Table:
+		query := c.Approval.Query().
+			Where(approval.ID(id))
+		if fc := graphql.GetFieldContext(ctx); fc != nil {
+			if err := query.collectField(ctx, true, graphql.GetOperationContext(ctx), fc.Field, nil, approvalImplementors...); err != nil {
+				return nil, err
+			}
+		}
+		return query.Only(ctx)
+	case approvalrequest.Table:
+		query := c.ApprovalRequest.Query().
+			Where(approvalrequest.ID(id))
+		if fc := graphql.GetFieldContext(ctx); fc != nil {
+			if err := query.collectField(ctx, true, graphql.GetOperationContext(ctx), fc.Field, nil, approvalrequestImplementors...); err != nil {
+				return nil, err
+			}
+		}
+		return query.Only(ctx)
+	case eventexposure.Table:
+		query := c.EventExposure.Query().
+			Where(eventexposure.ID(id))
+		if fc := graphql.GetFieldContext(ctx); fc != nil {
+			if err := query.collectField(ctx, true, graphql.GetOperationContext(ctx), fc.Field, nil, eventexposureImplementors...); err != nil {
 				return nil, err
 			}
 		}
@@ -213,6 +273,22 @@ func (c *Client) noders(ctx context.Context, table string, ids []int) ([]Noder, 
 		idmap[id] = append(idmap[id], &noders[i])
 	}
 	switch table {
+	case apiexposure.Table:
+		query := c.ApiExposure.Query().
+			Where(apiexposure.IDIn(ids...))
+		query, err := query.CollectFields(ctx, apiexposureImplementors...)
+		if err != nil {
+			return nil, err
+		}
+		nodes, err := query.All(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, node := range nodes {
+			for _, noder := range idmap[node.ID] {
+				*noder = node
+			}
+		}
 	case apisubscription.Table:
 		query := c.ApiSubscription.Query().
 			Where(apisubscription.IDIn(ids...))
@@ -233,6 +309,54 @@ func (c *Client) noders(ctx context.Context, table string, ids []int) ([]Noder, 
 		query := c.Application.Query().
 			Where(application.IDIn(ids...))
 		query, err := query.CollectFields(ctx, applicationImplementors...)
+		if err != nil {
+			return nil, err
+		}
+		nodes, err := query.All(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, node := range nodes {
+			for _, noder := range idmap[node.ID] {
+				*noder = node
+			}
+		}
+	case approval.Table:
+		query := c.Approval.Query().
+			Where(approval.IDIn(ids...))
+		query, err := query.CollectFields(ctx, approvalImplementors...)
+		if err != nil {
+			return nil, err
+		}
+		nodes, err := query.All(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, node := range nodes {
+			for _, noder := range idmap[node.ID] {
+				*noder = node
+			}
+		}
+	case approvalrequest.Table:
+		query := c.ApprovalRequest.Query().
+			Where(approvalrequest.IDIn(ids...))
+		query, err := query.CollectFields(ctx, approvalrequestImplementors...)
+		if err != nil {
+			return nil, err
+		}
+		nodes, err := query.All(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, node := range nodes {
+			for _, noder := range idmap[node.ID] {
+				*noder = node
+			}
+		}
+	case eventexposure.Table:
+		query := c.EventExposure.Query().
+			Where(eventexposure.IDIn(ids...))
+		query, err := query.CollectFields(ctx, eventexposureImplementors...)
 		if err != nil {
 			return nil, err
 		}

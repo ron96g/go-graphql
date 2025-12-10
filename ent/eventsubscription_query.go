@@ -4,6 +4,8 @@ package ent
 
 import (
 	"context"
+	"database/sql/driver"
+	"errors"
 	"fmt"
 	"math"
 
@@ -12,6 +14,9 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/ron96g/go-graphql/ent/application"
+	"github.com/ron96g/go-graphql/ent/approval"
+	"github.com/ron96g/go-graphql/ent/approvalrequest"
+	"github.com/ron96g/go-graphql/ent/eventexposure"
 	"github.com/ron96g/go-graphql/ent/eventsubscription"
 	"github.com/ron96g/go-graphql/ent/predicate"
 )
@@ -19,14 +24,18 @@ import (
 // EventSubscriptionQuery is the builder for querying EventSubscription entities.
 type EventSubscriptionQuery struct {
 	config
-	ctx        *QueryContext
-	order      []eventsubscription.OrderOption
-	inters     []Interceptor
-	predicates []predicate.EventSubscription
-	withOwner  *ApplicationQuery
-	withFKs    bool
-	modifiers  []func(*sql.Selector)
-	loadTotal  []func(context.Context, []*EventSubscription) error
+	ctx                       *QueryContext
+	order                     []eventsubscription.OrderOption
+	inters                    []Interceptor
+	predicates                []predicate.EventSubscription
+	withOwner                 *ApplicationQuery
+	withTarget                *EventExposureQuery
+	withApprovalRequests      *ApprovalRequestQuery
+	withApproval              *ApprovalQuery
+	withFKs                   bool
+	modifiers                 []func(*sql.Selector)
+	loadTotal                 []func(context.Context, []*EventSubscription) error
+	withNamedApprovalRequests map[string]*ApprovalRequestQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -78,6 +87,72 @@ func (_q *EventSubscriptionQuery) QueryOwner() *ApplicationQuery {
 			sqlgraph.From(eventsubscription.Table, eventsubscription.FieldID, selector),
 			sqlgraph.To(application.Table, application.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, eventsubscription.OwnerTable, eventsubscription.OwnerColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryTarget chains the current query on the "target" edge.
+func (_q *EventSubscriptionQuery) QueryTarget() *EventExposureQuery {
+	query := (&EventExposureClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(eventsubscription.Table, eventsubscription.FieldID, selector),
+			sqlgraph.To(eventexposure.Table, eventexposure.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, eventsubscription.TargetTable, eventsubscription.TargetColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryApprovalRequests chains the current query on the "approval_requests" edge.
+func (_q *EventSubscriptionQuery) QueryApprovalRequests() *ApprovalRequestQuery {
+	query := (&ApprovalRequestClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(eventsubscription.Table, eventsubscription.FieldID, selector),
+			sqlgraph.To(approvalrequest.Table, approvalrequest.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, eventsubscription.ApprovalRequestsTable, eventsubscription.ApprovalRequestsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryApproval chains the current query on the "approval" edge.
+func (_q *EventSubscriptionQuery) QueryApproval() *ApprovalQuery {
+	query := (&ApprovalClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(eventsubscription.Table, eventsubscription.FieldID, selector),
+			sqlgraph.To(approval.Table, approval.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, eventsubscription.ApprovalTable, eventsubscription.ApprovalColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -272,12 +347,15 @@ func (_q *EventSubscriptionQuery) Clone() *EventSubscriptionQuery {
 		return nil
 	}
 	return &EventSubscriptionQuery{
-		config:     _q.config,
-		ctx:        _q.ctx.Clone(),
-		order:      append([]eventsubscription.OrderOption{}, _q.order...),
-		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.EventSubscription{}, _q.predicates...),
-		withOwner:  _q.withOwner.Clone(),
+		config:               _q.config,
+		ctx:                  _q.ctx.Clone(),
+		order:                append([]eventsubscription.OrderOption{}, _q.order...),
+		inters:               append([]Interceptor{}, _q.inters...),
+		predicates:           append([]predicate.EventSubscription{}, _q.predicates...),
+		withOwner:            _q.withOwner.Clone(),
+		withTarget:           _q.withTarget.Clone(),
+		withApprovalRequests: _q.withApprovalRequests.Clone(),
+		withApproval:         _q.withApproval.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -292,6 +370,39 @@ func (_q *EventSubscriptionQuery) WithOwner(opts ...func(*ApplicationQuery)) *Ev
 		opt(query)
 	}
 	_q.withOwner = query
+	return _q
+}
+
+// WithTarget tells the query-builder to eager-load the nodes that are connected to
+// the "target" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *EventSubscriptionQuery) WithTarget(opts ...func(*EventExposureQuery)) *EventSubscriptionQuery {
+	query := (&EventExposureClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withTarget = query
+	return _q
+}
+
+// WithApprovalRequests tells the query-builder to eager-load the nodes that are connected to
+// the "approval_requests" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *EventSubscriptionQuery) WithApprovalRequests(opts ...func(*ApprovalRequestQuery)) *EventSubscriptionQuery {
+	query := (&ApprovalRequestClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withApprovalRequests = query
+	return _q
+}
+
+// WithApproval tells the query-builder to eager-load the nodes that are connected to
+// the "approval" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *EventSubscriptionQuery) WithApproval(opts ...func(*ApprovalQuery)) *EventSubscriptionQuery {
+	query := (&ApprovalClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withApproval = query
 	return _q
 }
 
@@ -366,6 +477,12 @@ func (_q *EventSubscriptionQuery) prepareQuery(ctx context.Context) error {
 		}
 		_q.sql = prev
 	}
+	if eventsubscription.Policy == nil {
+		return errors.New("ent: uninitialized eventsubscription.Policy (forgotten import ent/runtime?)")
+	}
+	if err := eventsubscription.Policy.EvalQuery(ctx, _q); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -374,11 +491,14 @@ func (_q *EventSubscriptionQuery) sqlAll(ctx context.Context, hooks ...queryHook
 		nodes       = []*EventSubscription{}
 		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
-		loadedTypes = [1]bool{
+		loadedTypes = [4]bool{
 			_q.withOwner != nil,
+			_q.withTarget != nil,
+			_q.withApprovalRequests != nil,
+			_q.withApproval != nil,
 		}
 	)
-	if _q.withOwner != nil {
+	if _q.withOwner != nil || _q.withTarget != nil {
 		withFKs = true
 	}
 	if withFKs {
@@ -408,6 +528,34 @@ func (_q *EventSubscriptionQuery) sqlAll(ctx context.Context, hooks ...queryHook
 	if query := _q.withOwner; query != nil {
 		if err := _q.loadOwner(ctx, query, nodes, nil,
 			func(n *EventSubscription, e *Application) { n.Edges.Owner = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withTarget; query != nil {
+		if err := _q.loadTarget(ctx, query, nodes, nil,
+			func(n *EventSubscription, e *EventExposure) { n.Edges.Target = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withApprovalRequests; query != nil {
+		if err := _q.loadApprovalRequests(ctx, query, nodes,
+			func(n *EventSubscription) { n.Edges.ApprovalRequests = []*ApprovalRequest{} },
+			func(n *EventSubscription, e *ApprovalRequest) {
+				n.Edges.ApprovalRequests = append(n.Edges.ApprovalRequests, e)
+			}); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withApproval; query != nil {
+		if err := _q.loadApproval(ctx, query, nodes, nil,
+			func(n *EventSubscription, e *Approval) { n.Edges.Approval = e }); err != nil {
+			return nil, err
+		}
+	}
+	for name, query := range _q.withNamedApprovalRequests {
+		if err := _q.loadApprovalRequests(ctx, query, nodes,
+			func(n *EventSubscription) { n.appendNamedApprovalRequests(name) },
+			func(n *EventSubscription, e *ApprovalRequest) { n.appendNamedApprovalRequests(name, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -448,6 +596,97 @@ func (_q *EventSubscriptionQuery) loadOwner(ctx context.Context, query *Applicat
 		for i := range nodes {
 			assign(nodes[i], n)
 		}
+	}
+	return nil
+}
+func (_q *EventSubscriptionQuery) loadTarget(ctx context.Context, query *EventExposureQuery, nodes []*EventSubscription, init func(*EventSubscription), assign func(*EventSubscription, *EventExposure)) error {
+	ids := make([]int, 0, len(nodes))
+	nodeids := make(map[int][]*EventSubscription)
+	for i := range nodes {
+		if nodes[i].event_subscription_target == nil {
+			continue
+		}
+		fk := *nodes[i].event_subscription_target
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(eventexposure.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "event_subscription_target" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *EventSubscriptionQuery) loadApprovalRequests(ctx context.Context, query *ApprovalRequestQuery, nodes []*EventSubscription, init func(*EventSubscription), assign func(*EventSubscription, *ApprovalRequest)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*EventSubscription)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	query.withFKs = true
+	query.Where(predicate.ApprovalRequest(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(eventsubscription.ApprovalRequestsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.event_subscription_approval_requests
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "event_subscription_approval_requests" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "event_subscription_approval_requests" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *EventSubscriptionQuery) loadApproval(ctx context.Context, query *ApprovalQuery, nodes []*EventSubscription, init func(*EventSubscription), assign func(*EventSubscription, *Approval)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*EventSubscription)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+	}
+	query.withFKs = true
+	query.Where(predicate.Approval(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(eventsubscription.ApprovalColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.event_subscription_approval
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "event_subscription_approval" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "event_subscription_approval" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
 	}
 	return nil
 }
@@ -534,6 +773,20 @@ func (_q *EventSubscriptionQuery) sqlQuery(ctx context.Context) *sql.Selector {
 		selector.Limit(*limit)
 	}
 	return selector
+}
+
+// WithNamedApprovalRequests tells the query-builder to eager-load the nodes that are connected to the "approval_requests"
+// edge with the given name. The optional arguments are used to configure the query builder of the edge.
+func (_q *EventSubscriptionQuery) WithNamedApprovalRequests(name string, opts ...func(*ApprovalRequestQuery)) *EventSubscriptionQuery {
+	query := (&ApprovalRequestClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	if _q.withNamedApprovalRequests == nil {
+		_q.withNamedApprovalRequests = make(map[string]*ApprovalRequestQuery)
+	}
+	_q.withNamedApprovalRequests[name] = query
+	return _q
 }
 
 // EventSubscriptionGroupBy is the group-by builder for EventSubscription entities.

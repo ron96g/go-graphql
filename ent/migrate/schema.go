@@ -8,11 +8,33 @@ import (
 )
 
 var (
+	// APIExposuresColumns holds the columns for the "api_exposures" table.
+	APIExposuresColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "type", Type: field.TypeString},
+		{Name: "base_path", Type: field.TypeString},
+		{Name: "application_exposed_apis", Type: field.TypeInt},
+	}
+	// APIExposuresTable holds the schema information for the "api_exposures" table.
+	APIExposuresTable = &schema.Table{
+		Name:       "api_exposures",
+		Columns:    APIExposuresColumns,
+		PrimaryKey: []*schema.Column{APIExposuresColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "api_exposures_applications_exposed_apis",
+				Columns:    []*schema.Column{APIExposuresColumns[3]},
+				RefColumns: []*schema.Column{ApplicationsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+	}
 	// APISubscriptionsColumns holds the columns for the "api_subscriptions" table.
 	APISubscriptionsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
 		{Name: "type", Type: field.TypeString},
 		{Name: "base_path", Type: field.TypeString},
+		{Name: "api_subscription_target", Type: field.TypeInt},
 		{Name: "application_subscribed_apis", Type: field.TypeInt},
 	}
 	// APISubscriptionsTable holds the schema information for the "api_subscriptions" table.
@@ -22,8 +44,14 @@ var (
 		PrimaryKey: []*schema.Column{APISubscriptionsColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "api_subscriptions_applications_subscribed_apis",
+				Symbol:     "api_subscriptions_api_exposures_target",
 				Columns:    []*schema.Column{APISubscriptionsColumns[3]},
+				RefColumns: []*schema.Column{APIExposuresColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "api_subscriptions_applications_subscribed_apis",
+				Columns:    []*schema.Column{APISubscriptionsColumns[4]},
 				RefColumns: []*schema.Column{ApplicationsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -36,6 +64,7 @@ var (
 		{Name: "zone", Type: field.TypeString, Size: 2147483647},
 		{Name: "client_id", Type: field.TypeString, Size: 2147483647},
 		{Name: "client_secret", Type: field.TypeString, Size: 2147483647},
+		{Name: "app_id", Type: field.TypeString, Nullable: true},
 		{Name: "team_applications", Type: field.TypeInt},
 	}
 	// ApplicationsTable holds the schema information for the "applications" table.
@@ -46,8 +75,96 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "applications_teams_applications",
-				Columns:    []*schema.Column{ApplicationsColumns[5]},
+				Columns:    []*schema.Column{ApplicationsColumns[6]},
 				RefColumns: []*schema.Column{TeamsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+	}
+	// ApprovalsColumns holds the columns for the "approvals" table.
+	ApprovalsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"GRANTED", "PAUSED", "REJECTED"}, Default: "GRANTED"},
+		{Name: "subscription_type", Type: field.TypeEnum, Enums: []string{"API", "EVENT"}},
+		{Name: "granted_at", Type: field.TypeTime},
+		{Name: "api_subscription_approval", Type: field.TypeInt, Unique: true, Nullable: true},
+		{Name: "approval_request_approval", Type: field.TypeInt, Unique: true, Nullable: true},
+		{Name: "event_subscription_approval", Type: field.TypeInt, Unique: true, Nullable: true},
+	}
+	// ApprovalsTable holds the schema information for the "approvals" table.
+	ApprovalsTable = &schema.Table{
+		Name:       "approvals",
+		Columns:    ApprovalsColumns,
+		PrimaryKey: []*schema.Column{ApprovalsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "approvals_api_subscriptions_approval",
+				Columns:    []*schema.Column{ApprovalsColumns[4]},
+				RefColumns: []*schema.Column{APISubscriptionsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "approvals_approval_requests_approval",
+				Columns:    []*schema.Column{ApprovalsColumns[5]},
+				RefColumns: []*schema.Column{ApprovalRequestsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "approvals_event_subscriptions_approval",
+				Columns:    []*schema.Column{ApprovalsColumns[6]},
+				RefColumns: []*schema.Column{EventSubscriptionsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+	}
+	// ApprovalRequestsColumns holds the columns for the "approval_requests" table.
+	ApprovalRequestsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"PENDING", "GRANTED", "REJECTED"}, Default: "PENDING"},
+		{Name: "subscription_type", Type: field.TypeEnum, Enums: []string{"API", "EVENT"}},
+		{Name: "requested_at", Type: field.TypeTime},
+		{Name: "resolved_at", Type: field.TypeTime, Nullable: true},
+		{Name: "comment", Type: field.TypeString, Nullable: true},
+		{Name: "api_subscription_approval_requests", Type: field.TypeInt, Nullable: true},
+		{Name: "event_subscription_approval_requests", Type: field.TypeInt, Nullable: true},
+	}
+	// ApprovalRequestsTable holds the schema information for the "approval_requests" table.
+	ApprovalRequestsTable = &schema.Table{
+		Name:       "approval_requests",
+		Columns:    ApprovalRequestsColumns,
+		PrimaryKey: []*schema.Column{ApprovalRequestsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "approval_requests_api_subscriptions_approval_requests",
+				Columns:    []*schema.Column{ApprovalRequestsColumns[6]},
+				RefColumns: []*schema.Column{APISubscriptionsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "approval_requests_event_subscriptions_approval_requests",
+				Columns:    []*schema.Column{ApprovalRequestsColumns[7]},
+				RefColumns: []*schema.Column{EventSubscriptionsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+	}
+	// EventExposuresColumns holds the columns for the "event_exposures" table.
+	EventExposuresColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "type", Type: field.TypeString},
+		{Name: "event_type", Type: field.TypeString},
+		{Name: "application_exposed_events", Type: field.TypeInt},
+	}
+	// EventExposuresTable holds the schema information for the "event_exposures" table.
+	EventExposuresTable = &schema.Table{
+		Name:       "event_exposures",
+		Columns:    EventExposuresColumns,
+		PrimaryKey: []*schema.Column{EventExposuresColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "event_exposures_applications_exposed_events",
+				Columns:    []*schema.Column{EventExposuresColumns[3]},
+				RefColumns: []*schema.Column{ApplicationsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 		},
@@ -58,6 +175,7 @@ var (
 		{Name: "type", Type: field.TypeString},
 		{Name: "event_type", Type: field.TypeString},
 		{Name: "application_subscribed_events", Type: field.TypeInt},
+		{Name: "event_subscription_target", Type: field.TypeInt},
 	}
 	// EventSubscriptionsTable holds the schema information for the "event_subscriptions" table.
 	EventSubscriptionsTable = &schema.Table{
@@ -71,6 +189,12 @@ var (
 				RefColumns: []*schema.Column{ApplicationsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
+			{
+				Symbol:     "event_subscriptions_event_exposures_target",
+				Columns:    []*schema.Column{EventSubscriptionsColumns[4]},
+				RefColumns: []*schema.Column{EventExposuresColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
 		},
 	}
 	// TeamsColumns holds the columns for the "teams" table.
@@ -80,6 +204,7 @@ var (
 		{Name: "group", Type: field.TypeString, Size: 15},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "type", Type: field.TypeEnum, Enums: []string{"CUSTOMER", "PLATFORM"}, Default: "CUSTOMER"},
+		{Name: "contact_email", Type: field.TypeString, Nullable: true},
 	}
 	// TeamsTable holds the schema information for the "teams" table.
 	TeamsTable = &schema.Table{
@@ -89,15 +214,28 @@ var (
 	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
+		APIExposuresTable,
 		APISubscriptionsTable,
 		ApplicationsTable,
+		ApprovalsTable,
+		ApprovalRequestsTable,
+		EventExposuresTable,
 		EventSubscriptionsTable,
 		TeamsTable,
 	}
 )
 
 func init() {
-	APISubscriptionsTable.ForeignKeys[0].RefTable = ApplicationsTable
+	APIExposuresTable.ForeignKeys[0].RefTable = ApplicationsTable
+	APISubscriptionsTable.ForeignKeys[0].RefTable = APIExposuresTable
+	APISubscriptionsTable.ForeignKeys[1].RefTable = ApplicationsTable
 	ApplicationsTable.ForeignKeys[0].RefTable = TeamsTable
+	ApprovalsTable.ForeignKeys[0].RefTable = APISubscriptionsTable
+	ApprovalsTable.ForeignKeys[1].RefTable = ApprovalRequestsTable
+	ApprovalsTable.ForeignKeys[2].RefTable = EventSubscriptionsTable
+	ApprovalRequestsTable.ForeignKeys[0].RefTable = APISubscriptionsTable
+	ApprovalRequestsTable.ForeignKeys[1].RefTable = EventSubscriptionsTable
+	EventExposuresTable.ForeignKeys[0].RefTable = ApplicationsTable
 	EventSubscriptionsTable.ForeignKeys[0].RefTable = ApplicationsTable
+	EventSubscriptionsTable.ForeignKeys[1].RefTable = EventExposuresTable
 }

@@ -7,6 +7,7 @@ package resolvers
 
 import (
 	"context"
+	"fmt"
 
 	"entgo.io/contrib/entgql"
 	"github.com/ron96g/go-graphql/ent"
@@ -20,6 +21,11 @@ func (r *queryResolver) Node(ctx context.Context, id int) (ent.Noder, error) {
 // Nodes is the resolver for the nodes field.
 func (r *queryResolver) Nodes(ctx context.Context, ids []int) ([]ent.Noder, error) {
 	return r.client.Noders(ctx, ids)
+}
+
+// APIExposures is the resolver for the apiExposures field.
+func (r *queryResolver) APIExposures(ctx context.Context, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.ApiExposureWhereInput) (*ent.ApiExposureConnection, error) {
+	panic(fmt.Errorf("not implemented: APIExposures - apiExposures"))
 }
 
 // APISubscriptions is the resolver for the apiSubscriptions field.
@@ -37,6 +43,21 @@ func (r *queryResolver) Applications(ctx context.Context, after *entgql.Cursor[i
 			ent.WithApplicationOrder(orderBy),
 			ent.WithApplicationFilter(where.Filter),
 		)
+}
+
+// Approvals is the resolver for the approvals field.
+func (r *queryResolver) Approvals(ctx context.Context, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy *ent.ApprovalOrder, where *ent.ApprovalWhereInput) (*ent.ApprovalConnection, error) {
+	panic(fmt.Errorf("not implemented: Approvals - approvals"))
+}
+
+// ApprovalRequests is the resolver for the approvalRequests field.
+func (r *queryResolver) ApprovalRequests(ctx context.Context, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy []*ent.ApprovalRequestOrder, where *ent.ApprovalRequestWhereInput) (*ent.ApprovalRequestConnection, error) {
+	panic(fmt.Errorf("not implemented: ApprovalRequests - approvalRequests"))
+}
+
+// EventExposures is the resolver for the eventExposures field.
+func (r *queryResolver) EventExposures(ctx context.Context, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.EventExposureWhereInput) (*ent.EventExposureConnection, error) {
+	panic(fmt.Errorf("not implemented: EventExposures - eventExposures"))
 }
 
 // EventSubscriptions is the resolver for the eventSubscriptions field.

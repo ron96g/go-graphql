@@ -216,6 +216,75 @@ func HasOwnerWith(preds ...predicate.Application) predicate.ApiSubscription {
 	})
 }
 
+// HasTarget applies the HasEdge predicate on the "target" edge.
+func HasTarget() predicate.ApiSubscription {
+	return predicate.ApiSubscription(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, TargetTable, TargetColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasTargetWith applies the HasEdge predicate on the "target" edge with a given conditions (other predicates).
+func HasTargetWith(preds ...predicate.ApiExposure) predicate.ApiSubscription {
+	return predicate.ApiSubscription(func(s *sql.Selector) {
+		step := newTargetStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasApprovalRequests applies the HasEdge predicate on the "approval_requests" edge.
+func HasApprovalRequests() predicate.ApiSubscription {
+	return predicate.ApiSubscription(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, ApprovalRequestsTable, ApprovalRequestsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasApprovalRequestsWith applies the HasEdge predicate on the "approval_requests" edge with a given conditions (other predicates).
+func HasApprovalRequestsWith(preds ...predicate.ApprovalRequest) predicate.ApiSubscription {
+	return predicate.ApiSubscription(func(s *sql.Selector) {
+		step := newApprovalRequestsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasApproval applies the HasEdge predicate on the "approval" edge.
+func HasApproval() predicate.ApiSubscription {
+	return predicate.ApiSubscription(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, ApprovalTable, ApprovalColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasApprovalWith applies the HasEdge predicate on the "approval" edge with a given conditions (other predicates).
+func HasApprovalWith(preds ...predicate.Approval) predicate.ApiSubscription {
+	return predicate.ApiSubscription(func(s *sql.Selector) {
+		step := newApprovalStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.ApiSubscription) predicate.ApiSubscription {
 	return predicate.ApiSubscription(sql.AndPredicates(predicates...))

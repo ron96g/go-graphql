@@ -70,6 +70,26 @@ func (_u *TeamUpdate) SetNillableType(v *team.Type) *TeamUpdate {
 	return _u
 }
 
+// SetContactEmail sets the "contact_email" field.
+func (_u *TeamUpdate) SetContactEmail(v string) *TeamUpdate {
+	_u.mutation.SetContactEmail(v)
+	return _u
+}
+
+// SetNillableContactEmail sets the "contact_email" field if the given value is not nil.
+func (_u *TeamUpdate) SetNillableContactEmail(v *string) *TeamUpdate {
+	if v != nil {
+		_u.SetContactEmail(*v)
+	}
+	return _u
+}
+
+// ClearContactEmail clears the value of the "contact_email" field.
+func (_u *TeamUpdate) ClearContactEmail() *TeamUpdate {
+	_u.mutation.ClearContactEmail()
+	return _u
+}
+
 // AddApplicationIDs adds the "applications" edge to the Application entity by IDs.
 func (_u *TeamUpdate) AddApplicationIDs(ids ...int) *TeamUpdate {
 	_u.mutation.AddApplicationIDs(ids...)
@@ -179,6 +199,12 @@ func (_u *TeamUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.GetType(); ok {
 		_spec.SetField(team.FieldType, field.TypeEnum, value)
 	}
+	if value, ok := _u.mutation.ContactEmail(); ok {
+		_spec.SetField(team.FieldContactEmail, field.TypeString, value)
+	}
+	if _u.mutation.ContactEmailCleared() {
+		_spec.ClearField(team.FieldContactEmail, field.TypeString)
+	}
 	if _u.mutation.ApplicationsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
@@ -283,6 +309,26 @@ func (_u *TeamUpdateOne) SetNillableType(v *team.Type) *TeamUpdateOne {
 	if v != nil {
 		_u.SetType(*v)
 	}
+	return _u
+}
+
+// SetContactEmail sets the "contact_email" field.
+func (_u *TeamUpdateOne) SetContactEmail(v string) *TeamUpdateOne {
+	_u.mutation.SetContactEmail(v)
+	return _u
+}
+
+// SetNillableContactEmail sets the "contact_email" field if the given value is not nil.
+func (_u *TeamUpdateOne) SetNillableContactEmail(v *string) *TeamUpdateOne {
+	if v != nil {
+		_u.SetContactEmail(*v)
+	}
+	return _u
+}
+
+// ClearContactEmail clears the value of the "contact_email" field.
+func (_u *TeamUpdateOne) ClearContactEmail() *TeamUpdateOne {
+	_u.mutation.ClearContactEmail()
 	return _u
 }
 
@@ -424,6 +470,12 @@ func (_u *TeamUpdateOne) sqlSave(ctx context.Context) (_node *Team, err error) {
 	}
 	if value, ok := _u.mutation.GetType(); ok {
 		_spec.SetField(team.FieldType, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.ContactEmail(); ok {
+		_spec.SetField(team.FieldContactEmail, field.TypeString, value)
+	}
+	if _u.mutation.ContactEmailCleared() {
+		_spec.ClearField(team.FieldContactEmail, field.TypeString)
 	}
 	if _u.mutation.ApplicationsCleared() {
 		edge := &sqlgraph.EdgeSpec{

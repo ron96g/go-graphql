@@ -15,8 +15,12 @@ import (
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"github.com/ron96g/go-graphql/ent/apiexposure"
 	"github.com/ron96g/go-graphql/ent/apisubscription"
 	"github.com/ron96g/go-graphql/ent/application"
+	"github.com/ron96g/go-graphql/ent/approval"
+	"github.com/ron96g/go-graphql/ent/approvalrequest"
+	"github.com/ron96g/go-graphql/ent/eventexposure"
 	"github.com/ron96g/go-graphql/ent/eventsubscription"
 	"github.com/ron96g/go-graphql/ent/team"
 )
@@ -26,10 +30,18 @@ type Client struct {
 	config
 	// Schema is the client for creating, migrating and dropping schema.
 	Schema *migrate.Schema
+	// ApiExposure is the client for interacting with the ApiExposure builders.
+	ApiExposure *ApiExposureClient
 	// ApiSubscription is the client for interacting with the ApiSubscription builders.
 	ApiSubscription *ApiSubscriptionClient
 	// Application is the client for interacting with the Application builders.
 	Application *ApplicationClient
+	// Approval is the client for interacting with the Approval builders.
+	Approval *ApprovalClient
+	// ApprovalRequest is the client for interacting with the ApprovalRequest builders.
+	ApprovalRequest *ApprovalRequestClient
+	// EventExposure is the client for interacting with the EventExposure builders.
+	EventExposure *EventExposureClient
 	// EventSubscription is the client for interacting with the EventSubscription builders.
 	EventSubscription *EventSubscriptionClient
 	// Team is the client for interacting with the Team builders.
@@ -47,8 +59,12 @@ func NewClient(opts ...Option) *Client {
 
 func (c *Client) init() {
 	c.Schema = migrate.NewSchema(c.driver)
+	c.ApiExposure = NewApiExposureClient(c.config)
 	c.ApiSubscription = NewApiSubscriptionClient(c.config)
 	c.Application = NewApplicationClient(c.config)
+	c.Approval = NewApprovalClient(c.config)
+	c.ApprovalRequest = NewApprovalRequestClient(c.config)
+	c.EventExposure = NewEventExposureClient(c.config)
 	c.EventSubscription = NewEventSubscriptionClient(c.config)
 	c.Team = NewTeamClient(c.config)
 }
@@ -143,8 +159,12 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	return &Tx{
 		ctx:               ctx,
 		config:            cfg,
+		ApiExposure:       NewApiExposureClient(cfg),
 		ApiSubscription:   NewApiSubscriptionClient(cfg),
 		Application:       NewApplicationClient(cfg),
+		Approval:          NewApprovalClient(cfg),
+		ApprovalRequest:   NewApprovalRequestClient(cfg),
+		EventExposure:     NewEventExposureClient(cfg),
 		EventSubscription: NewEventSubscriptionClient(cfg),
 		Team:              NewTeamClient(cfg),
 	}, nil
@@ -166,8 +186,12 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	return &Tx{
 		ctx:               ctx,
 		config:            cfg,
+		ApiExposure:       NewApiExposureClient(cfg),
 		ApiSubscription:   NewApiSubscriptionClient(cfg),
 		Application:       NewApplicationClient(cfg),
+		Approval:          NewApprovalClient(cfg),
+		ApprovalRequest:   NewApprovalRequestClient(cfg),
+		EventExposure:     NewEventExposureClient(cfg),
 		EventSubscription: NewEventSubscriptionClient(cfg),
 		Team:              NewTeamClient(cfg),
 	}, nil
@@ -176,7 +200,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 // Debug returns a new debug-client. It's used to get verbose logging on specific operations.
 //
 //	client.Debug().
-//		ApiSubscription.
+//		ApiExposure.
 //		Query().
 //		Count(ctx)
 func (c *Client) Debug() *Client {
@@ -198,34 +222,212 @@ func (c *Client) Close() error {
 // Use adds the mutation hooks to all the entity clients.
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
-	c.ApiSubscription.Use(hooks...)
-	c.Application.Use(hooks...)
-	c.EventSubscription.Use(hooks...)
-	c.Team.Use(hooks...)
+	for _, n := range []interface{ Use(...Hook) }{
+		c.ApiExposure, c.ApiSubscription, c.Application, c.Approval, c.ApprovalRequest,
+		c.EventExposure, c.EventSubscription, c.Team,
+	} {
+		n.Use(hooks...)
+	}
 }
 
 // Intercept adds the query interceptors to all the entity clients.
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
-	c.ApiSubscription.Intercept(interceptors...)
-	c.Application.Intercept(interceptors...)
-	c.EventSubscription.Intercept(interceptors...)
-	c.Team.Intercept(interceptors...)
+	for _, n := range []interface{ Intercept(...Interceptor) }{
+		c.ApiExposure, c.ApiSubscription, c.Application, c.Approval, c.ApprovalRequest,
+		c.EventExposure, c.EventSubscription, c.Team,
+	} {
+		n.Intercept(interceptors...)
+	}
 }
 
 // Mutate implements the ent.Mutator interface.
 func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 	switch m := m.(type) {
+	case *ApiExposureMutation:
+		return c.ApiExposure.mutate(ctx, m)
 	case *ApiSubscriptionMutation:
 		return c.ApiSubscription.mutate(ctx, m)
 	case *ApplicationMutation:
 		return c.Application.mutate(ctx, m)
+	case *ApprovalMutation:
+		return c.Approval.mutate(ctx, m)
+	case *ApprovalRequestMutation:
+		return c.ApprovalRequest.mutate(ctx, m)
+	case *EventExposureMutation:
+		return c.EventExposure.mutate(ctx, m)
 	case *EventSubscriptionMutation:
 		return c.EventSubscription.mutate(ctx, m)
 	case *TeamMutation:
 		return c.Team.mutate(ctx, m)
 	default:
 		return nil, fmt.Errorf("ent: unknown mutation type %T", m)
+	}
+}
+
+// ApiExposureClient is a client for the ApiExposure schema.
+type ApiExposureClient struct {
+	config
+}
+
+// NewApiExposureClient returns a client for the ApiExposure from the given config.
+func NewApiExposureClient(c config) *ApiExposureClient {
+	return &ApiExposureClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `apiexposure.Hooks(f(g(h())))`.
+func (c *ApiExposureClient) Use(hooks ...Hook) {
+	c.hooks.ApiExposure = append(c.hooks.ApiExposure, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `apiexposure.Intercept(f(g(h())))`.
+func (c *ApiExposureClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ApiExposure = append(c.inters.ApiExposure, interceptors...)
+}
+
+// Create returns a builder for creating a ApiExposure entity.
+func (c *ApiExposureClient) Create() *ApiExposureCreate {
+	mutation := newApiExposureMutation(c.config, OpCreate)
+	return &ApiExposureCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ApiExposure entities.
+func (c *ApiExposureClient) CreateBulk(builders ...*ApiExposureCreate) *ApiExposureCreateBulk {
+	return &ApiExposureCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ApiExposureClient) MapCreateBulk(slice any, setFunc func(*ApiExposureCreate, int)) *ApiExposureCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ApiExposureCreateBulk{err: fmt.Errorf("calling to ApiExposureClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ApiExposureCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ApiExposureCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ApiExposure.
+func (c *ApiExposureClient) Update() *ApiExposureUpdate {
+	mutation := newApiExposureMutation(c.config, OpUpdate)
+	return &ApiExposureUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ApiExposureClient) UpdateOne(_m *ApiExposure) *ApiExposureUpdateOne {
+	mutation := newApiExposureMutation(c.config, OpUpdateOne, withApiExposure(_m))
+	return &ApiExposureUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ApiExposureClient) UpdateOneID(id int) *ApiExposureUpdateOne {
+	mutation := newApiExposureMutation(c.config, OpUpdateOne, withApiExposureID(id))
+	return &ApiExposureUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ApiExposure.
+func (c *ApiExposureClient) Delete() *ApiExposureDelete {
+	mutation := newApiExposureMutation(c.config, OpDelete)
+	return &ApiExposureDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ApiExposureClient) DeleteOne(_m *ApiExposure) *ApiExposureDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ApiExposureClient) DeleteOneID(id int) *ApiExposureDeleteOne {
+	builder := c.Delete().Where(apiexposure.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ApiExposureDeleteOne{builder}
+}
+
+// Query returns a query builder for ApiExposure.
+func (c *ApiExposureClient) Query() *ApiExposureQuery {
+	return &ApiExposureQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeApiExposure},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ApiExposure entity by its id.
+func (c *ApiExposureClient) Get(ctx context.Context, id int) (*ApiExposure, error) {
+	return c.Query().Where(apiexposure.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ApiExposureClient) GetX(ctx context.Context, id int) *ApiExposure {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryOwner queries the owner edge of a ApiExposure.
+func (c *ApiExposureClient) QueryOwner(_m *ApiExposure) *ApplicationQuery {
+	query := (&ApplicationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(apiexposure.Table, apiexposure.FieldID, id),
+			sqlgraph.To(application.Table, application.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, apiexposure.OwnerTable, apiexposure.OwnerColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QuerySubscriptions queries the subscriptions edge of a ApiExposure.
+func (c *ApiExposureClient) QuerySubscriptions(_m *ApiExposure) *ApiSubscriptionQuery {
+	query := (&ApiSubscriptionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(apiexposure.Table, apiexposure.FieldID, id),
+			sqlgraph.To(apisubscription.Table, apisubscription.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, apiexposure.SubscriptionsTable, apiexposure.SubscriptionsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ApiExposureClient) Hooks() []Hook {
+	hooks := c.hooks.ApiExposure
+	return append(hooks[:len(hooks):len(hooks)], apiexposure.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *ApiExposureClient) Interceptors() []Interceptor {
+	return c.inters.ApiExposure
+}
+
+func (c *ApiExposureClient) mutate(ctx context.Context, m *ApiExposureMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ApiExposureCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ApiExposureUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ApiExposureUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ApiExposureDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ApiExposure mutation op: %q", m.Op())
 	}
 }
 
@@ -353,9 +555,58 @@ func (c *ApiSubscriptionClient) QueryOwner(_m *ApiSubscription) *ApplicationQuer
 	return query
 }
 
+// QueryTarget queries the target edge of a ApiSubscription.
+func (c *ApiSubscriptionClient) QueryTarget(_m *ApiSubscription) *ApiExposureQuery {
+	query := (&ApiExposureClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(apisubscription.Table, apisubscription.FieldID, id),
+			sqlgraph.To(apiexposure.Table, apiexposure.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, apisubscription.TargetTable, apisubscription.TargetColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryApprovalRequests queries the approval_requests edge of a ApiSubscription.
+func (c *ApiSubscriptionClient) QueryApprovalRequests(_m *ApiSubscription) *ApprovalRequestQuery {
+	query := (&ApprovalRequestClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(apisubscription.Table, apisubscription.FieldID, id),
+			sqlgraph.To(approvalrequest.Table, approvalrequest.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, apisubscription.ApprovalRequestsTable, apisubscription.ApprovalRequestsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryApproval queries the approval edge of a ApiSubscription.
+func (c *ApiSubscriptionClient) QueryApproval(_m *ApiSubscription) *ApprovalQuery {
+	query := (&ApprovalClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(apisubscription.Table, apisubscription.FieldID, id),
+			sqlgraph.To(approval.Table, approval.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, apisubscription.ApprovalTable, apisubscription.ApprovalColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *ApiSubscriptionClient) Hooks() []Hook {
-	return c.hooks.ApiSubscription
+	hooks := c.hooks.ApiSubscription
+	return append(hooks[:len(hooks):len(hooks)], apisubscription.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -534,9 +785,42 @@ func (c *ApplicationClient) QuerySubscribedEvents(_m *Application) *EventSubscri
 	return query
 }
 
+// QueryExposedApis queries the exposed_apis edge of a Application.
+func (c *ApplicationClient) QueryExposedApis(_m *Application) *ApiExposureQuery {
+	query := (&ApiExposureClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(application.Table, application.FieldID, id),
+			sqlgraph.To(apiexposure.Table, apiexposure.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, application.ExposedApisTable, application.ExposedApisColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryExposedEvents queries the exposed_events edge of a Application.
+func (c *ApplicationClient) QueryExposedEvents(_m *Application) *EventExposureQuery {
+	query := (&EventExposureClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(application.Table, application.FieldID, id),
+			sqlgraph.To(eventexposure.Table, eventexposure.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, application.ExposedEventsTable, application.ExposedEventsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *ApplicationClient) Hooks() []Hook {
-	return c.hooks.Application
+	hooks := c.hooks.Application
+	return append(hooks[:len(hooks):len(hooks)], application.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -556,6 +840,536 @@ func (c *ApplicationClient) mutate(ctx context.Context, m *ApplicationMutation) 
 		return (&ApplicationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown Application mutation op: %q", m.Op())
+	}
+}
+
+// ApprovalClient is a client for the Approval schema.
+type ApprovalClient struct {
+	config
+}
+
+// NewApprovalClient returns a client for the Approval from the given config.
+func NewApprovalClient(c config) *ApprovalClient {
+	return &ApprovalClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `approval.Hooks(f(g(h())))`.
+func (c *ApprovalClient) Use(hooks ...Hook) {
+	c.hooks.Approval = append(c.hooks.Approval, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `approval.Intercept(f(g(h())))`.
+func (c *ApprovalClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Approval = append(c.inters.Approval, interceptors...)
+}
+
+// Create returns a builder for creating a Approval entity.
+func (c *ApprovalClient) Create() *ApprovalCreate {
+	mutation := newApprovalMutation(c.config, OpCreate)
+	return &ApprovalCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Approval entities.
+func (c *ApprovalClient) CreateBulk(builders ...*ApprovalCreate) *ApprovalCreateBulk {
+	return &ApprovalCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ApprovalClient) MapCreateBulk(slice any, setFunc func(*ApprovalCreate, int)) *ApprovalCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ApprovalCreateBulk{err: fmt.Errorf("calling to ApprovalClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ApprovalCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ApprovalCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Approval.
+func (c *ApprovalClient) Update() *ApprovalUpdate {
+	mutation := newApprovalMutation(c.config, OpUpdate)
+	return &ApprovalUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ApprovalClient) UpdateOne(_m *Approval) *ApprovalUpdateOne {
+	mutation := newApprovalMutation(c.config, OpUpdateOne, withApproval(_m))
+	return &ApprovalUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ApprovalClient) UpdateOneID(id int) *ApprovalUpdateOne {
+	mutation := newApprovalMutation(c.config, OpUpdateOne, withApprovalID(id))
+	return &ApprovalUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Approval.
+func (c *ApprovalClient) Delete() *ApprovalDelete {
+	mutation := newApprovalMutation(c.config, OpDelete)
+	return &ApprovalDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ApprovalClient) DeleteOne(_m *Approval) *ApprovalDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ApprovalClient) DeleteOneID(id int) *ApprovalDeleteOne {
+	builder := c.Delete().Where(approval.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ApprovalDeleteOne{builder}
+}
+
+// Query returns a query builder for Approval.
+func (c *ApprovalClient) Query() *ApprovalQuery {
+	return &ApprovalQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeApproval},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Approval entity by its id.
+func (c *ApprovalClient) Get(ctx context.Context, id int) (*Approval, error) {
+	return c.Query().Where(approval.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ApprovalClient) GetX(ctx context.Context, id int) *Approval {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryAPISubscription queries the api_subscription edge of a Approval.
+func (c *ApprovalClient) QueryAPISubscription(_m *Approval) *ApiSubscriptionQuery {
+	query := (&ApiSubscriptionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(approval.Table, approval.FieldID, id),
+			sqlgraph.To(apisubscription.Table, apisubscription.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, true, approval.APISubscriptionTable, approval.APISubscriptionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEventSubscription queries the event_subscription edge of a Approval.
+func (c *ApprovalClient) QueryEventSubscription(_m *Approval) *EventSubscriptionQuery {
+	query := (&EventSubscriptionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(approval.Table, approval.FieldID, id),
+			sqlgraph.To(eventsubscription.Table, eventsubscription.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, true, approval.EventSubscriptionTable, approval.EventSubscriptionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryGrantedBy queries the granted_by edge of a Approval.
+func (c *ApprovalClient) QueryGrantedBy(_m *Approval) *ApprovalRequestQuery {
+	query := (&ApprovalRequestClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(approval.Table, approval.FieldID, id),
+			sqlgraph.To(approvalrequest.Table, approvalrequest.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, true, approval.GrantedByTable, approval.GrantedByColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ApprovalClient) Hooks() []Hook {
+	hooks := c.hooks.Approval
+	return append(hooks[:len(hooks):len(hooks)], approval.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *ApprovalClient) Interceptors() []Interceptor {
+	return c.inters.Approval
+}
+
+func (c *ApprovalClient) mutate(ctx context.Context, m *ApprovalMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ApprovalCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ApprovalUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ApprovalUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ApprovalDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Approval mutation op: %q", m.Op())
+	}
+}
+
+// ApprovalRequestClient is a client for the ApprovalRequest schema.
+type ApprovalRequestClient struct {
+	config
+}
+
+// NewApprovalRequestClient returns a client for the ApprovalRequest from the given config.
+func NewApprovalRequestClient(c config) *ApprovalRequestClient {
+	return &ApprovalRequestClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `approvalrequest.Hooks(f(g(h())))`.
+func (c *ApprovalRequestClient) Use(hooks ...Hook) {
+	c.hooks.ApprovalRequest = append(c.hooks.ApprovalRequest, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `approvalrequest.Intercept(f(g(h())))`.
+func (c *ApprovalRequestClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ApprovalRequest = append(c.inters.ApprovalRequest, interceptors...)
+}
+
+// Create returns a builder for creating a ApprovalRequest entity.
+func (c *ApprovalRequestClient) Create() *ApprovalRequestCreate {
+	mutation := newApprovalRequestMutation(c.config, OpCreate)
+	return &ApprovalRequestCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ApprovalRequest entities.
+func (c *ApprovalRequestClient) CreateBulk(builders ...*ApprovalRequestCreate) *ApprovalRequestCreateBulk {
+	return &ApprovalRequestCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ApprovalRequestClient) MapCreateBulk(slice any, setFunc func(*ApprovalRequestCreate, int)) *ApprovalRequestCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ApprovalRequestCreateBulk{err: fmt.Errorf("calling to ApprovalRequestClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ApprovalRequestCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ApprovalRequestCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ApprovalRequest.
+func (c *ApprovalRequestClient) Update() *ApprovalRequestUpdate {
+	mutation := newApprovalRequestMutation(c.config, OpUpdate)
+	return &ApprovalRequestUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ApprovalRequestClient) UpdateOne(_m *ApprovalRequest) *ApprovalRequestUpdateOne {
+	mutation := newApprovalRequestMutation(c.config, OpUpdateOne, withApprovalRequest(_m))
+	return &ApprovalRequestUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ApprovalRequestClient) UpdateOneID(id int) *ApprovalRequestUpdateOne {
+	mutation := newApprovalRequestMutation(c.config, OpUpdateOne, withApprovalRequestID(id))
+	return &ApprovalRequestUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ApprovalRequest.
+func (c *ApprovalRequestClient) Delete() *ApprovalRequestDelete {
+	mutation := newApprovalRequestMutation(c.config, OpDelete)
+	return &ApprovalRequestDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ApprovalRequestClient) DeleteOne(_m *ApprovalRequest) *ApprovalRequestDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ApprovalRequestClient) DeleteOneID(id int) *ApprovalRequestDeleteOne {
+	builder := c.Delete().Where(approvalrequest.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ApprovalRequestDeleteOne{builder}
+}
+
+// Query returns a query builder for ApprovalRequest.
+func (c *ApprovalRequestClient) Query() *ApprovalRequestQuery {
+	return &ApprovalRequestQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeApprovalRequest},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ApprovalRequest entity by its id.
+func (c *ApprovalRequestClient) Get(ctx context.Context, id int) (*ApprovalRequest, error) {
+	return c.Query().Where(approvalrequest.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ApprovalRequestClient) GetX(ctx context.Context, id int) *ApprovalRequest {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryAPISubscription queries the api_subscription edge of a ApprovalRequest.
+func (c *ApprovalRequestClient) QueryAPISubscription(_m *ApprovalRequest) *ApiSubscriptionQuery {
+	query := (&ApiSubscriptionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(approvalrequest.Table, approvalrequest.FieldID, id),
+			sqlgraph.To(apisubscription.Table, apisubscription.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, approvalrequest.APISubscriptionTable, approvalrequest.APISubscriptionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEventSubscription queries the event_subscription edge of a ApprovalRequest.
+func (c *ApprovalRequestClient) QueryEventSubscription(_m *ApprovalRequest) *EventSubscriptionQuery {
+	query := (&EventSubscriptionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(approvalrequest.Table, approvalrequest.FieldID, id),
+			sqlgraph.To(eventsubscription.Table, eventsubscription.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, approvalrequest.EventSubscriptionTable, approvalrequest.EventSubscriptionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryApproval queries the approval edge of a ApprovalRequest.
+func (c *ApprovalRequestClient) QueryApproval(_m *ApprovalRequest) *ApprovalQuery {
+	query := (&ApprovalClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(approvalrequest.Table, approvalrequest.FieldID, id),
+			sqlgraph.To(approval.Table, approval.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, approvalrequest.ApprovalTable, approvalrequest.ApprovalColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ApprovalRequestClient) Hooks() []Hook {
+	hooks := c.hooks.ApprovalRequest
+	return append(hooks[:len(hooks):len(hooks)], approvalrequest.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *ApprovalRequestClient) Interceptors() []Interceptor {
+	return c.inters.ApprovalRequest
+}
+
+func (c *ApprovalRequestClient) mutate(ctx context.Context, m *ApprovalRequestMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ApprovalRequestCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ApprovalRequestUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ApprovalRequestUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ApprovalRequestDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ApprovalRequest mutation op: %q", m.Op())
+	}
+}
+
+// EventExposureClient is a client for the EventExposure schema.
+type EventExposureClient struct {
+	config
+}
+
+// NewEventExposureClient returns a client for the EventExposure from the given config.
+func NewEventExposureClient(c config) *EventExposureClient {
+	return &EventExposureClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `eventexposure.Hooks(f(g(h())))`.
+func (c *EventExposureClient) Use(hooks ...Hook) {
+	c.hooks.EventExposure = append(c.hooks.EventExposure, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `eventexposure.Intercept(f(g(h())))`.
+func (c *EventExposureClient) Intercept(interceptors ...Interceptor) {
+	c.inters.EventExposure = append(c.inters.EventExposure, interceptors...)
+}
+
+// Create returns a builder for creating a EventExposure entity.
+func (c *EventExposureClient) Create() *EventExposureCreate {
+	mutation := newEventExposureMutation(c.config, OpCreate)
+	return &EventExposureCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of EventExposure entities.
+func (c *EventExposureClient) CreateBulk(builders ...*EventExposureCreate) *EventExposureCreateBulk {
+	return &EventExposureCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *EventExposureClient) MapCreateBulk(slice any, setFunc func(*EventExposureCreate, int)) *EventExposureCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &EventExposureCreateBulk{err: fmt.Errorf("calling to EventExposureClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*EventExposureCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &EventExposureCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for EventExposure.
+func (c *EventExposureClient) Update() *EventExposureUpdate {
+	mutation := newEventExposureMutation(c.config, OpUpdate)
+	return &EventExposureUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *EventExposureClient) UpdateOne(_m *EventExposure) *EventExposureUpdateOne {
+	mutation := newEventExposureMutation(c.config, OpUpdateOne, withEventExposure(_m))
+	return &EventExposureUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *EventExposureClient) UpdateOneID(id int) *EventExposureUpdateOne {
+	mutation := newEventExposureMutation(c.config, OpUpdateOne, withEventExposureID(id))
+	return &EventExposureUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for EventExposure.
+func (c *EventExposureClient) Delete() *EventExposureDelete {
+	mutation := newEventExposureMutation(c.config, OpDelete)
+	return &EventExposureDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *EventExposureClient) DeleteOne(_m *EventExposure) *EventExposureDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *EventExposureClient) DeleteOneID(id int) *EventExposureDeleteOne {
+	builder := c.Delete().Where(eventexposure.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &EventExposureDeleteOne{builder}
+}
+
+// Query returns a query builder for EventExposure.
+func (c *EventExposureClient) Query() *EventExposureQuery {
+	return &EventExposureQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeEventExposure},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a EventExposure entity by its id.
+func (c *EventExposureClient) Get(ctx context.Context, id int) (*EventExposure, error) {
+	return c.Query().Where(eventexposure.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *EventExposureClient) GetX(ctx context.Context, id int) *EventExposure {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryOwner queries the owner edge of a EventExposure.
+func (c *EventExposureClient) QueryOwner(_m *EventExposure) *ApplicationQuery {
+	query := (&ApplicationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(eventexposure.Table, eventexposure.FieldID, id),
+			sqlgraph.To(application.Table, application.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, eventexposure.OwnerTable, eventexposure.OwnerColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QuerySubscriptions queries the subscriptions edge of a EventExposure.
+func (c *EventExposureClient) QuerySubscriptions(_m *EventExposure) *EventSubscriptionQuery {
+	query := (&EventSubscriptionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(eventexposure.Table, eventexposure.FieldID, id),
+			sqlgraph.To(eventsubscription.Table, eventsubscription.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, eventexposure.SubscriptionsTable, eventexposure.SubscriptionsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *EventExposureClient) Hooks() []Hook {
+	hooks := c.hooks.EventExposure
+	return append(hooks[:len(hooks):len(hooks)], eventexposure.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *EventExposureClient) Interceptors() []Interceptor {
+	return c.inters.EventExposure
+}
+
+func (c *EventExposureClient) mutate(ctx context.Context, m *EventExposureMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&EventExposureCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&EventExposureUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&EventExposureUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&EventExposureDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown EventExposure mutation op: %q", m.Op())
 	}
 }
 
@@ -683,9 +1497,58 @@ func (c *EventSubscriptionClient) QueryOwner(_m *EventSubscription) *Application
 	return query
 }
 
+// QueryTarget queries the target edge of a EventSubscription.
+func (c *EventSubscriptionClient) QueryTarget(_m *EventSubscription) *EventExposureQuery {
+	query := (&EventExposureClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(eventsubscription.Table, eventsubscription.FieldID, id),
+			sqlgraph.To(eventexposure.Table, eventexposure.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, eventsubscription.TargetTable, eventsubscription.TargetColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryApprovalRequests queries the approval_requests edge of a EventSubscription.
+func (c *EventSubscriptionClient) QueryApprovalRequests(_m *EventSubscription) *ApprovalRequestQuery {
+	query := (&ApprovalRequestClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(eventsubscription.Table, eventsubscription.FieldID, id),
+			sqlgraph.To(approvalrequest.Table, approvalrequest.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, eventsubscription.ApprovalRequestsTable, eventsubscription.ApprovalRequestsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryApproval queries the approval edge of a EventSubscription.
+func (c *EventSubscriptionClient) QueryApproval(_m *EventSubscription) *ApprovalQuery {
+	query := (&ApprovalClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(eventsubscription.Table, eventsubscription.FieldID, id),
+			sqlgraph.To(approval.Table, approval.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, eventsubscription.ApprovalTable, eventsubscription.ApprovalColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *EventSubscriptionClient) Hooks() []Hook {
-	return c.hooks.EventSubscription
+	hooks := c.hooks.EventSubscription
+	return append(hooks[:len(hooks):len(hooks)], eventsubscription.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -834,7 +1697,8 @@ func (c *TeamClient) QueryApplications(_m *Team) *ApplicationQuery {
 
 // Hooks returns the client hooks.
 func (c *TeamClient) Hooks() []Hook {
-	return c.hooks.Team
+	hooks := c.hooks.Team
+	return append(hooks[:len(hooks):len(hooks)], team.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -860,9 +1724,11 @@ func (c *TeamClient) mutate(ctx context.Context, m *TeamMutation) (Value, error)
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		ApiSubscription, Application, EventSubscription, Team []ent.Hook
+		ApiExposure, ApiSubscription, Application, Approval, ApprovalRequest,
+		EventExposure, EventSubscription, Team []ent.Hook
 	}
 	inters struct {
-		ApiSubscription, Application, EventSubscription, Team []ent.Interceptor
+		ApiExposure, ApiSubscription, Application, Approval, ApprovalRequest,
+		EventExposure, EventSubscription, Team []ent.Interceptor
 	}
 )

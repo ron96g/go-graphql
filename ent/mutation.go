@@ -11,8 +11,12 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
+	"github.com/ron96g/go-graphql/ent/apiexposure"
 	"github.com/ron96g/go-graphql/ent/apisubscription"
 	"github.com/ron96g/go-graphql/ent/application"
+	"github.com/ron96g/go-graphql/ent/approval"
+	"github.com/ron96g/go-graphql/ent/approvalrequest"
+	"github.com/ron96g/go-graphql/ent/eventexposure"
 	"github.com/ron96g/go-graphql/ent/eventsubscription"
 	"github.com/ron96g/go-graphql/ent/predicate"
 	"github.com/ron96g/go-graphql/ent/team"
@@ -27,26 +31,569 @@ const (
 	OpUpdateOne = ent.OpUpdateOne
 
 	// Node types.
+	TypeApiExposure       = "ApiExposure"
 	TypeApiSubscription   = "ApiSubscription"
 	TypeApplication       = "Application"
+	TypeApproval          = "Approval"
+	TypeApprovalRequest   = "ApprovalRequest"
+	TypeEventExposure     = "EventExposure"
 	TypeEventSubscription = "EventSubscription"
 	TypeTeam              = "Team"
 )
 
+// ApiExposureMutation represents an operation that mutates the ApiExposure nodes in the graph.
+type ApiExposureMutation struct {
+	config
+	op                   Op
+	typ                  string
+	id                   *int
+	_type                *string
+	basePath             *string
+	clearedFields        map[string]struct{}
+	owner                *int
+	clearedowner         bool
+	subscriptions        map[int]struct{}
+	removedsubscriptions map[int]struct{}
+	clearedsubscriptions bool
+	done                 bool
+	oldValue             func(context.Context) (*ApiExposure, error)
+	predicates           []predicate.ApiExposure
+}
+
+var _ ent.Mutation = (*ApiExposureMutation)(nil)
+
+// apiexposureOption allows management of the mutation configuration using functional options.
+type apiexposureOption func(*ApiExposureMutation)
+
+// newApiExposureMutation creates new mutation for the ApiExposure entity.
+func newApiExposureMutation(c config, op Op, opts ...apiexposureOption) *ApiExposureMutation {
+	m := &ApiExposureMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeApiExposure,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withApiExposureID sets the ID field of the mutation.
+func withApiExposureID(id int) apiexposureOption {
+	return func(m *ApiExposureMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ApiExposure
+		)
+		m.oldValue = func(ctx context.Context) (*ApiExposure, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ApiExposure.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withApiExposure sets the old ApiExposure of the mutation.
+func withApiExposure(node *ApiExposure) apiexposureOption {
+	return func(m *ApiExposureMutation) {
+		m.oldValue = func(context.Context) (*ApiExposure, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ApiExposureMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ApiExposureMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ApiExposureMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ApiExposureMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ApiExposure.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetType sets the "type" field.
+func (m *ApiExposureMutation) SetType(s string) {
+	m._type = &s
+}
+
+// GetType returns the value of the "type" field in the mutation.
+func (m *ApiExposureMutation) GetType() (r string, exists bool) {
+	v := m._type
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldType returns the old "type" field's value of the ApiExposure entity.
+// If the ApiExposure object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ApiExposureMutation) OldType(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldType is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldType requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldType: %w", err)
+	}
+	return oldValue.Type, nil
+}
+
+// ResetType resets all changes to the "type" field.
+func (m *ApiExposureMutation) ResetType() {
+	m._type = nil
+}
+
+// SetBasePath sets the "basePath" field.
+func (m *ApiExposureMutation) SetBasePath(s string) {
+	m.basePath = &s
+}
+
+// BasePath returns the value of the "basePath" field in the mutation.
+func (m *ApiExposureMutation) BasePath() (r string, exists bool) {
+	v := m.basePath
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBasePath returns the old "basePath" field's value of the ApiExposure entity.
+// If the ApiExposure object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ApiExposureMutation) OldBasePath(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBasePath is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBasePath requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBasePath: %w", err)
+	}
+	return oldValue.BasePath, nil
+}
+
+// ResetBasePath resets all changes to the "basePath" field.
+func (m *ApiExposureMutation) ResetBasePath() {
+	m.basePath = nil
+}
+
+// SetOwnerID sets the "owner" edge to the Application entity by id.
+func (m *ApiExposureMutation) SetOwnerID(id int) {
+	m.owner = &id
+}
+
+// ClearOwner clears the "owner" edge to the Application entity.
+func (m *ApiExposureMutation) ClearOwner() {
+	m.clearedowner = true
+}
+
+// OwnerCleared reports if the "owner" edge to the Application entity was cleared.
+func (m *ApiExposureMutation) OwnerCleared() bool {
+	return m.clearedowner
+}
+
+// OwnerID returns the "owner" edge ID in the mutation.
+func (m *ApiExposureMutation) OwnerID() (id int, exists bool) {
+	if m.owner != nil {
+		return *m.owner, true
+	}
+	return
+}
+
+// OwnerIDs returns the "owner" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// OwnerID instead. It exists only for internal usage by the builders.
+func (m *ApiExposureMutation) OwnerIDs() (ids []int) {
+	if id := m.owner; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetOwner resets all changes to the "owner" edge.
+func (m *ApiExposureMutation) ResetOwner() {
+	m.owner = nil
+	m.clearedowner = false
+}
+
+// AddSubscriptionIDs adds the "subscriptions" edge to the ApiSubscription entity by ids.
+func (m *ApiExposureMutation) AddSubscriptionIDs(ids ...int) {
+	if m.subscriptions == nil {
+		m.subscriptions = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.subscriptions[ids[i]] = struct{}{}
+	}
+}
+
+// ClearSubscriptions clears the "subscriptions" edge to the ApiSubscription entity.
+func (m *ApiExposureMutation) ClearSubscriptions() {
+	m.clearedsubscriptions = true
+}
+
+// SubscriptionsCleared reports if the "subscriptions" edge to the ApiSubscription entity was cleared.
+func (m *ApiExposureMutation) SubscriptionsCleared() bool {
+	return m.clearedsubscriptions
+}
+
+// RemoveSubscriptionIDs removes the "subscriptions" edge to the ApiSubscription entity by IDs.
+func (m *ApiExposureMutation) RemoveSubscriptionIDs(ids ...int) {
+	if m.removedsubscriptions == nil {
+		m.removedsubscriptions = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.subscriptions, ids[i])
+		m.removedsubscriptions[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedSubscriptions returns the removed IDs of the "subscriptions" edge to the ApiSubscription entity.
+func (m *ApiExposureMutation) RemovedSubscriptionsIDs() (ids []int) {
+	for id := range m.removedsubscriptions {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// SubscriptionsIDs returns the "subscriptions" edge IDs in the mutation.
+func (m *ApiExposureMutation) SubscriptionsIDs() (ids []int) {
+	for id := range m.subscriptions {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetSubscriptions resets all changes to the "subscriptions" edge.
+func (m *ApiExposureMutation) ResetSubscriptions() {
+	m.subscriptions = nil
+	m.clearedsubscriptions = false
+	m.removedsubscriptions = nil
+}
+
+// Where appends a list predicates to the ApiExposureMutation builder.
+func (m *ApiExposureMutation) Where(ps ...predicate.ApiExposure) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ApiExposureMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ApiExposureMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ApiExposure, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ApiExposureMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ApiExposureMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ApiExposure).
+func (m *ApiExposureMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ApiExposureMutation) Fields() []string {
+	fields := make([]string, 0, 2)
+	if m._type != nil {
+		fields = append(fields, apiexposure.FieldType)
+	}
+	if m.basePath != nil {
+		fields = append(fields, apiexposure.FieldBasePath)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ApiExposureMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case apiexposure.FieldType:
+		return m.GetType()
+	case apiexposure.FieldBasePath:
+		return m.BasePath()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ApiExposureMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case apiexposure.FieldType:
+		return m.OldType(ctx)
+	case apiexposure.FieldBasePath:
+		return m.OldBasePath(ctx)
+	}
+	return nil, fmt.Errorf("unknown ApiExposure field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ApiExposureMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case apiexposure.FieldType:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetType(v)
+		return nil
+	case apiexposure.FieldBasePath:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBasePath(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ApiExposure field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ApiExposureMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ApiExposureMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ApiExposureMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown ApiExposure numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ApiExposureMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ApiExposureMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ApiExposureMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown ApiExposure nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ApiExposureMutation) ResetField(name string) error {
+	switch name {
+	case apiexposure.FieldType:
+		m.ResetType()
+		return nil
+	case apiexposure.FieldBasePath:
+		m.ResetBasePath()
+		return nil
+	}
+	return fmt.Errorf("unknown ApiExposure field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ApiExposureMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.owner != nil {
+		edges = append(edges, apiexposure.EdgeOwner)
+	}
+	if m.subscriptions != nil {
+		edges = append(edges, apiexposure.EdgeSubscriptions)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ApiExposureMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case apiexposure.EdgeOwner:
+		if id := m.owner; id != nil {
+			return []ent.Value{*id}
+		}
+	case apiexposure.EdgeSubscriptions:
+		ids := make([]ent.Value, 0, len(m.subscriptions))
+		for id := range m.subscriptions {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ApiExposureMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.removedsubscriptions != nil {
+		edges = append(edges, apiexposure.EdgeSubscriptions)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ApiExposureMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case apiexposure.EdgeSubscriptions:
+		ids := make([]ent.Value, 0, len(m.removedsubscriptions))
+		for id := range m.removedsubscriptions {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ApiExposureMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedowner {
+		edges = append(edges, apiexposure.EdgeOwner)
+	}
+	if m.clearedsubscriptions {
+		edges = append(edges, apiexposure.EdgeSubscriptions)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ApiExposureMutation) EdgeCleared(name string) bool {
+	switch name {
+	case apiexposure.EdgeOwner:
+		return m.clearedowner
+	case apiexposure.EdgeSubscriptions:
+		return m.clearedsubscriptions
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ApiExposureMutation) ClearEdge(name string) error {
+	switch name {
+	case apiexposure.EdgeOwner:
+		m.ClearOwner()
+		return nil
+	}
+	return fmt.Errorf("unknown ApiExposure unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ApiExposureMutation) ResetEdge(name string) error {
+	switch name {
+	case apiexposure.EdgeOwner:
+		m.ResetOwner()
+		return nil
+	case apiexposure.EdgeSubscriptions:
+		m.ResetSubscriptions()
+		return nil
+	}
+	return fmt.Errorf("unknown ApiExposure edge %s", name)
+}
+
 // ApiSubscriptionMutation represents an operation that mutates the ApiSubscription nodes in the graph.
 type ApiSubscriptionMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *int
-	_type         *string
-	basePath      *string
-	clearedFields map[string]struct{}
-	owner         *int
-	clearedowner  bool
-	done          bool
-	oldValue      func(context.Context) (*ApiSubscription, error)
-	predicates    []predicate.ApiSubscription
+	op                       Op
+	typ                      string
+	id                       *int
+	_type                    *string
+	basePath                 *string
+	clearedFields            map[string]struct{}
+	owner                    *int
+	clearedowner             bool
+	target                   *int
+	clearedtarget            bool
+	approval_requests        map[int]struct{}
+	removedapproval_requests map[int]struct{}
+	clearedapproval_requests bool
+	approval                 *int
+	clearedapproval          bool
+	done                     bool
+	oldValue                 func(context.Context) (*ApiSubscription, error)
+	predicates               []predicate.ApiSubscription
 }
 
 var _ ent.Mutation = (*ApiSubscriptionMutation)(nil)
@@ -258,6 +805,138 @@ func (m *ApiSubscriptionMutation) ResetOwner() {
 	m.clearedowner = false
 }
 
+// SetTargetID sets the "target" edge to the ApiExposure entity by id.
+func (m *ApiSubscriptionMutation) SetTargetID(id int) {
+	m.target = &id
+}
+
+// ClearTarget clears the "target" edge to the ApiExposure entity.
+func (m *ApiSubscriptionMutation) ClearTarget() {
+	m.clearedtarget = true
+}
+
+// TargetCleared reports if the "target" edge to the ApiExposure entity was cleared.
+func (m *ApiSubscriptionMutation) TargetCleared() bool {
+	return m.clearedtarget
+}
+
+// TargetID returns the "target" edge ID in the mutation.
+func (m *ApiSubscriptionMutation) TargetID() (id int, exists bool) {
+	if m.target != nil {
+		return *m.target, true
+	}
+	return
+}
+
+// TargetIDs returns the "target" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// TargetID instead. It exists only for internal usage by the builders.
+func (m *ApiSubscriptionMutation) TargetIDs() (ids []int) {
+	if id := m.target; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetTarget resets all changes to the "target" edge.
+func (m *ApiSubscriptionMutation) ResetTarget() {
+	m.target = nil
+	m.clearedtarget = false
+}
+
+// AddApprovalRequestIDs adds the "approval_requests" edge to the ApprovalRequest entity by ids.
+func (m *ApiSubscriptionMutation) AddApprovalRequestIDs(ids ...int) {
+	if m.approval_requests == nil {
+		m.approval_requests = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.approval_requests[ids[i]] = struct{}{}
+	}
+}
+
+// ClearApprovalRequests clears the "approval_requests" edge to the ApprovalRequest entity.
+func (m *ApiSubscriptionMutation) ClearApprovalRequests() {
+	m.clearedapproval_requests = true
+}
+
+// ApprovalRequestsCleared reports if the "approval_requests" edge to the ApprovalRequest entity was cleared.
+func (m *ApiSubscriptionMutation) ApprovalRequestsCleared() bool {
+	return m.clearedapproval_requests
+}
+
+// RemoveApprovalRequestIDs removes the "approval_requests" edge to the ApprovalRequest entity by IDs.
+func (m *ApiSubscriptionMutation) RemoveApprovalRequestIDs(ids ...int) {
+	if m.removedapproval_requests == nil {
+		m.removedapproval_requests = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.approval_requests, ids[i])
+		m.removedapproval_requests[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedApprovalRequests returns the removed IDs of the "approval_requests" edge to the ApprovalRequest entity.
+func (m *ApiSubscriptionMutation) RemovedApprovalRequestsIDs() (ids []int) {
+	for id := range m.removedapproval_requests {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ApprovalRequestsIDs returns the "approval_requests" edge IDs in the mutation.
+func (m *ApiSubscriptionMutation) ApprovalRequestsIDs() (ids []int) {
+	for id := range m.approval_requests {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetApprovalRequests resets all changes to the "approval_requests" edge.
+func (m *ApiSubscriptionMutation) ResetApprovalRequests() {
+	m.approval_requests = nil
+	m.clearedapproval_requests = false
+	m.removedapproval_requests = nil
+}
+
+// SetApprovalID sets the "approval" edge to the Approval entity by id.
+func (m *ApiSubscriptionMutation) SetApprovalID(id int) {
+	m.approval = &id
+}
+
+// ClearApproval clears the "approval" edge to the Approval entity.
+func (m *ApiSubscriptionMutation) ClearApproval() {
+	m.clearedapproval = true
+}
+
+// ApprovalCleared reports if the "approval" edge to the Approval entity was cleared.
+func (m *ApiSubscriptionMutation) ApprovalCleared() bool {
+	return m.clearedapproval
+}
+
+// ApprovalID returns the "approval" edge ID in the mutation.
+func (m *ApiSubscriptionMutation) ApprovalID() (id int, exists bool) {
+	if m.approval != nil {
+		return *m.approval, true
+	}
+	return
+}
+
+// ApprovalIDs returns the "approval" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ApprovalID instead. It exists only for internal usage by the builders.
+func (m *ApiSubscriptionMutation) ApprovalIDs() (ids []int) {
+	if id := m.approval; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetApproval resets all changes to the "approval" edge.
+func (m *ApiSubscriptionMutation) ResetApproval() {
+	m.approval = nil
+	m.clearedapproval = false
+}
+
 // Where appends a list predicates to the ApiSubscriptionMutation builder.
 func (m *ApiSubscriptionMutation) Where(ps ...predicate.ApiSubscription) {
 	m.predicates = append(m.predicates, ps...)
@@ -408,9 +1087,18 @@ func (m *ApiSubscriptionMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ApiSubscriptionMutation) AddedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 4)
 	if m.owner != nil {
 		edges = append(edges, apisubscription.EdgeOwner)
+	}
+	if m.target != nil {
+		edges = append(edges, apisubscription.EdgeTarget)
+	}
+	if m.approval_requests != nil {
+		edges = append(edges, apisubscription.EdgeApprovalRequests)
+	}
+	if m.approval != nil {
+		edges = append(edges, apisubscription.EdgeApproval)
 	}
 	return edges
 }
@@ -423,27 +1111,61 @@ func (m *ApiSubscriptionMutation) AddedIDs(name string) []ent.Value {
 		if id := m.owner; id != nil {
 			return []ent.Value{*id}
 		}
+	case apisubscription.EdgeTarget:
+		if id := m.target; id != nil {
+			return []ent.Value{*id}
+		}
+	case apisubscription.EdgeApprovalRequests:
+		ids := make([]ent.Value, 0, len(m.approval_requests))
+		for id := range m.approval_requests {
+			ids = append(ids, id)
+		}
+		return ids
+	case apisubscription.EdgeApproval:
+		if id := m.approval; id != nil {
+			return []ent.Value{*id}
+		}
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ApiSubscriptionMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 4)
+	if m.removedapproval_requests != nil {
+		edges = append(edges, apisubscription.EdgeApprovalRequests)
+	}
 	return edges
 }
 
 // RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
 // the given name in this mutation.
 func (m *ApiSubscriptionMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case apisubscription.EdgeApprovalRequests:
+		ids := make([]ent.Value, 0, len(m.removedapproval_requests))
+		for id := range m.removedapproval_requests {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ApiSubscriptionMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 4)
 	if m.clearedowner {
 		edges = append(edges, apisubscription.EdgeOwner)
+	}
+	if m.clearedtarget {
+		edges = append(edges, apisubscription.EdgeTarget)
+	}
+	if m.clearedapproval_requests {
+		edges = append(edges, apisubscription.EdgeApprovalRequests)
+	}
+	if m.clearedapproval {
+		edges = append(edges, apisubscription.EdgeApproval)
 	}
 	return edges
 }
@@ -454,6 +1176,12 @@ func (m *ApiSubscriptionMutation) EdgeCleared(name string) bool {
 	switch name {
 	case apisubscription.EdgeOwner:
 		return m.clearedowner
+	case apisubscription.EdgeTarget:
+		return m.clearedtarget
+	case apisubscription.EdgeApprovalRequests:
+		return m.clearedapproval_requests
+	case apisubscription.EdgeApproval:
+		return m.clearedapproval
 	}
 	return false
 }
@@ -465,6 +1193,12 @@ func (m *ApiSubscriptionMutation) ClearEdge(name string) error {
 	case apisubscription.EdgeOwner:
 		m.ClearOwner()
 		return nil
+	case apisubscription.EdgeTarget:
+		m.ClearTarget()
+		return nil
+	case apisubscription.EdgeApproval:
+		m.ClearApproval()
+		return nil
 	}
 	return fmt.Errorf("unknown ApiSubscription unique edge %s", name)
 }
@@ -475,6 +1209,15 @@ func (m *ApiSubscriptionMutation) ResetEdge(name string) error {
 	switch name {
 	case apisubscription.EdgeOwner:
 		m.ResetOwner()
+		return nil
+	case apisubscription.EdgeTarget:
+		m.ResetTarget()
+		return nil
+	case apisubscription.EdgeApprovalRequests:
+		m.ResetApprovalRequests()
+		return nil
+	case apisubscription.EdgeApproval:
+		m.ResetApproval()
 		return nil
 	}
 	return fmt.Errorf("unknown ApiSubscription edge %s", name)
@@ -490,6 +1233,7 @@ type ApplicationMutation struct {
 	zone                     *string
 	clientId                 *string
 	clientSecret             *string
+	app_id                   *string
 	clearedFields            map[string]struct{}
 	owner                    *int
 	clearedowner             bool
@@ -499,6 +1243,12 @@ type ApplicationMutation struct {
 	subscribed_events        map[int]struct{}
 	removedsubscribed_events map[int]struct{}
 	clearedsubscribed_events bool
+	exposed_apis             map[int]struct{}
+	removedexposed_apis      map[int]struct{}
+	clearedexposed_apis      bool
+	exposed_events           map[int]struct{}
+	removedexposed_events    map[int]struct{}
+	clearedexposed_events    bool
 	done                     bool
 	oldValue                 func(context.Context) (*Application, error)
 	predicates               []predicate.Application
@@ -746,6 +1496,55 @@ func (m *ApplicationMutation) ResetClientSecret() {
 	m.clientSecret = nil
 }
 
+// SetAppID sets the "app_id" field.
+func (m *ApplicationMutation) SetAppID(s string) {
+	m.app_id = &s
+}
+
+// AppID returns the value of the "app_id" field in the mutation.
+func (m *ApplicationMutation) AppID() (r string, exists bool) {
+	v := m.app_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAppID returns the old "app_id" field's value of the Application entity.
+// If the Application object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ApplicationMutation) OldAppID(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAppID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAppID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAppID: %w", err)
+	}
+	return oldValue.AppID, nil
+}
+
+// ClearAppID clears the value of the "app_id" field.
+func (m *ApplicationMutation) ClearAppID() {
+	m.app_id = nil
+	m.clearedFields[application.FieldAppID] = struct{}{}
+}
+
+// AppIDCleared returns if the "app_id" field was cleared in this mutation.
+func (m *ApplicationMutation) AppIDCleared() bool {
+	_, ok := m.clearedFields[application.FieldAppID]
+	return ok
+}
+
+// ResetAppID resets all changes to the "app_id" field.
+func (m *ApplicationMutation) ResetAppID() {
+	m.app_id = nil
+	delete(m.clearedFields, application.FieldAppID)
+}
+
 // SetOwnerID sets the "owner" edge to the Team entity by id.
 func (m *ApplicationMutation) SetOwnerID(id int) {
 	m.owner = &id
@@ -893,6 +1692,114 @@ func (m *ApplicationMutation) ResetSubscribedEvents() {
 	m.removedsubscribed_events = nil
 }
 
+// AddExposedAPIIDs adds the "exposed_apis" edge to the ApiExposure entity by ids.
+func (m *ApplicationMutation) AddExposedAPIIDs(ids ...int) {
+	if m.exposed_apis == nil {
+		m.exposed_apis = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.exposed_apis[ids[i]] = struct{}{}
+	}
+}
+
+// ClearExposedApis clears the "exposed_apis" edge to the ApiExposure entity.
+func (m *ApplicationMutation) ClearExposedApis() {
+	m.clearedexposed_apis = true
+}
+
+// ExposedApisCleared reports if the "exposed_apis" edge to the ApiExposure entity was cleared.
+func (m *ApplicationMutation) ExposedApisCleared() bool {
+	return m.clearedexposed_apis
+}
+
+// RemoveExposedAPIIDs removes the "exposed_apis" edge to the ApiExposure entity by IDs.
+func (m *ApplicationMutation) RemoveExposedAPIIDs(ids ...int) {
+	if m.removedexposed_apis == nil {
+		m.removedexposed_apis = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.exposed_apis, ids[i])
+		m.removedexposed_apis[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedExposedApis returns the removed IDs of the "exposed_apis" edge to the ApiExposure entity.
+func (m *ApplicationMutation) RemovedExposedApisIDs() (ids []int) {
+	for id := range m.removedexposed_apis {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ExposedApisIDs returns the "exposed_apis" edge IDs in the mutation.
+func (m *ApplicationMutation) ExposedApisIDs() (ids []int) {
+	for id := range m.exposed_apis {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetExposedApis resets all changes to the "exposed_apis" edge.
+func (m *ApplicationMutation) ResetExposedApis() {
+	m.exposed_apis = nil
+	m.clearedexposed_apis = false
+	m.removedexposed_apis = nil
+}
+
+// AddExposedEventIDs adds the "exposed_events" edge to the EventExposure entity by ids.
+func (m *ApplicationMutation) AddExposedEventIDs(ids ...int) {
+	if m.exposed_events == nil {
+		m.exposed_events = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.exposed_events[ids[i]] = struct{}{}
+	}
+}
+
+// ClearExposedEvents clears the "exposed_events" edge to the EventExposure entity.
+func (m *ApplicationMutation) ClearExposedEvents() {
+	m.clearedexposed_events = true
+}
+
+// ExposedEventsCleared reports if the "exposed_events" edge to the EventExposure entity was cleared.
+func (m *ApplicationMutation) ExposedEventsCleared() bool {
+	return m.clearedexposed_events
+}
+
+// RemoveExposedEventIDs removes the "exposed_events" edge to the EventExposure entity by IDs.
+func (m *ApplicationMutation) RemoveExposedEventIDs(ids ...int) {
+	if m.removedexposed_events == nil {
+		m.removedexposed_events = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.exposed_events, ids[i])
+		m.removedexposed_events[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedExposedEvents returns the removed IDs of the "exposed_events" edge to the EventExposure entity.
+func (m *ApplicationMutation) RemovedExposedEventsIDs() (ids []int) {
+	for id := range m.removedexposed_events {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ExposedEventsIDs returns the "exposed_events" edge IDs in the mutation.
+func (m *ApplicationMutation) ExposedEventsIDs() (ids []int) {
+	for id := range m.exposed_events {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetExposedEvents resets all changes to the "exposed_events" edge.
+func (m *ApplicationMutation) ResetExposedEvents() {
+	m.exposed_events = nil
+	m.clearedexposed_events = false
+	m.removedexposed_events = nil
+}
+
 // Where appends a list predicates to the ApplicationMutation builder.
 func (m *ApplicationMutation) Where(ps ...predicate.Application) {
 	m.predicates = append(m.predicates, ps...)
@@ -927,7 +1834,7 @@ func (m *ApplicationMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ApplicationMutation) Fields() []string {
-	fields := make([]string, 0, 4)
+	fields := make([]string, 0, 5)
 	if m.name != nil {
 		fields = append(fields, application.FieldName)
 	}
@@ -939,6 +1846,9 @@ func (m *ApplicationMutation) Fields() []string {
 	}
 	if m.clientSecret != nil {
 		fields = append(fields, application.FieldClientSecret)
+	}
+	if m.app_id != nil {
+		fields = append(fields, application.FieldAppID)
 	}
 	return fields
 }
@@ -956,6 +1866,8 @@ func (m *ApplicationMutation) Field(name string) (ent.Value, bool) {
 		return m.ClientId()
 	case application.FieldClientSecret:
 		return m.ClientSecret()
+	case application.FieldAppID:
+		return m.AppID()
 	}
 	return nil, false
 }
@@ -973,6 +1885,8 @@ func (m *ApplicationMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldClientId(ctx)
 	case application.FieldClientSecret:
 		return m.OldClientSecret(ctx)
+	case application.FieldAppID:
+		return m.OldAppID(ctx)
 	}
 	return nil, fmt.Errorf("unknown Application field %s", name)
 }
@@ -1010,6 +1924,13 @@ func (m *ApplicationMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetClientSecret(v)
 		return nil
+	case application.FieldAppID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAppID(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Application field %s", name)
 }
@@ -1039,7 +1960,11 @@ func (m *ApplicationMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *ApplicationMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(application.FieldAppID) {
+		fields = append(fields, application.FieldAppID)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -1052,6 +1977,11 @@ func (m *ApplicationMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *ApplicationMutation) ClearField(name string) error {
+	switch name {
+	case application.FieldAppID:
+		m.ClearAppID()
+		return nil
+	}
 	return fmt.Errorf("unknown Application nullable field %s", name)
 }
 
@@ -1071,13 +2001,16 @@ func (m *ApplicationMutation) ResetField(name string) error {
 	case application.FieldClientSecret:
 		m.ResetClientSecret()
 		return nil
+	case application.FieldAppID:
+		m.ResetAppID()
+		return nil
 	}
 	return fmt.Errorf("unknown Application field %s", name)
 }
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ApplicationMutation) AddedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 5)
 	if m.owner != nil {
 		edges = append(edges, application.EdgeOwner)
 	}
@@ -1086,6 +2019,12 @@ func (m *ApplicationMutation) AddedEdges() []string {
 	}
 	if m.subscribed_events != nil {
 		edges = append(edges, application.EdgeSubscribedEvents)
+	}
+	if m.exposed_apis != nil {
+		edges = append(edges, application.EdgeExposedApis)
+	}
+	if m.exposed_events != nil {
+		edges = append(edges, application.EdgeExposedEvents)
 	}
 	return edges
 }
@@ -1110,18 +2049,36 @@ func (m *ApplicationMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case application.EdgeExposedApis:
+		ids := make([]ent.Value, 0, len(m.exposed_apis))
+		for id := range m.exposed_apis {
+			ids = append(ids, id)
+		}
+		return ids
+	case application.EdgeExposedEvents:
+		ids := make([]ent.Value, 0, len(m.exposed_events))
+		for id := range m.exposed_events {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ApplicationMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 5)
 	if m.removedsubscribed_apis != nil {
 		edges = append(edges, application.EdgeSubscribedApis)
 	}
 	if m.removedsubscribed_events != nil {
 		edges = append(edges, application.EdgeSubscribedEvents)
+	}
+	if m.removedexposed_apis != nil {
+		edges = append(edges, application.EdgeExposedApis)
+	}
+	if m.removedexposed_events != nil {
+		edges = append(edges, application.EdgeExposedEvents)
 	}
 	return edges
 }
@@ -1142,13 +2099,25 @@ func (m *ApplicationMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case application.EdgeExposedApis:
+		ids := make([]ent.Value, 0, len(m.removedexposed_apis))
+		for id := range m.removedexposed_apis {
+			ids = append(ids, id)
+		}
+		return ids
+	case application.EdgeExposedEvents:
+		ids := make([]ent.Value, 0, len(m.removedexposed_events))
+		for id := range m.removedexposed_events {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ApplicationMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 5)
 	if m.clearedowner {
 		edges = append(edges, application.EdgeOwner)
 	}
@@ -1157,6 +2126,12 @@ func (m *ApplicationMutation) ClearedEdges() []string {
 	}
 	if m.clearedsubscribed_events {
 		edges = append(edges, application.EdgeSubscribedEvents)
+	}
+	if m.clearedexposed_apis {
+		edges = append(edges, application.EdgeExposedApis)
+	}
+	if m.clearedexposed_events {
+		edges = append(edges, application.EdgeExposedEvents)
 	}
 	return edges
 }
@@ -1171,6 +2146,10 @@ func (m *ApplicationMutation) EdgeCleared(name string) bool {
 		return m.clearedsubscribed_apis
 	case application.EdgeSubscribedEvents:
 		return m.clearedsubscribed_events
+	case application.EdgeExposedApis:
+		return m.clearedexposed_apis
+	case application.EdgeExposedEvents:
+		return m.clearedexposed_events
 	}
 	return false
 }
@@ -1199,24 +2178,1956 @@ func (m *ApplicationMutation) ResetEdge(name string) error {
 	case application.EdgeSubscribedEvents:
 		m.ResetSubscribedEvents()
 		return nil
+	case application.EdgeExposedApis:
+		m.ResetExposedApis()
+		return nil
+	case application.EdgeExposedEvents:
+		m.ResetExposedEvents()
+		return nil
 	}
 	return fmt.Errorf("unknown Application edge %s", name)
+}
+
+// ApprovalMutation represents an operation that mutates the Approval nodes in the graph.
+type ApprovalMutation struct {
+	config
+	op                        Op
+	typ                       string
+	id                        *int
+	status                    *approval.Status
+	subscription_type         *approval.SubscriptionType
+	granted_at                *time.Time
+	clearedFields             map[string]struct{}
+	api_subscription          *int
+	clearedapi_subscription   bool
+	event_subscription        *int
+	clearedevent_subscription bool
+	granted_by                *int
+	clearedgranted_by         bool
+	done                      bool
+	oldValue                  func(context.Context) (*Approval, error)
+	predicates                []predicate.Approval
+}
+
+var _ ent.Mutation = (*ApprovalMutation)(nil)
+
+// approvalOption allows management of the mutation configuration using functional options.
+type approvalOption func(*ApprovalMutation)
+
+// newApprovalMutation creates new mutation for the Approval entity.
+func newApprovalMutation(c config, op Op, opts ...approvalOption) *ApprovalMutation {
+	m := &ApprovalMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeApproval,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withApprovalID sets the ID field of the mutation.
+func withApprovalID(id int) approvalOption {
+	return func(m *ApprovalMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *Approval
+		)
+		m.oldValue = func(ctx context.Context) (*Approval, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().Approval.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withApproval sets the old Approval of the mutation.
+func withApproval(node *Approval) approvalOption {
+	return func(m *ApprovalMutation) {
+		m.oldValue = func(context.Context) (*Approval, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ApprovalMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ApprovalMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ApprovalMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ApprovalMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().Approval.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetStatus sets the "status" field.
+func (m *ApprovalMutation) SetStatus(a approval.Status) {
+	m.status = &a
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *ApprovalMutation) Status() (r approval.Status, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the Approval entity.
+// If the Approval object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ApprovalMutation) OldStatus(ctx context.Context) (v approval.Status, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *ApprovalMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetSubscriptionType sets the "subscription_type" field.
+func (m *ApprovalMutation) SetSubscriptionType(at approval.SubscriptionType) {
+	m.subscription_type = &at
+}
+
+// SubscriptionType returns the value of the "subscription_type" field in the mutation.
+func (m *ApprovalMutation) SubscriptionType() (r approval.SubscriptionType, exists bool) {
+	v := m.subscription_type
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSubscriptionType returns the old "subscription_type" field's value of the Approval entity.
+// If the Approval object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ApprovalMutation) OldSubscriptionType(ctx context.Context) (v approval.SubscriptionType, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSubscriptionType is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSubscriptionType requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSubscriptionType: %w", err)
+	}
+	return oldValue.SubscriptionType, nil
+}
+
+// ResetSubscriptionType resets all changes to the "subscription_type" field.
+func (m *ApprovalMutation) ResetSubscriptionType() {
+	m.subscription_type = nil
+}
+
+// SetGrantedAt sets the "granted_at" field.
+func (m *ApprovalMutation) SetGrantedAt(t time.Time) {
+	m.granted_at = &t
+}
+
+// GrantedAt returns the value of the "granted_at" field in the mutation.
+func (m *ApprovalMutation) GrantedAt() (r time.Time, exists bool) {
+	v := m.granted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGrantedAt returns the old "granted_at" field's value of the Approval entity.
+// If the Approval object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ApprovalMutation) OldGrantedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGrantedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGrantedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGrantedAt: %w", err)
+	}
+	return oldValue.GrantedAt, nil
+}
+
+// ResetGrantedAt resets all changes to the "granted_at" field.
+func (m *ApprovalMutation) ResetGrantedAt() {
+	m.granted_at = nil
+}
+
+// SetAPISubscriptionID sets the "api_subscription" edge to the ApiSubscription entity by id.
+func (m *ApprovalMutation) SetAPISubscriptionID(id int) {
+	m.api_subscription = &id
+}
+
+// ClearAPISubscription clears the "api_subscription" edge to the ApiSubscription entity.
+func (m *ApprovalMutation) ClearAPISubscription() {
+	m.clearedapi_subscription = true
+}
+
+// APISubscriptionCleared reports if the "api_subscription" edge to the ApiSubscription entity was cleared.
+func (m *ApprovalMutation) APISubscriptionCleared() bool {
+	return m.clearedapi_subscription
+}
+
+// APISubscriptionID returns the "api_subscription" edge ID in the mutation.
+func (m *ApprovalMutation) APISubscriptionID() (id int, exists bool) {
+	if m.api_subscription != nil {
+		return *m.api_subscription, true
+	}
+	return
+}
+
+// APISubscriptionIDs returns the "api_subscription" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// APISubscriptionID instead. It exists only for internal usage by the builders.
+func (m *ApprovalMutation) APISubscriptionIDs() (ids []int) {
+	if id := m.api_subscription; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetAPISubscription resets all changes to the "api_subscription" edge.
+func (m *ApprovalMutation) ResetAPISubscription() {
+	m.api_subscription = nil
+	m.clearedapi_subscription = false
+}
+
+// SetEventSubscriptionID sets the "event_subscription" edge to the EventSubscription entity by id.
+func (m *ApprovalMutation) SetEventSubscriptionID(id int) {
+	m.event_subscription = &id
+}
+
+// ClearEventSubscription clears the "event_subscription" edge to the EventSubscription entity.
+func (m *ApprovalMutation) ClearEventSubscription() {
+	m.clearedevent_subscription = true
+}
+
+// EventSubscriptionCleared reports if the "event_subscription" edge to the EventSubscription entity was cleared.
+func (m *ApprovalMutation) EventSubscriptionCleared() bool {
+	return m.clearedevent_subscription
+}
+
+// EventSubscriptionID returns the "event_subscription" edge ID in the mutation.
+func (m *ApprovalMutation) EventSubscriptionID() (id int, exists bool) {
+	if m.event_subscription != nil {
+		return *m.event_subscription, true
+	}
+	return
+}
+
+// EventSubscriptionIDs returns the "event_subscription" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// EventSubscriptionID instead. It exists only for internal usage by the builders.
+func (m *ApprovalMutation) EventSubscriptionIDs() (ids []int) {
+	if id := m.event_subscription; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetEventSubscription resets all changes to the "event_subscription" edge.
+func (m *ApprovalMutation) ResetEventSubscription() {
+	m.event_subscription = nil
+	m.clearedevent_subscription = false
+}
+
+// SetGrantedByID sets the "granted_by" edge to the ApprovalRequest entity by id.
+func (m *ApprovalMutation) SetGrantedByID(id int) {
+	m.granted_by = &id
+}
+
+// ClearGrantedBy clears the "granted_by" edge to the ApprovalRequest entity.
+func (m *ApprovalMutation) ClearGrantedBy() {
+	m.clearedgranted_by = true
+}
+
+// GrantedByCleared reports if the "granted_by" edge to the ApprovalRequest entity was cleared.
+func (m *ApprovalMutation) GrantedByCleared() bool {
+	return m.clearedgranted_by
+}
+
+// GrantedByID returns the "granted_by" edge ID in the mutation.
+func (m *ApprovalMutation) GrantedByID() (id int, exists bool) {
+	if m.granted_by != nil {
+		return *m.granted_by, true
+	}
+	return
+}
+
+// GrantedByIDs returns the "granted_by" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GrantedByID instead. It exists only for internal usage by the builders.
+func (m *ApprovalMutation) GrantedByIDs() (ids []int) {
+	if id := m.granted_by; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGrantedBy resets all changes to the "granted_by" edge.
+func (m *ApprovalMutation) ResetGrantedBy() {
+	m.granted_by = nil
+	m.clearedgranted_by = false
+}
+
+// Where appends a list predicates to the ApprovalMutation builder.
+func (m *ApprovalMutation) Where(ps ...predicate.Approval) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ApprovalMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ApprovalMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.Approval, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ApprovalMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ApprovalMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (Approval).
+func (m *ApprovalMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ApprovalMutation) Fields() []string {
+	fields := make([]string, 0, 3)
+	if m.status != nil {
+		fields = append(fields, approval.FieldStatus)
+	}
+	if m.subscription_type != nil {
+		fields = append(fields, approval.FieldSubscriptionType)
+	}
+	if m.granted_at != nil {
+		fields = append(fields, approval.FieldGrantedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ApprovalMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case approval.FieldStatus:
+		return m.Status()
+	case approval.FieldSubscriptionType:
+		return m.SubscriptionType()
+	case approval.FieldGrantedAt:
+		return m.GrantedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ApprovalMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case approval.FieldStatus:
+		return m.OldStatus(ctx)
+	case approval.FieldSubscriptionType:
+		return m.OldSubscriptionType(ctx)
+	case approval.FieldGrantedAt:
+		return m.OldGrantedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown Approval field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ApprovalMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case approval.FieldStatus:
+		v, ok := value.(approval.Status)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case approval.FieldSubscriptionType:
+		v, ok := value.(approval.SubscriptionType)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSubscriptionType(v)
+		return nil
+	case approval.FieldGrantedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGrantedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown Approval field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ApprovalMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ApprovalMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ApprovalMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown Approval numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ApprovalMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ApprovalMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ApprovalMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown Approval nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ApprovalMutation) ResetField(name string) error {
+	switch name {
+	case approval.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case approval.FieldSubscriptionType:
+		m.ResetSubscriptionType()
+		return nil
+	case approval.FieldGrantedAt:
+		m.ResetGrantedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown Approval field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ApprovalMutation) AddedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.api_subscription != nil {
+		edges = append(edges, approval.EdgeAPISubscription)
+	}
+	if m.event_subscription != nil {
+		edges = append(edges, approval.EdgeEventSubscription)
+	}
+	if m.granted_by != nil {
+		edges = append(edges, approval.EdgeGrantedBy)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ApprovalMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case approval.EdgeAPISubscription:
+		if id := m.api_subscription; id != nil {
+			return []ent.Value{*id}
+		}
+	case approval.EdgeEventSubscription:
+		if id := m.event_subscription; id != nil {
+			return []ent.Value{*id}
+		}
+	case approval.EdgeGrantedBy:
+		if id := m.granted_by; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ApprovalMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 3)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ApprovalMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ApprovalMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.clearedapi_subscription {
+		edges = append(edges, approval.EdgeAPISubscription)
+	}
+	if m.clearedevent_subscription {
+		edges = append(edges, approval.EdgeEventSubscription)
+	}
+	if m.clearedgranted_by {
+		edges = append(edges, approval.EdgeGrantedBy)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ApprovalMutation) EdgeCleared(name string) bool {
+	switch name {
+	case approval.EdgeAPISubscription:
+		return m.clearedapi_subscription
+	case approval.EdgeEventSubscription:
+		return m.clearedevent_subscription
+	case approval.EdgeGrantedBy:
+		return m.clearedgranted_by
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ApprovalMutation) ClearEdge(name string) error {
+	switch name {
+	case approval.EdgeAPISubscription:
+		m.ClearAPISubscription()
+		return nil
+	case approval.EdgeEventSubscription:
+		m.ClearEventSubscription()
+		return nil
+	case approval.EdgeGrantedBy:
+		m.ClearGrantedBy()
+		return nil
+	}
+	return fmt.Errorf("unknown Approval unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ApprovalMutation) ResetEdge(name string) error {
+	switch name {
+	case approval.EdgeAPISubscription:
+		m.ResetAPISubscription()
+		return nil
+	case approval.EdgeEventSubscription:
+		m.ResetEventSubscription()
+		return nil
+	case approval.EdgeGrantedBy:
+		m.ResetGrantedBy()
+		return nil
+	}
+	return fmt.Errorf("unknown Approval edge %s", name)
+}
+
+// ApprovalRequestMutation represents an operation that mutates the ApprovalRequest nodes in the graph.
+type ApprovalRequestMutation struct {
+	config
+	op                        Op
+	typ                       string
+	id                        *int
+	status                    *approvalrequest.Status
+	subscription_type         *approvalrequest.SubscriptionType
+	requested_at              *time.Time
+	resolved_at               *time.Time
+	comment                   *string
+	clearedFields             map[string]struct{}
+	api_subscription          *int
+	clearedapi_subscription   bool
+	event_subscription        *int
+	clearedevent_subscription bool
+	approval                  *int
+	clearedapproval           bool
+	done                      bool
+	oldValue                  func(context.Context) (*ApprovalRequest, error)
+	predicates                []predicate.ApprovalRequest
+}
+
+var _ ent.Mutation = (*ApprovalRequestMutation)(nil)
+
+// approvalrequestOption allows management of the mutation configuration using functional options.
+type approvalrequestOption func(*ApprovalRequestMutation)
+
+// newApprovalRequestMutation creates new mutation for the ApprovalRequest entity.
+func newApprovalRequestMutation(c config, op Op, opts ...approvalrequestOption) *ApprovalRequestMutation {
+	m := &ApprovalRequestMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeApprovalRequest,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withApprovalRequestID sets the ID field of the mutation.
+func withApprovalRequestID(id int) approvalrequestOption {
+	return func(m *ApprovalRequestMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ApprovalRequest
+		)
+		m.oldValue = func(ctx context.Context) (*ApprovalRequest, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ApprovalRequest.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withApprovalRequest sets the old ApprovalRequest of the mutation.
+func withApprovalRequest(node *ApprovalRequest) approvalrequestOption {
+	return func(m *ApprovalRequestMutation) {
+		m.oldValue = func(context.Context) (*ApprovalRequest, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ApprovalRequestMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ApprovalRequestMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ApprovalRequestMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ApprovalRequestMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ApprovalRequest.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetStatus sets the "status" field.
+func (m *ApprovalRequestMutation) SetStatus(a approvalrequest.Status) {
+	m.status = &a
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *ApprovalRequestMutation) Status() (r approvalrequest.Status, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the ApprovalRequest entity.
+// If the ApprovalRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ApprovalRequestMutation) OldStatus(ctx context.Context) (v approvalrequest.Status, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *ApprovalRequestMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetSubscriptionType sets the "subscription_type" field.
+func (m *ApprovalRequestMutation) SetSubscriptionType(at approvalrequest.SubscriptionType) {
+	m.subscription_type = &at
+}
+
+// SubscriptionType returns the value of the "subscription_type" field in the mutation.
+func (m *ApprovalRequestMutation) SubscriptionType() (r approvalrequest.SubscriptionType, exists bool) {
+	v := m.subscription_type
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSubscriptionType returns the old "subscription_type" field's value of the ApprovalRequest entity.
+// If the ApprovalRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ApprovalRequestMutation) OldSubscriptionType(ctx context.Context) (v approvalrequest.SubscriptionType, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSubscriptionType is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSubscriptionType requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSubscriptionType: %w", err)
+	}
+	return oldValue.SubscriptionType, nil
+}
+
+// ResetSubscriptionType resets all changes to the "subscription_type" field.
+func (m *ApprovalRequestMutation) ResetSubscriptionType() {
+	m.subscription_type = nil
+}
+
+// SetRequestedAt sets the "requested_at" field.
+func (m *ApprovalRequestMutation) SetRequestedAt(t time.Time) {
+	m.requested_at = &t
+}
+
+// RequestedAt returns the value of the "requested_at" field in the mutation.
+func (m *ApprovalRequestMutation) RequestedAt() (r time.Time, exists bool) {
+	v := m.requested_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRequestedAt returns the old "requested_at" field's value of the ApprovalRequest entity.
+// If the ApprovalRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ApprovalRequestMutation) OldRequestedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRequestedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRequestedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRequestedAt: %w", err)
+	}
+	return oldValue.RequestedAt, nil
+}
+
+// ResetRequestedAt resets all changes to the "requested_at" field.
+func (m *ApprovalRequestMutation) ResetRequestedAt() {
+	m.requested_at = nil
+}
+
+// SetResolvedAt sets the "resolved_at" field.
+func (m *ApprovalRequestMutation) SetResolvedAt(t time.Time) {
+	m.resolved_at = &t
+}
+
+// ResolvedAt returns the value of the "resolved_at" field in the mutation.
+func (m *ApprovalRequestMutation) ResolvedAt() (r time.Time, exists bool) {
+	v := m.resolved_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldResolvedAt returns the old "resolved_at" field's value of the ApprovalRequest entity.
+// If the ApprovalRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ApprovalRequestMutation) OldResolvedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldResolvedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldResolvedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldResolvedAt: %w", err)
+	}
+	return oldValue.ResolvedAt, nil
+}
+
+// ClearResolvedAt clears the value of the "resolved_at" field.
+func (m *ApprovalRequestMutation) ClearResolvedAt() {
+	m.resolved_at = nil
+	m.clearedFields[approvalrequest.FieldResolvedAt] = struct{}{}
+}
+
+// ResolvedAtCleared returns if the "resolved_at" field was cleared in this mutation.
+func (m *ApprovalRequestMutation) ResolvedAtCleared() bool {
+	_, ok := m.clearedFields[approvalrequest.FieldResolvedAt]
+	return ok
+}
+
+// ResetResolvedAt resets all changes to the "resolved_at" field.
+func (m *ApprovalRequestMutation) ResetResolvedAt() {
+	m.resolved_at = nil
+	delete(m.clearedFields, approvalrequest.FieldResolvedAt)
+}
+
+// SetComment sets the "comment" field.
+func (m *ApprovalRequestMutation) SetComment(s string) {
+	m.comment = &s
+}
+
+// Comment returns the value of the "comment" field in the mutation.
+func (m *ApprovalRequestMutation) Comment() (r string, exists bool) {
+	v := m.comment
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldComment returns the old "comment" field's value of the ApprovalRequest entity.
+// If the ApprovalRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ApprovalRequestMutation) OldComment(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldComment is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldComment requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldComment: %w", err)
+	}
+	return oldValue.Comment, nil
+}
+
+// ClearComment clears the value of the "comment" field.
+func (m *ApprovalRequestMutation) ClearComment() {
+	m.comment = nil
+	m.clearedFields[approvalrequest.FieldComment] = struct{}{}
+}
+
+// CommentCleared returns if the "comment" field was cleared in this mutation.
+func (m *ApprovalRequestMutation) CommentCleared() bool {
+	_, ok := m.clearedFields[approvalrequest.FieldComment]
+	return ok
+}
+
+// ResetComment resets all changes to the "comment" field.
+func (m *ApprovalRequestMutation) ResetComment() {
+	m.comment = nil
+	delete(m.clearedFields, approvalrequest.FieldComment)
+}
+
+// SetAPISubscriptionID sets the "api_subscription" edge to the ApiSubscription entity by id.
+func (m *ApprovalRequestMutation) SetAPISubscriptionID(id int) {
+	m.api_subscription = &id
+}
+
+// ClearAPISubscription clears the "api_subscription" edge to the ApiSubscription entity.
+func (m *ApprovalRequestMutation) ClearAPISubscription() {
+	m.clearedapi_subscription = true
+}
+
+// APISubscriptionCleared reports if the "api_subscription" edge to the ApiSubscription entity was cleared.
+func (m *ApprovalRequestMutation) APISubscriptionCleared() bool {
+	return m.clearedapi_subscription
+}
+
+// APISubscriptionID returns the "api_subscription" edge ID in the mutation.
+func (m *ApprovalRequestMutation) APISubscriptionID() (id int, exists bool) {
+	if m.api_subscription != nil {
+		return *m.api_subscription, true
+	}
+	return
+}
+
+// APISubscriptionIDs returns the "api_subscription" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// APISubscriptionID instead. It exists only for internal usage by the builders.
+func (m *ApprovalRequestMutation) APISubscriptionIDs() (ids []int) {
+	if id := m.api_subscription; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetAPISubscription resets all changes to the "api_subscription" edge.
+func (m *ApprovalRequestMutation) ResetAPISubscription() {
+	m.api_subscription = nil
+	m.clearedapi_subscription = false
+}
+
+// SetEventSubscriptionID sets the "event_subscription" edge to the EventSubscription entity by id.
+func (m *ApprovalRequestMutation) SetEventSubscriptionID(id int) {
+	m.event_subscription = &id
+}
+
+// ClearEventSubscription clears the "event_subscription" edge to the EventSubscription entity.
+func (m *ApprovalRequestMutation) ClearEventSubscription() {
+	m.clearedevent_subscription = true
+}
+
+// EventSubscriptionCleared reports if the "event_subscription" edge to the EventSubscription entity was cleared.
+func (m *ApprovalRequestMutation) EventSubscriptionCleared() bool {
+	return m.clearedevent_subscription
+}
+
+// EventSubscriptionID returns the "event_subscription" edge ID in the mutation.
+func (m *ApprovalRequestMutation) EventSubscriptionID() (id int, exists bool) {
+	if m.event_subscription != nil {
+		return *m.event_subscription, true
+	}
+	return
+}
+
+// EventSubscriptionIDs returns the "event_subscription" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// EventSubscriptionID instead. It exists only for internal usage by the builders.
+func (m *ApprovalRequestMutation) EventSubscriptionIDs() (ids []int) {
+	if id := m.event_subscription; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetEventSubscription resets all changes to the "event_subscription" edge.
+func (m *ApprovalRequestMutation) ResetEventSubscription() {
+	m.event_subscription = nil
+	m.clearedevent_subscription = false
+}
+
+// SetApprovalID sets the "approval" edge to the Approval entity by id.
+func (m *ApprovalRequestMutation) SetApprovalID(id int) {
+	m.approval = &id
+}
+
+// ClearApproval clears the "approval" edge to the Approval entity.
+func (m *ApprovalRequestMutation) ClearApproval() {
+	m.clearedapproval = true
+}
+
+// ApprovalCleared reports if the "approval" edge to the Approval entity was cleared.
+func (m *ApprovalRequestMutation) ApprovalCleared() bool {
+	return m.clearedapproval
+}
+
+// ApprovalID returns the "approval" edge ID in the mutation.
+func (m *ApprovalRequestMutation) ApprovalID() (id int, exists bool) {
+	if m.approval != nil {
+		return *m.approval, true
+	}
+	return
+}
+
+// ApprovalIDs returns the "approval" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ApprovalID instead. It exists only for internal usage by the builders.
+func (m *ApprovalRequestMutation) ApprovalIDs() (ids []int) {
+	if id := m.approval; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetApproval resets all changes to the "approval" edge.
+func (m *ApprovalRequestMutation) ResetApproval() {
+	m.approval = nil
+	m.clearedapproval = false
+}
+
+// Where appends a list predicates to the ApprovalRequestMutation builder.
+func (m *ApprovalRequestMutation) Where(ps ...predicate.ApprovalRequest) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ApprovalRequestMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ApprovalRequestMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ApprovalRequest, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ApprovalRequestMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ApprovalRequestMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ApprovalRequest).
+func (m *ApprovalRequestMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ApprovalRequestMutation) Fields() []string {
+	fields := make([]string, 0, 5)
+	if m.status != nil {
+		fields = append(fields, approvalrequest.FieldStatus)
+	}
+	if m.subscription_type != nil {
+		fields = append(fields, approvalrequest.FieldSubscriptionType)
+	}
+	if m.requested_at != nil {
+		fields = append(fields, approvalrequest.FieldRequestedAt)
+	}
+	if m.resolved_at != nil {
+		fields = append(fields, approvalrequest.FieldResolvedAt)
+	}
+	if m.comment != nil {
+		fields = append(fields, approvalrequest.FieldComment)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ApprovalRequestMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case approvalrequest.FieldStatus:
+		return m.Status()
+	case approvalrequest.FieldSubscriptionType:
+		return m.SubscriptionType()
+	case approvalrequest.FieldRequestedAt:
+		return m.RequestedAt()
+	case approvalrequest.FieldResolvedAt:
+		return m.ResolvedAt()
+	case approvalrequest.FieldComment:
+		return m.Comment()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ApprovalRequestMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case approvalrequest.FieldStatus:
+		return m.OldStatus(ctx)
+	case approvalrequest.FieldSubscriptionType:
+		return m.OldSubscriptionType(ctx)
+	case approvalrequest.FieldRequestedAt:
+		return m.OldRequestedAt(ctx)
+	case approvalrequest.FieldResolvedAt:
+		return m.OldResolvedAt(ctx)
+	case approvalrequest.FieldComment:
+		return m.OldComment(ctx)
+	}
+	return nil, fmt.Errorf("unknown ApprovalRequest field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ApprovalRequestMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case approvalrequest.FieldStatus:
+		v, ok := value.(approvalrequest.Status)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case approvalrequest.FieldSubscriptionType:
+		v, ok := value.(approvalrequest.SubscriptionType)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSubscriptionType(v)
+		return nil
+	case approvalrequest.FieldRequestedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRequestedAt(v)
+		return nil
+	case approvalrequest.FieldResolvedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetResolvedAt(v)
+		return nil
+	case approvalrequest.FieldComment:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetComment(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ApprovalRequest field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ApprovalRequestMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ApprovalRequestMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ApprovalRequestMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown ApprovalRequest numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ApprovalRequestMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(approvalrequest.FieldResolvedAt) {
+		fields = append(fields, approvalrequest.FieldResolvedAt)
+	}
+	if m.FieldCleared(approvalrequest.FieldComment) {
+		fields = append(fields, approvalrequest.FieldComment)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ApprovalRequestMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ApprovalRequestMutation) ClearField(name string) error {
+	switch name {
+	case approvalrequest.FieldResolvedAt:
+		m.ClearResolvedAt()
+		return nil
+	case approvalrequest.FieldComment:
+		m.ClearComment()
+		return nil
+	}
+	return fmt.Errorf("unknown ApprovalRequest nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ApprovalRequestMutation) ResetField(name string) error {
+	switch name {
+	case approvalrequest.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case approvalrequest.FieldSubscriptionType:
+		m.ResetSubscriptionType()
+		return nil
+	case approvalrequest.FieldRequestedAt:
+		m.ResetRequestedAt()
+		return nil
+	case approvalrequest.FieldResolvedAt:
+		m.ResetResolvedAt()
+		return nil
+	case approvalrequest.FieldComment:
+		m.ResetComment()
+		return nil
+	}
+	return fmt.Errorf("unknown ApprovalRequest field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ApprovalRequestMutation) AddedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.api_subscription != nil {
+		edges = append(edges, approvalrequest.EdgeAPISubscription)
+	}
+	if m.event_subscription != nil {
+		edges = append(edges, approvalrequest.EdgeEventSubscription)
+	}
+	if m.approval != nil {
+		edges = append(edges, approvalrequest.EdgeApproval)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ApprovalRequestMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case approvalrequest.EdgeAPISubscription:
+		if id := m.api_subscription; id != nil {
+			return []ent.Value{*id}
+		}
+	case approvalrequest.EdgeEventSubscription:
+		if id := m.event_subscription; id != nil {
+			return []ent.Value{*id}
+		}
+	case approvalrequest.EdgeApproval:
+		if id := m.approval; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ApprovalRequestMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 3)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ApprovalRequestMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ApprovalRequestMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.clearedapi_subscription {
+		edges = append(edges, approvalrequest.EdgeAPISubscription)
+	}
+	if m.clearedevent_subscription {
+		edges = append(edges, approvalrequest.EdgeEventSubscription)
+	}
+	if m.clearedapproval {
+		edges = append(edges, approvalrequest.EdgeApproval)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ApprovalRequestMutation) EdgeCleared(name string) bool {
+	switch name {
+	case approvalrequest.EdgeAPISubscription:
+		return m.clearedapi_subscription
+	case approvalrequest.EdgeEventSubscription:
+		return m.clearedevent_subscription
+	case approvalrequest.EdgeApproval:
+		return m.clearedapproval
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ApprovalRequestMutation) ClearEdge(name string) error {
+	switch name {
+	case approvalrequest.EdgeAPISubscription:
+		m.ClearAPISubscription()
+		return nil
+	case approvalrequest.EdgeEventSubscription:
+		m.ClearEventSubscription()
+		return nil
+	case approvalrequest.EdgeApproval:
+		m.ClearApproval()
+		return nil
+	}
+	return fmt.Errorf("unknown ApprovalRequest unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ApprovalRequestMutation) ResetEdge(name string) error {
+	switch name {
+	case approvalrequest.EdgeAPISubscription:
+		m.ResetAPISubscription()
+		return nil
+	case approvalrequest.EdgeEventSubscription:
+		m.ResetEventSubscription()
+		return nil
+	case approvalrequest.EdgeApproval:
+		m.ResetApproval()
+		return nil
+	}
+	return fmt.Errorf("unknown ApprovalRequest edge %s", name)
+}
+
+// EventExposureMutation represents an operation that mutates the EventExposure nodes in the graph.
+type EventExposureMutation struct {
+	config
+	op                   Op
+	typ                  string
+	id                   *int
+	_type                *string
+	eventType            *string
+	clearedFields        map[string]struct{}
+	owner                *int
+	clearedowner         bool
+	subscriptions        map[int]struct{}
+	removedsubscriptions map[int]struct{}
+	clearedsubscriptions bool
+	done                 bool
+	oldValue             func(context.Context) (*EventExposure, error)
+	predicates           []predicate.EventExposure
+}
+
+var _ ent.Mutation = (*EventExposureMutation)(nil)
+
+// eventexposureOption allows management of the mutation configuration using functional options.
+type eventexposureOption func(*EventExposureMutation)
+
+// newEventExposureMutation creates new mutation for the EventExposure entity.
+func newEventExposureMutation(c config, op Op, opts ...eventexposureOption) *EventExposureMutation {
+	m := &EventExposureMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeEventExposure,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withEventExposureID sets the ID field of the mutation.
+func withEventExposureID(id int) eventexposureOption {
+	return func(m *EventExposureMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *EventExposure
+		)
+		m.oldValue = func(ctx context.Context) (*EventExposure, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().EventExposure.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withEventExposure sets the old EventExposure of the mutation.
+func withEventExposure(node *EventExposure) eventexposureOption {
+	return func(m *EventExposureMutation) {
+		m.oldValue = func(context.Context) (*EventExposure, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m EventExposureMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m EventExposureMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *EventExposureMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *EventExposureMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().EventExposure.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetType sets the "type" field.
+func (m *EventExposureMutation) SetType(s string) {
+	m._type = &s
+}
+
+// GetType returns the value of the "type" field in the mutation.
+func (m *EventExposureMutation) GetType() (r string, exists bool) {
+	v := m._type
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldType returns the old "type" field's value of the EventExposure entity.
+// If the EventExposure object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventExposureMutation) OldType(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldType is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldType requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldType: %w", err)
+	}
+	return oldValue.Type, nil
+}
+
+// ResetType resets all changes to the "type" field.
+func (m *EventExposureMutation) ResetType() {
+	m._type = nil
+}
+
+// SetEventType sets the "eventType" field.
+func (m *EventExposureMutation) SetEventType(s string) {
+	m.eventType = &s
+}
+
+// EventType returns the value of the "eventType" field in the mutation.
+func (m *EventExposureMutation) EventType() (r string, exists bool) {
+	v := m.eventType
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEventType returns the old "eventType" field's value of the EventExposure entity.
+// If the EventExposure object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventExposureMutation) OldEventType(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEventType is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEventType requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEventType: %w", err)
+	}
+	return oldValue.EventType, nil
+}
+
+// ResetEventType resets all changes to the "eventType" field.
+func (m *EventExposureMutation) ResetEventType() {
+	m.eventType = nil
+}
+
+// SetOwnerID sets the "owner" edge to the Application entity by id.
+func (m *EventExposureMutation) SetOwnerID(id int) {
+	m.owner = &id
+}
+
+// ClearOwner clears the "owner" edge to the Application entity.
+func (m *EventExposureMutation) ClearOwner() {
+	m.clearedowner = true
+}
+
+// OwnerCleared reports if the "owner" edge to the Application entity was cleared.
+func (m *EventExposureMutation) OwnerCleared() bool {
+	return m.clearedowner
+}
+
+// OwnerID returns the "owner" edge ID in the mutation.
+func (m *EventExposureMutation) OwnerID() (id int, exists bool) {
+	if m.owner != nil {
+		return *m.owner, true
+	}
+	return
+}
+
+// OwnerIDs returns the "owner" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// OwnerID instead. It exists only for internal usage by the builders.
+func (m *EventExposureMutation) OwnerIDs() (ids []int) {
+	if id := m.owner; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetOwner resets all changes to the "owner" edge.
+func (m *EventExposureMutation) ResetOwner() {
+	m.owner = nil
+	m.clearedowner = false
+}
+
+// AddSubscriptionIDs adds the "subscriptions" edge to the EventSubscription entity by ids.
+func (m *EventExposureMutation) AddSubscriptionIDs(ids ...int) {
+	if m.subscriptions == nil {
+		m.subscriptions = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.subscriptions[ids[i]] = struct{}{}
+	}
+}
+
+// ClearSubscriptions clears the "subscriptions" edge to the EventSubscription entity.
+func (m *EventExposureMutation) ClearSubscriptions() {
+	m.clearedsubscriptions = true
+}
+
+// SubscriptionsCleared reports if the "subscriptions" edge to the EventSubscription entity was cleared.
+func (m *EventExposureMutation) SubscriptionsCleared() bool {
+	return m.clearedsubscriptions
+}
+
+// RemoveSubscriptionIDs removes the "subscriptions" edge to the EventSubscription entity by IDs.
+func (m *EventExposureMutation) RemoveSubscriptionIDs(ids ...int) {
+	if m.removedsubscriptions == nil {
+		m.removedsubscriptions = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.subscriptions, ids[i])
+		m.removedsubscriptions[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedSubscriptions returns the removed IDs of the "subscriptions" edge to the EventSubscription entity.
+func (m *EventExposureMutation) RemovedSubscriptionsIDs() (ids []int) {
+	for id := range m.removedsubscriptions {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// SubscriptionsIDs returns the "subscriptions" edge IDs in the mutation.
+func (m *EventExposureMutation) SubscriptionsIDs() (ids []int) {
+	for id := range m.subscriptions {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetSubscriptions resets all changes to the "subscriptions" edge.
+func (m *EventExposureMutation) ResetSubscriptions() {
+	m.subscriptions = nil
+	m.clearedsubscriptions = false
+	m.removedsubscriptions = nil
+}
+
+// Where appends a list predicates to the EventExposureMutation builder.
+func (m *EventExposureMutation) Where(ps ...predicate.EventExposure) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the EventExposureMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *EventExposureMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.EventExposure, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *EventExposureMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *EventExposureMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (EventExposure).
+func (m *EventExposureMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *EventExposureMutation) Fields() []string {
+	fields := make([]string, 0, 2)
+	if m._type != nil {
+		fields = append(fields, eventexposure.FieldType)
+	}
+	if m.eventType != nil {
+		fields = append(fields, eventexposure.FieldEventType)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *EventExposureMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case eventexposure.FieldType:
+		return m.GetType()
+	case eventexposure.FieldEventType:
+		return m.EventType()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *EventExposureMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case eventexposure.FieldType:
+		return m.OldType(ctx)
+	case eventexposure.FieldEventType:
+		return m.OldEventType(ctx)
+	}
+	return nil, fmt.Errorf("unknown EventExposure field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *EventExposureMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case eventexposure.FieldType:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetType(v)
+		return nil
+	case eventexposure.FieldEventType:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEventType(v)
+		return nil
+	}
+	return fmt.Errorf("unknown EventExposure field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *EventExposureMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *EventExposureMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *EventExposureMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown EventExposure numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *EventExposureMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *EventExposureMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *EventExposureMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown EventExposure nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *EventExposureMutation) ResetField(name string) error {
+	switch name {
+	case eventexposure.FieldType:
+		m.ResetType()
+		return nil
+	case eventexposure.FieldEventType:
+		m.ResetEventType()
+		return nil
+	}
+	return fmt.Errorf("unknown EventExposure field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *EventExposureMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.owner != nil {
+		edges = append(edges, eventexposure.EdgeOwner)
+	}
+	if m.subscriptions != nil {
+		edges = append(edges, eventexposure.EdgeSubscriptions)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *EventExposureMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case eventexposure.EdgeOwner:
+		if id := m.owner; id != nil {
+			return []ent.Value{*id}
+		}
+	case eventexposure.EdgeSubscriptions:
+		ids := make([]ent.Value, 0, len(m.subscriptions))
+		for id := range m.subscriptions {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *EventExposureMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.removedsubscriptions != nil {
+		edges = append(edges, eventexposure.EdgeSubscriptions)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *EventExposureMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case eventexposure.EdgeSubscriptions:
+		ids := make([]ent.Value, 0, len(m.removedsubscriptions))
+		for id := range m.removedsubscriptions {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *EventExposureMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedowner {
+		edges = append(edges, eventexposure.EdgeOwner)
+	}
+	if m.clearedsubscriptions {
+		edges = append(edges, eventexposure.EdgeSubscriptions)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *EventExposureMutation) EdgeCleared(name string) bool {
+	switch name {
+	case eventexposure.EdgeOwner:
+		return m.clearedowner
+	case eventexposure.EdgeSubscriptions:
+		return m.clearedsubscriptions
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *EventExposureMutation) ClearEdge(name string) error {
+	switch name {
+	case eventexposure.EdgeOwner:
+		m.ClearOwner()
+		return nil
+	}
+	return fmt.Errorf("unknown EventExposure unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *EventExposureMutation) ResetEdge(name string) error {
+	switch name {
+	case eventexposure.EdgeOwner:
+		m.ResetOwner()
+		return nil
+	case eventexposure.EdgeSubscriptions:
+		m.ResetSubscriptions()
+		return nil
+	}
+	return fmt.Errorf("unknown EventExposure edge %s", name)
 }
 
 // EventSubscriptionMutation represents an operation that mutates the EventSubscription nodes in the graph.
 type EventSubscriptionMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *int
-	_type         *string
-	eventType     *string
-	clearedFields map[string]struct{}
-	owner         *int
-	clearedowner  bool
-	done          bool
-	oldValue      func(context.Context) (*EventSubscription, error)
-	predicates    []predicate.EventSubscription
+	op                       Op
+	typ                      string
+	id                       *int
+	_type                    *string
+	eventType                *string
+	clearedFields            map[string]struct{}
+	owner                    *int
+	clearedowner             bool
+	target                   *int
+	clearedtarget            bool
+	approval_requests        map[int]struct{}
+	removedapproval_requests map[int]struct{}
+	clearedapproval_requests bool
+	approval                 *int
+	clearedapproval          bool
+	done                     bool
+	oldValue                 func(context.Context) (*EventSubscription, error)
+	predicates               []predicate.EventSubscription
 }
 
 var _ ent.Mutation = (*EventSubscriptionMutation)(nil)
@@ -1428,6 +4339,138 @@ func (m *EventSubscriptionMutation) ResetOwner() {
 	m.clearedowner = false
 }
 
+// SetTargetID sets the "target" edge to the EventExposure entity by id.
+func (m *EventSubscriptionMutation) SetTargetID(id int) {
+	m.target = &id
+}
+
+// ClearTarget clears the "target" edge to the EventExposure entity.
+func (m *EventSubscriptionMutation) ClearTarget() {
+	m.clearedtarget = true
+}
+
+// TargetCleared reports if the "target" edge to the EventExposure entity was cleared.
+func (m *EventSubscriptionMutation) TargetCleared() bool {
+	return m.clearedtarget
+}
+
+// TargetID returns the "target" edge ID in the mutation.
+func (m *EventSubscriptionMutation) TargetID() (id int, exists bool) {
+	if m.target != nil {
+		return *m.target, true
+	}
+	return
+}
+
+// TargetIDs returns the "target" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// TargetID instead. It exists only for internal usage by the builders.
+func (m *EventSubscriptionMutation) TargetIDs() (ids []int) {
+	if id := m.target; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetTarget resets all changes to the "target" edge.
+func (m *EventSubscriptionMutation) ResetTarget() {
+	m.target = nil
+	m.clearedtarget = false
+}
+
+// AddApprovalRequestIDs adds the "approval_requests" edge to the ApprovalRequest entity by ids.
+func (m *EventSubscriptionMutation) AddApprovalRequestIDs(ids ...int) {
+	if m.approval_requests == nil {
+		m.approval_requests = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.approval_requests[ids[i]] = struct{}{}
+	}
+}
+
+// ClearApprovalRequests clears the "approval_requests" edge to the ApprovalRequest entity.
+func (m *EventSubscriptionMutation) ClearApprovalRequests() {
+	m.clearedapproval_requests = true
+}
+
+// ApprovalRequestsCleared reports if the "approval_requests" edge to the ApprovalRequest entity was cleared.
+func (m *EventSubscriptionMutation) ApprovalRequestsCleared() bool {
+	return m.clearedapproval_requests
+}
+
+// RemoveApprovalRequestIDs removes the "approval_requests" edge to the ApprovalRequest entity by IDs.
+func (m *EventSubscriptionMutation) RemoveApprovalRequestIDs(ids ...int) {
+	if m.removedapproval_requests == nil {
+		m.removedapproval_requests = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.approval_requests, ids[i])
+		m.removedapproval_requests[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedApprovalRequests returns the removed IDs of the "approval_requests" edge to the ApprovalRequest entity.
+func (m *EventSubscriptionMutation) RemovedApprovalRequestsIDs() (ids []int) {
+	for id := range m.removedapproval_requests {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ApprovalRequestsIDs returns the "approval_requests" edge IDs in the mutation.
+func (m *EventSubscriptionMutation) ApprovalRequestsIDs() (ids []int) {
+	for id := range m.approval_requests {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetApprovalRequests resets all changes to the "approval_requests" edge.
+func (m *EventSubscriptionMutation) ResetApprovalRequests() {
+	m.approval_requests = nil
+	m.clearedapproval_requests = false
+	m.removedapproval_requests = nil
+}
+
+// SetApprovalID sets the "approval" edge to the Approval entity by id.
+func (m *EventSubscriptionMutation) SetApprovalID(id int) {
+	m.approval = &id
+}
+
+// ClearApproval clears the "approval" edge to the Approval entity.
+func (m *EventSubscriptionMutation) ClearApproval() {
+	m.clearedapproval = true
+}
+
+// ApprovalCleared reports if the "approval" edge to the Approval entity was cleared.
+func (m *EventSubscriptionMutation) ApprovalCleared() bool {
+	return m.clearedapproval
+}
+
+// ApprovalID returns the "approval" edge ID in the mutation.
+func (m *EventSubscriptionMutation) ApprovalID() (id int, exists bool) {
+	if m.approval != nil {
+		return *m.approval, true
+	}
+	return
+}
+
+// ApprovalIDs returns the "approval" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ApprovalID instead. It exists only for internal usage by the builders.
+func (m *EventSubscriptionMutation) ApprovalIDs() (ids []int) {
+	if id := m.approval; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetApproval resets all changes to the "approval" edge.
+func (m *EventSubscriptionMutation) ResetApproval() {
+	m.approval = nil
+	m.clearedapproval = false
+}
+
 // Where appends a list predicates to the EventSubscriptionMutation builder.
 func (m *EventSubscriptionMutation) Where(ps ...predicate.EventSubscription) {
 	m.predicates = append(m.predicates, ps...)
@@ -1578,9 +4621,18 @@ func (m *EventSubscriptionMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *EventSubscriptionMutation) AddedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 4)
 	if m.owner != nil {
 		edges = append(edges, eventsubscription.EdgeOwner)
+	}
+	if m.target != nil {
+		edges = append(edges, eventsubscription.EdgeTarget)
+	}
+	if m.approval_requests != nil {
+		edges = append(edges, eventsubscription.EdgeApprovalRequests)
+	}
+	if m.approval != nil {
+		edges = append(edges, eventsubscription.EdgeApproval)
 	}
 	return edges
 }
@@ -1593,27 +4645,61 @@ func (m *EventSubscriptionMutation) AddedIDs(name string) []ent.Value {
 		if id := m.owner; id != nil {
 			return []ent.Value{*id}
 		}
+	case eventsubscription.EdgeTarget:
+		if id := m.target; id != nil {
+			return []ent.Value{*id}
+		}
+	case eventsubscription.EdgeApprovalRequests:
+		ids := make([]ent.Value, 0, len(m.approval_requests))
+		for id := range m.approval_requests {
+			ids = append(ids, id)
+		}
+		return ids
+	case eventsubscription.EdgeApproval:
+		if id := m.approval; id != nil {
+			return []ent.Value{*id}
+		}
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *EventSubscriptionMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 4)
+	if m.removedapproval_requests != nil {
+		edges = append(edges, eventsubscription.EdgeApprovalRequests)
+	}
 	return edges
 }
 
 // RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
 // the given name in this mutation.
 func (m *EventSubscriptionMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case eventsubscription.EdgeApprovalRequests:
+		ids := make([]ent.Value, 0, len(m.removedapproval_requests))
+		for id := range m.removedapproval_requests {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *EventSubscriptionMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 4)
 	if m.clearedowner {
 		edges = append(edges, eventsubscription.EdgeOwner)
+	}
+	if m.clearedtarget {
+		edges = append(edges, eventsubscription.EdgeTarget)
+	}
+	if m.clearedapproval_requests {
+		edges = append(edges, eventsubscription.EdgeApprovalRequests)
+	}
+	if m.clearedapproval {
+		edges = append(edges, eventsubscription.EdgeApproval)
 	}
 	return edges
 }
@@ -1624,6 +4710,12 @@ func (m *EventSubscriptionMutation) EdgeCleared(name string) bool {
 	switch name {
 	case eventsubscription.EdgeOwner:
 		return m.clearedowner
+	case eventsubscription.EdgeTarget:
+		return m.clearedtarget
+	case eventsubscription.EdgeApprovalRequests:
+		return m.clearedapproval_requests
+	case eventsubscription.EdgeApproval:
+		return m.clearedapproval
 	}
 	return false
 }
@@ -1635,6 +4727,12 @@ func (m *EventSubscriptionMutation) ClearEdge(name string) error {
 	case eventsubscription.EdgeOwner:
 		m.ClearOwner()
 		return nil
+	case eventsubscription.EdgeTarget:
+		m.ClearTarget()
+		return nil
+	case eventsubscription.EdgeApproval:
+		m.ClearApproval()
+		return nil
 	}
 	return fmt.Errorf("unknown EventSubscription unique edge %s", name)
 }
@@ -1645,6 +4743,15 @@ func (m *EventSubscriptionMutation) ResetEdge(name string) error {
 	switch name {
 	case eventsubscription.EdgeOwner:
 		m.ResetOwner()
+		return nil
+	case eventsubscription.EdgeTarget:
+		m.ResetTarget()
+		return nil
+	case eventsubscription.EdgeApprovalRequests:
+		m.ResetApprovalRequests()
+		return nil
+	case eventsubscription.EdgeApproval:
+		m.ResetApproval()
 		return nil
 	}
 	return fmt.Errorf("unknown EventSubscription edge %s", name)
@@ -1660,6 +4767,7 @@ type TeamMutation struct {
 	group               *string
 	created_at          *time.Time
 	_type               *team.Type
+	contact_email       *string
 	clearedFields       map[string]struct{}
 	applications        map[int]struct{}
 	removedapplications map[int]struct{}
@@ -1911,6 +5019,55 @@ func (m *TeamMutation) ResetType() {
 	m._type = nil
 }
 
+// SetContactEmail sets the "contact_email" field.
+func (m *TeamMutation) SetContactEmail(s string) {
+	m.contact_email = &s
+}
+
+// ContactEmail returns the value of the "contact_email" field in the mutation.
+func (m *TeamMutation) ContactEmail() (r string, exists bool) {
+	v := m.contact_email
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldContactEmail returns the old "contact_email" field's value of the Team entity.
+// If the Team object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeamMutation) OldContactEmail(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldContactEmail is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldContactEmail requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldContactEmail: %w", err)
+	}
+	return oldValue.ContactEmail, nil
+}
+
+// ClearContactEmail clears the value of the "contact_email" field.
+func (m *TeamMutation) ClearContactEmail() {
+	m.contact_email = nil
+	m.clearedFields[team.FieldContactEmail] = struct{}{}
+}
+
+// ContactEmailCleared returns if the "contact_email" field was cleared in this mutation.
+func (m *TeamMutation) ContactEmailCleared() bool {
+	_, ok := m.clearedFields[team.FieldContactEmail]
+	return ok
+}
+
+// ResetContactEmail resets all changes to the "contact_email" field.
+func (m *TeamMutation) ResetContactEmail() {
+	m.contact_email = nil
+	delete(m.clearedFields, team.FieldContactEmail)
+}
+
 // AddApplicationIDs adds the "applications" edge to the Application entity by ids.
 func (m *TeamMutation) AddApplicationIDs(ids ...int) {
 	if m.applications == nil {
@@ -1999,7 +5156,7 @@ func (m *TeamMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *TeamMutation) Fields() []string {
-	fields := make([]string, 0, 4)
+	fields := make([]string, 0, 5)
 	if m.name != nil {
 		fields = append(fields, team.FieldName)
 	}
@@ -2011,6 +5168,9 @@ func (m *TeamMutation) Fields() []string {
 	}
 	if m._type != nil {
 		fields = append(fields, team.FieldType)
+	}
+	if m.contact_email != nil {
+		fields = append(fields, team.FieldContactEmail)
 	}
 	return fields
 }
@@ -2028,6 +5188,8 @@ func (m *TeamMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case team.FieldType:
 		return m.GetType()
+	case team.FieldContactEmail:
+		return m.ContactEmail()
 	}
 	return nil, false
 }
@@ -2045,6 +5207,8 @@ func (m *TeamMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldCreatedAt(ctx)
 	case team.FieldType:
 		return m.OldType(ctx)
+	case team.FieldContactEmail:
+		return m.OldContactEmail(ctx)
 	}
 	return nil, fmt.Errorf("unknown Team field %s", name)
 }
@@ -2082,6 +5246,13 @@ func (m *TeamMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetType(v)
 		return nil
+	case team.FieldContactEmail:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetContactEmail(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Team field %s", name)
 }
@@ -2111,7 +5282,11 @@ func (m *TeamMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *TeamMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(team.FieldContactEmail) {
+		fields = append(fields, team.FieldContactEmail)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -2124,6 +5299,11 @@ func (m *TeamMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *TeamMutation) ClearField(name string) error {
+	switch name {
+	case team.FieldContactEmail:
+		m.ClearContactEmail()
+		return nil
+	}
 	return fmt.Errorf("unknown Team nullable field %s", name)
 }
 
@@ -2142,6 +5322,9 @@ func (m *TeamMutation) ResetField(name string) error {
 		return nil
 	case team.FieldType:
 		m.ResetType()
+		return nil
+	case team.FieldContactEmail:
+		m.ResetContactEmail()
 		return nil
 	}
 	return fmt.Errorf("unknown Team field %s", name)

@@ -3,6 +3,7 @@
 package eventsubscription
 
 import (
+	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 )
@@ -18,6 +19,12 @@ const (
 	FieldEventType = "event_type"
 	// EdgeOwner holds the string denoting the owner edge name in mutations.
 	EdgeOwner = "owner"
+	// EdgeTarget holds the string denoting the target edge name in mutations.
+	EdgeTarget = "target"
+	// EdgeApprovalRequests holds the string denoting the approval_requests edge name in mutations.
+	EdgeApprovalRequests = "approval_requests"
+	// EdgeApproval holds the string denoting the approval edge name in mutations.
+	EdgeApproval = "approval"
 	// Table holds the table name of the eventsubscription in the database.
 	Table = "event_subscriptions"
 	// OwnerTable is the table that holds the owner relation/edge.
@@ -27,6 +34,27 @@ const (
 	OwnerInverseTable = "applications"
 	// OwnerColumn is the table column denoting the owner relation/edge.
 	OwnerColumn = "application_subscribed_events"
+	// TargetTable is the table that holds the target relation/edge.
+	TargetTable = "event_subscriptions"
+	// TargetInverseTable is the table name for the EventExposure entity.
+	// It exists in this package in order to avoid circular dependency with the "eventexposure" package.
+	TargetInverseTable = "event_exposures"
+	// TargetColumn is the table column denoting the target relation/edge.
+	TargetColumn = "event_subscription_target"
+	// ApprovalRequestsTable is the table that holds the approval_requests relation/edge.
+	ApprovalRequestsTable = "approval_requests"
+	// ApprovalRequestsInverseTable is the table name for the ApprovalRequest entity.
+	// It exists in this package in order to avoid circular dependency with the "approvalrequest" package.
+	ApprovalRequestsInverseTable = "approval_requests"
+	// ApprovalRequestsColumn is the table column denoting the approval_requests relation/edge.
+	ApprovalRequestsColumn = "event_subscription_approval_requests"
+	// ApprovalTable is the table that holds the approval relation/edge.
+	ApprovalTable = "approvals"
+	// ApprovalInverseTable is the table name for the Approval entity.
+	// It exists in this package in order to avoid circular dependency with the "approval" package.
+	ApprovalInverseTable = "approvals"
+	// ApprovalColumn is the table column denoting the approval relation/edge.
+	ApprovalColumn = "event_subscription_approval"
 )
 
 // Columns holds all SQL columns for eventsubscription fields.
@@ -40,6 +68,7 @@ var Columns = []string{
 // table and are not defined as standalone fields in the schema.
 var ForeignKeys = []string{
 	"application_subscribed_events",
+	"event_subscription_target",
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -56,6 +85,16 @@ func ValidColumn(column string) bool {
 	}
 	return false
 }
+
+// Note that the variables below are initialized by the runtime
+// package on the initialization of the application. Therefore,
+// it should be imported in the main as follows:
+//
+//	import _ "github.com/ron96g/go-graphql/ent/runtime"
+var (
+	Hooks  [1]ent.Hook
+	Policy ent.Policy
+)
 
 // OrderOption defines the ordering options for the EventSubscription queries.
 type OrderOption func(*sql.Selector)
@@ -81,10 +120,59 @@ func ByOwnerField(field string, opts ...sql.OrderTermOption) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newOwnerStep(), sql.OrderByField(field, opts...))
 	}
 }
+
+// ByTargetField orders the results by target field.
+func ByTargetField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newTargetStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByApprovalRequestsCount orders the results by approval_requests count.
+func ByApprovalRequestsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newApprovalRequestsStep(), opts...)
+	}
+}
+
+// ByApprovalRequests orders the results by approval_requests terms.
+func ByApprovalRequests(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newApprovalRequestsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByApprovalField orders the results by approval field.
+func ByApprovalField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newApprovalStep(), sql.OrderByField(field, opts...))
+	}
+}
 func newOwnerStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(OwnerInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, true, OwnerTable, OwnerColumn),
+	)
+}
+func newTargetStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(TargetInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, TargetTable, TargetColumn),
+	)
+}
+func newApprovalRequestsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ApprovalRequestsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, ApprovalRequestsTable, ApprovalRequestsColumn),
+	)
+}
+func newApprovalStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ApprovalInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2O, false, ApprovalTable, ApprovalColumn),
 	)
 }

@@ -10,8 +10,11 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/ron96g/go-graphql/ent/apiexposure"
 	"github.com/ron96g/go-graphql/ent/apisubscription"
 	"github.com/ron96g/go-graphql/ent/application"
+	"github.com/ron96g/go-graphql/ent/approval"
+	"github.com/ron96g/go-graphql/ent/approvalrequest"
 	"github.com/ron96g/go-graphql/ent/predicate"
 )
 
@@ -67,6 +70,51 @@ func (_u *ApiSubscriptionUpdate) SetOwner(v *Application) *ApiSubscriptionUpdate
 	return _u.SetOwnerID(v.ID)
 }
 
+// SetTargetID sets the "target" edge to the ApiExposure entity by ID.
+func (_u *ApiSubscriptionUpdate) SetTargetID(id int) *ApiSubscriptionUpdate {
+	_u.mutation.SetTargetID(id)
+	return _u
+}
+
+// SetTarget sets the "target" edge to the ApiExposure entity.
+func (_u *ApiSubscriptionUpdate) SetTarget(v *ApiExposure) *ApiSubscriptionUpdate {
+	return _u.SetTargetID(v.ID)
+}
+
+// AddApprovalRequestIDs adds the "approval_requests" edge to the ApprovalRequest entity by IDs.
+func (_u *ApiSubscriptionUpdate) AddApprovalRequestIDs(ids ...int) *ApiSubscriptionUpdate {
+	_u.mutation.AddApprovalRequestIDs(ids...)
+	return _u
+}
+
+// AddApprovalRequests adds the "approval_requests" edges to the ApprovalRequest entity.
+func (_u *ApiSubscriptionUpdate) AddApprovalRequests(v ...*ApprovalRequest) *ApiSubscriptionUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddApprovalRequestIDs(ids...)
+}
+
+// SetApprovalID sets the "approval" edge to the Approval entity by ID.
+func (_u *ApiSubscriptionUpdate) SetApprovalID(id int) *ApiSubscriptionUpdate {
+	_u.mutation.SetApprovalID(id)
+	return _u
+}
+
+// SetNillableApprovalID sets the "approval" edge to the Approval entity by ID if the given value is not nil.
+func (_u *ApiSubscriptionUpdate) SetNillableApprovalID(id *int) *ApiSubscriptionUpdate {
+	if id != nil {
+		_u = _u.SetApprovalID(*id)
+	}
+	return _u
+}
+
+// SetApproval sets the "approval" edge to the Approval entity.
+func (_u *ApiSubscriptionUpdate) SetApproval(v *Approval) *ApiSubscriptionUpdate {
+	return _u.SetApprovalID(v.ID)
+}
+
 // Mutation returns the ApiSubscriptionMutation object of the builder.
 func (_u *ApiSubscriptionUpdate) Mutation() *ApiSubscriptionMutation {
 	return _u.mutation
@@ -75,6 +123,39 @@ func (_u *ApiSubscriptionUpdate) Mutation() *ApiSubscriptionMutation {
 // ClearOwner clears the "owner" edge to the Application entity.
 func (_u *ApiSubscriptionUpdate) ClearOwner() *ApiSubscriptionUpdate {
 	_u.mutation.ClearOwner()
+	return _u
+}
+
+// ClearTarget clears the "target" edge to the ApiExposure entity.
+func (_u *ApiSubscriptionUpdate) ClearTarget() *ApiSubscriptionUpdate {
+	_u.mutation.ClearTarget()
+	return _u
+}
+
+// ClearApprovalRequests clears all "approval_requests" edges to the ApprovalRequest entity.
+func (_u *ApiSubscriptionUpdate) ClearApprovalRequests() *ApiSubscriptionUpdate {
+	_u.mutation.ClearApprovalRequests()
+	return _u
+}
+
+// RemoveApprovalRequestIDs removes the "approval_requests" edge to ApprovalRequest entities by IDs.
+func (_u *ApiSubscriptionUpdate) RemoveApprovalRequestIDs(ids ...int) *ApiSubscriptionUpdate {
+	_u.mutation.RemoveApprovalRequestIDs(ids...)
+	return _u
+}
+
+// RemoveApprovalRequests removes "approval_requests" edges to ApprovalRequest entities.
+func (_u *ApiSubscriptionUpdate) RemoveApprovalRequests(v ...*ApprovalRequest) *ApiSubscriptionUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveApprovalRequestIDs(ids...)
+}
+
+// ClearApproval clears the "approval" edge to the Approval entity.
+func (_u *ApiSubscriptionUpdate) ClearApproval() *ApiSubscriptionUpdate {
+	_u.mutation.ClearApproval()
 	return _u
 }
 
@@ -109,6 +190,9 @@ func (_u *ApiSubscriptionUpdate) ExecX(ctx context.Context) {
 func (_u *ApiSubscriptionUpdate) check() error {
 	if _u.mutation.OwnerCleared() && len(_u.mutation.OwnerIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "ApiSubscription.owner"`)
+	}
+	if _u.mutation.TargetCleared() && len(_u.mutation.TargetIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "ApiSubscription.target"`)
 	}
 	return nil
 }
@@ -153,6 +237,109 @@ func (_u *ApiSubscriptionUpdate) sqlSave(ctx context.Context) (_node int, err er
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(application.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.TargetCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   apisubscription.TargetTable,
+			Columns: []string{apisubscription.TargetColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(apiexposure.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.TargetIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   apisubscription.TargetTable,
+			Columns: []string{apisubscription.TargetColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(apiexposure.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ApprovalRequestsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   apisubscription.ApprovalRequestsTable,
+			Columns: []string{apisubscription.ApprovalRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(approvalrequest.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedApprovalRequestsIDs(); len(nodes) > 0 && !_u.mutation.ApprovalRequestsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   apisubscription.ApprovalRequestsTable,
+			Columns: []string{apisubscription.ApprovalRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(approvalrequest.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ApprovalRequestsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   apisubscription.ApprovalRequestsTable,
+			Columns: []string{apisubscription.ApprovalRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(approvalrequest.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ApprovalCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   apisubscription.ApprovalTable,
+			Columns: []string{apisubscription.ApprovalColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(approval.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ApprovalIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   apisubscription.ApprovalTable,
+			Columns: []string{apisubscription.ApprovalColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(approval.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -219,6 +406,51 @@ func (_u *ApiSubscriptionUpdateOne) SetOwner(v *Application) *ApiSubscriptionUpd
 	return _u.SetOwnerID(v.ID)
 }
 
+// SetTargetID sets the "target" edge to the ApiExposure entity by ID.
+func (_u *ApiSubscriptionUpdateOne) SetTargetID(id int) *ApiSubscriptionUpdateOne {
+	_u.mutation.SetTargetID(id)
+	return _u
+}
+
+// SetTarget sets the "target" edge to the ApiExposure entity.
+func (_u *ApiSubscriptionUpdateOne) SetTarget(v *ApiExposure) *ApiSubscriptionUpdateOne {
+	return _u.SetTargetID(v.ID)
+}
+
+// AddApprovalRequestIDs adds the "approval_requests" edge to the ApprovalRequest entity by IDs.
+func (_u *ApiSubscriptionUpdateOne) AddApprovalRequestIDs(ids ...int) *ApiSubscriptionUpdateOne {
+	_u.mutation.AddApprovalRequestIDs(ids...)
+	return _u
+}
+
+// AddApprovalRequests adds the "approval_requests" edges to the ApprovalRequest entity.
+func (_u *ApiSubscriptionUpdateOne) AddApprovalRequests(v ...*ApprovalRequest) *ApiSubscriptionUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddApprovalRequestIDs(ids...)
+}
+
+// SetApprovalID sets the "approval" edge to the Approval entity by ID.
+func (_u *ApiSubscriptionUpdateOne) SetApprovalID(id int) *ApiSubscriptionUpdateOne {
+	_u.mutation.SetApprovalID(id)
+	return _u
+}
+
+// SetNillableApprovalID sets the "approval" edge to the Approval entity by ID if the given value is not nil.
+func (_u *ApiSubscriptionUpdateOne) SetNillableApprovalID(id *int) *ApiSubscriptionUpdateOne {
+	if id != nil {
+		_u = _u.SetApprovalID(*id)
+	}
+	return _u
+}
+
+// SetApproval sets the "approval" edge to the Approval entity.
+func (_u *ApiSubscriptionUpdateOne) SetApproval(v *Approval) *ApiSubscriptionUpdateOne {
+	return _u.SetApprovalID(v.ID)
+}
+
 // Mutation returns the ApiSubscriptionMutation object of the builder.
 func (_u *ApiSubscriptionUpdateOne) Mutation() *ApiSubscriptionMutation {
 	return _u.mutation
@@ -227,6 +459,39 @@ func (_u *ApiSubscriptionUpdateOne) Mutation() *ApiSubscriptionMutation {
 // ClearOwner clears the "owner" edge to the Application entity.
 func (_u *ApiSubscriptionUpdateOne) ClearOwner() *ApiSubscriptionUpdateOne {
 	_u.mutation.ClearOwner()
+	return _u
+}
+
+// ClearTarget clears the "target" edge to the ApiExposure entity.
+func (_u *ApiSubscriptionUpdateOne) ClearTarget() *ApiSubscriptionUpdateOne {
+	_u.mutation.ClearTarget()
+	return _u
+}
+
+// ClearApprovalRequests clears all "approval_requests" edges to the ApprovalRequest entity.
+func (_u *ApiSubscriptionUpdateOne) ClearApprovalRequests() *ApiSubscriptionUpdateOne {
+	_u.mutation.ClearApprovalRequests()
+	return _u
+}
+
+// RemoveApprovalRequestIDs removes the "approval_requests" edge to ApprovalRequest entities by IDs.
+func (_u *ApiSubscriptionUpdateOne) RemoveApprovalRequestIDs(ids ...int) *ApiSubscriptionUpdateOne {
+	_u.mutation.RemoveApprovalRequestIDs(ids...)
+	return _u
+}
+
+// RemoveApprovalRequests removes "approval_requests" edges to ApprovalRequest entities.
+func (_u *ApiSubscriptionUpdateOne) RemoveApprovalRequests(v ...*ApprovalRequest) *ApiSubscriptionUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveApprovalRequestIDs(ids...)
+}
+
+// ClearApproval clears the "approval" edge to the Approval entity.
+func (_u *ApiSubscriptionUpdateOne) ClearApproval() *ApiSubscriptionUpdateOne {
+	_u.mutation.ClearApproval()
 	return _u
 }
 
@@ -274,6 +539,9 @@ func (_u *ApiSubscriptionUpdateOne) ExecX(ctx context.Context) {
 func (_u *ApiSubscriptionUpdateOne) check() error {
 	if _u.mutation.OwnerCleared() && len(_u.mutation.OwnerIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "ApiSubscription.owner"`)
+	}
+	if _u.mutation.TargetCleared() && len(_u.mutation.TargetIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "ApiSubscription.target"`)
 	}
 	return nil
 }
@@ -335,6 +603,109 @@ func (_u *ApiSubscriptionUpdateOne) sqlSave(ctx context.Context) (_node *ApiSubs
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(application.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.TargetCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   apisubscription.TargetTable,
+			Columns: []string{apisubscription.TargetColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(apiexposure.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.TargetIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   apisubscription.TargetTable,
+			Columns: []string{apisubscription.TargetColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(apiexposure.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ApprovalRequestsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   apisubscription.ApprovalRequestsTable,
+			Columns: []string{apisubscription.ApprovalRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(approvalrequest.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedApprovalRequestsIDs(); len(nodes) > 0 && !_u.mutation.ApprovalRequestsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   apisubscription.ApprovalRequestsTable,
+			Columns: []string{apisubscription.ApprovalRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(approvalrequest.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ApprovalRequestsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   apisubscription.ApprovalRequestsTable,
+			Columns: []string{apisubscription.ApprovalRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(approvalrequest.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ApprovalCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   apisubscription.ApprovalTable,
+			Columns: []string{apisubscription.ApprovalColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(approval.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ApprovalIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   apisubscription.ApprovalTable,
+			Columns: []string{apisubscription.ApprovalColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(approval.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

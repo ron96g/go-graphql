@@ -61,6 +61,20 @@ func (_c *TeamCreate) SetNillableType(v *team.Type) *TeamCreate {
 	return _c
 }
 
+// SetContactEmail sets the "contact_email" field.
+func (_c *TeamCreate) SetContactEmail(v string) *TeamCreate {
+	_c.mutation.SetContactEmail(v)
+	return _c
+}
+
+// SetNillableContactEmail sets the "contact_email" field if the given value is not nil.
+func (_c *TeamCreate) SetNillableContactEmail(v *string) *TeamCreate {
+	if v != nil {
+		_c.SetContactEmail(*v)
+	}
+	return _c
+}
+
 // AddApplicationIDs adds the "applications" edge to the Application entity by IDs.
 func (_c *TeamCreate) AddApplicationIDs(ids ...int) *TeamCreate {
 	_c.mutation.AddApplicationIDs(ids...)
@@ -83,7 +97,9 @@ func (_c *TeamCreate) Mutation() *TeamMutation {
 
 // Save creates the Team in the database.
 func (_c *TeamCreate) Save(ctx context.Context) (*Team, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -110,8 +126,11 @@ func (_c *TeamCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *TeamCreate) defaults() {
+func (_c *TeamCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
+		if team.DefaultCreatedAt == nil {
+			return fmt.Errorf("ent: uninitialized team.DefaultCreatedAt (forgotten import ent/runtime?)")
+		}
 		v := team.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
@@ -119,6 +138,7 @@ func (_c *TeamCreate) defaults() {
 		v := team.DefaultType
 		_c.mutation.SetType(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -191,6 +211,10 @@ func (_c *TeamCreate) createSpec() (*Team, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.GetType(); ok {
 		_spec.SetField(team.FieldType, field.TypeEnum, value)
 		_node.Type = value
+	}
+	if value, ok := _c.mutation.ContactEmail(); ok {
+		_spec.SetField(team.FieldContactEmail, field.TypeString, value)
+		_node.ContactEmail = &value
 	}
 	if nodes := _c.mutation.ApplicationsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

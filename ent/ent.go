@@ -12,8 +12,12 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"github.com/ron96g/go-graphql/ent/apiexposure"
 	"github.com/ron96g/go-graphql/ent/apisubscription"
 	"github.com/ron96g/go-graphql/ent/application"
+	"github.com/ron96g/go-graphql/ent/approval"
+	"github.com/ron96g/go-graphql/ent/approvalrequest"
+	"github.com/ron96g/go-graphql/ent/eventexposure"
 	"github.com/ron96g/go-graphql/ent/eventsubscription"
 	"github.com/ron96g/go-graphql/ent/team"
 )
@@ -76,8 +80,12 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
+			apiexposure.Table:       apiexposure.ValidColumn,
 			apisubscription.Table:   apisubscription.ValidColumn,
 			application.Table:       application.ValidColumn,
+			approval.Table:          approval.ValidColumn,
+			approvalrequest.Table:   approvalrequest.ValidColumn,
+			eventexposure.Table:     eventexposure.ValidColumn,
 			eventsubscription.Table: eventsubscription.ValidColumn,
 			team.Table:              team.ValidColumn,
 		})

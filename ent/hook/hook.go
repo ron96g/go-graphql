@@ -9,6 +9,18 @@ import (
 	"github.com/ron96g/go-graphql/ent"
 )
 
+// The ApiExposureFunc type is an adapter to allow the use of ordinary
+// function as ApiExposure mutator.
+type ApiExposureFunc func(context.Context, *ent.ApiExposureMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ApiExposureFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ApiExposureMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ApiExposureMutation", m)
+}
+
 // The ApiSubscriptionFunc type is an adapter to allow the use of ordinary
 // function as ApiSubscription mutator.
 type ApiSubscriptionFunc func(context.Context, *ent.ApiSubscriptionMutation) (ent.Value, error)
@@ -31,6 +43,42 @@ func (f ApplicationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value,
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ApplicationMutation", m)
+}
+
+// The ApprovalFunc type is an adapter to allow the use of ordinary
+// function as Approval mutator.
+type ApprovalFunc func(context.Context, *ent.ApprovalMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ApprovalFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ApprovalMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ApprovalMutation", m)
+}
+
+// The ApprovalRequestFunc type is an adapter to allow the use of ordinary
+// function as ApprovalRequest mutator.
+type ApprovalRequestFunc func(context.Context, *ent.ApprovalRequestMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ApprovalRequestFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ApprovalRequestMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ApprovalRequestMutation", m)
+}
+
+// The EventExposureFunc type is an adapter to allow the use of ordinary
+// function as EventExposure mutator.
+type EventExposureFunc func(context.Context, *ent.EventExposureMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f EventExposureFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.EventExposureMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.EventExposureMutation", m)
 }
 
 // The EventSubscriptionFunc type is an adapter to allow the use of ordinary

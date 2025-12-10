@@ -8,8 +8,10 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
+	"github.com/ron96g/go-graphql/ent/apiexposure"
 	"github.com/ron96g/go-graphql/ent/apisubscription"
 	"github.com/ron96g/go-graphql/ent/application"
+	"github.com/ron96g/go-graphql/ent/approval"
 )
 
 // ApiSubscription is the model entity for the ApiSubscription schema.
@@ -24,6 +26,7 @@ type ApiSubscription struct {
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ApiSubscriptionQuery when eager-loading is set.
 	Edges                       ApiSubscriptionEdges `json:"edges"`
+	api_subscription_target     *int
 	application_subscribed_apis *int
 	selectValues                sql.SelectValues
 }
@@ -32,11 +35,19 @@ type ApiSubscription struct {
 type ApiSubscriptionEdges struct {
 	// Owner holds the value of the owner edge.
 	Owner *Application `json:"owner,omitempty"`
+	// Target holds the value of the target edge.
+	Target *ApiExposure `json:"target,omitempty"`
+	// ApprovalRequests holds the value of the approval_requests edge.
+	ApprovalRequests []*ApprovalRequest `json:"approval_requests,omitempty"`
+	// Approval holds the value of the approval edge.
+	Approval *Approval `json:"approval,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [1]bool
+	loadedTypes [4]bool
 	// totalCount holds the count of the edges above.
-	totalCount [1]map[string]int
+	totalCount [4]map[string]int
+
+	namedApprovalRequests map[string][]*ApprovalRequest
 }
 
 // OwnerOrErr returns the Owner value or an error if the edge
@@ -50,6 +61,37 @@ func (e ApiSubscriptionEdges) OwnerOrErr() (*Application, error) {
 	return nil, &NotLoadedError{edge: "owner"}
 }
 
+// TargetOrErr returns the Target value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e ApiSubscriptionEdges) TargetOrErr() (*ApiExposure, error) {
+	if e.Target != nil {
+		return e.Target, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: apiexposure.Label}
+	}
+	return nil, &NotLoadedError{edge: "target"}
+}
+
+// ApprovalRequestsOrErr returns the ApprovalRequests value or an error if the edge
+// was not loaded in eager-loading.
+func (e ApiSubscriptionEdges) ApprovalRequestsOrErr() ([]*ApprovalRequest, error) {
+	if e.loadedTypes[2] {
+		return e.ApprovalRequests, nil
+	}
+	return nil, &NotLoadedError{edge: "approval_requests"}
+}
+
+// ApprovalOrErr returns the Approval value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e ApiSubscriptionEdges) ApprovalOrErr() (*Approval, error) {
+	if e.Approval != nil {
+		return e.Approval, nil
+	} else if e.loadedTypes[3] {
+		return nil, &NotFoundError{label: approval.Label}
+	}
+	return nil, &NotLoadedError{edge: "approval"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*ApiSubscription) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
@@ -59,7 +101,9 @@ func (*ApiSubscription) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullInt64)
 		case apisubscription.FieldType, apisubscription.FieldBasePath:
 			values[i] = new(sql.NullString)
-		case apisubscription.ForeignKeys[0]: // application_subscribed_apis
+		case apisubscription.ForeignKeys[0]: // api_subscription_target
+			values[i] = new(sql.NullInt64)
+		case apisubscription.ForeignKeys[1]: // application_subscribed_apis
 			values[i] = new(sql.NullInt64)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -96,6 +140,13 @@ func (_m *ApiSubscription) assignValues(columns []string, values []any) error {
 			}
 		case apisubscription.ForeignKeys[0]:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for edge-field api_subscription_target", value)
+			} else if value.Valid {
+				_m.api_subscription_target = new(int)
+				*_m.api_subscription_target = int(value.Int64)
+			}
+		case apisubscription.ForeignKeys[1]:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for edge-field application_subscribed_apis", value)
 			} else if value.Valid {
 				_m.application_subscribed_apis = new(int)
@@ -117,6 +168,21 @@ func (_m *ApiSubscription) Value(name string) (ent.Value, error) {
 // QueryOwner queries the "owner" edge of the ApiSubscription entity.
 func (_m *ApiSubscription) QueryOwner() *ApplicationQuery {
 	return NewApiSubscriptionClient(_m.config).QueryOwner(_m)
+}
+
+// QueryTarget queries the "target" edge of the ApiSubscription entity.
+func (_m *ApiSubscription) QueryTarget() *ApiExposureQuery {
+	return NewApiSubscriptionClient(_m.config).QueryTarget(_m)
+}
+
+// QueryApprovalRequests queries the "approval_requests" edge of the ApiSubscription entity.
+func (_m *ApiSubscription) QueryApprovalRequests() *ApprovalRequestQuery {
+	return NewApiSubscriptionClient(_m.config).QueryApprovalRequests(_m)
+}
+
+// QueryApproval queries the "approval" edge of the ApiSubscription entity.
+func (_m *ApiSubscription) QueryApproval() *ApprovalQuery {
+	return NewApiSubscriptionClient(_m.config).QueryApproval(_m)
 }
 
 // Update returns a builder for updating this ApiSubscription.
@@ -149,6 +215,30 @@ func (_m *ApiSubscription) String() string {
 	builder.WriteString(_m.BasePath)
 	builder.WriteByte(')')
 	return builder.String()
+}
+
+// NamedApprovalRequests returns the ApprovalRequests named value or an error if the edge was not
+// loaded in eager-loading with this name.
+func (_m *ApiSubscription) NamedApprovalRequests(name string) ([]*ApprovalRequest, error) {
+	if _m.Edges.namedApprovalRequests == nil {
+		return nil, &NotLoadedError{edge: name}
+	}
+	nodes, ok := _m.Edges.namedApprovalRequests[name]
+	if !ok {
+		return nil, &NotLoadedError{edge: name}
+	}
+	return nodes, nil
+}
+
+func (_m *ApiSubscription) appendNamedApprovalRequests(name string, edges ...*ApprovalRequest) {
+	if _m.Edges.namedApprovalRequests == nil {
+		_m.Edges.namedApprovalRequests = make(map[string][]*ApprovalRequest)
+	}
+	if len(edges) == 0 {
+		_m.Edges.namedApprovalRequests[name] = []*ApprovalRequest{}
+	} else {
+		_m.Edges.namedApprovalRequests[name] = append(_m.Edges.namedApprovalRequests[name], edges...)
+	}
 }
 
 // ApiSubscriptions is a parsable slice of ApiSubscription.

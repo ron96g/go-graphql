@@ -9,6 +9,8 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/ron96g/go-graphql/ent/application"
+	"github.com/ron96g/go-graphql/ent/approval"
+	"github.com/ron96g/go-graphql/ent/eventexposure"
 	"github.com/ron96g/go-graphql/ent/eventsubscription"
 )
 
@@ -25,6 +27,7 @@ type EventSubscription struct {
 	// The values are being populated by the EventSubscriptionQuery when eager-loading is set.
 	Edges                         EventSubscriptionEdges `json:"edges"`
 	application_subscribed_events *int
+	event_subscription_target     *int
 	selectValues                  sql.SelectValues
 }
 
@@ -32,11 +35,19 @@ type EventSubscription struct {
 type EventSubscriptionEdges struct {
 	// Owner holds the value of the owner edge.
 	Owner *Application `json:"owner,omitempty"`
+	// Target holds the value of the target edge.
+	Target *EventExposure `json:"target,omitempty"`
+	// ApprovalRequests holds the value of the approval_requests edge.
+	ApprovalRequests []*ApprovalRequest `json:"approval_requests,omitempty"`
+	// Approval holds the value of the approval edge.
+	Approval *Approval `json:"approval,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [1]bool
+	loadedTypes [4]bool
 	// totalCount holds the count of the edges above.
-	totalCount [1]map[string]int
+	totalCount [4]map[string]int
+
+	namedApprovalRequests map[string][]*ApprovalRequest
 }
 
 // OwnerOrErr returns the Owner value or an error if the edge
@@ -50,6 +61,37 @@ func (e EventSubscriptionEdges) OwnerOrErr() (*Application, error) {
 	return nil, &NotLoadedError{edge: "owner"}
 }
 
+// TargetOrErr returns the Target value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e EventSubscriptionEdges) TargetOrErr() (*EventExposure, error) {
+	if e.Target != nil {
+		return e.Target, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: eventexposure.Label}
+	}
+	return nil, &NotLoadedError{edge: "target"}
+}
+
+// ApprovalRequestsOrErr returns the ApprovalRequests value or an error if the edge
+// was not loaded in eager-loading.
+func (e EventSubscriptionEdges) ApprovalRequestsOrErr() ([]*ApprovalRequest, error) {
+	if e.loadedTypes[2] {
+		return e.ApprovalRequests, nil
+	}
+	return nil, &NotLoadedError{edge: "approval_requests"}
+}
+
+// ApprovalOrErr returns the Approval value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e EventSubscriptionEdges) ApprovalOrErr() (*Approval, error) {
+	if e.Approval != nil {
+		return e.Approval, nil
+	} else if e.loadedTypes[3] {
+		return nil, &NotFoundError{label: approval.Label}
+	}
+	return nil, &NotLoadedError{edge: "approval"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*EventSubscription) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
@@ -60,6 +102,8 @@ func (*EventSubscription) scanValues(columns []string) ([]any, error) {
 		case eventsubscription.FieldType, eventsubscription.FieldEventType:
 			values[i] = new(sql.NullString)
 		case eventsubscription.ForeignKeys[0]: // application_subscribed_events
+			values[i] = new(sql.NullInt64)
+		case eventsubscription.ForeignKeys[1]: // event_subscription_target
 			values[i] = new(sql.NullInt64)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -101,6 +145,13 @@ func (_m *EventSubscription) assignValues(columns []string, values []any) error 
 				_m.application_subscribed_events = new(int)
 				*_m.application_subscribed_events = int(value.Int64)
 			}
+		case eventsubscription.ForeignKeys[1]:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for edge-field event_subscription_target", value)
+			} else if value.Valid {
+				_m.event_subscription_target = new(int)
+				*_m.event_subscription_target = int(value.Int64)
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -117,6 +168,21 @@ func (_m *EventSubscription) Value(name string) (ent.Value, error) {
 // QueryOwner queries the "owner" edge of the EventSubscription entity.
 func (_m *EventSubscription) QueryOwner() *ApplicationQuery {
 	return NewEventSubscriptionClient(_m.config).QueryOwner(_m)
+}
+
+// QueryTarget queries the "target" edge of the EventSubscription entity.
+func (_m *EventSubscription) QueryTarget() *EventExposureQuery {
+	return NewEventSubscriptionClient(_m.config).QueryTarget(_m)
+}
+
+// QueryApprovalRequests queries the "approval_requests" edge of the EventSubscription entity.
+func (_m *EventSubscription) QueryApprovalRequests() *ApprovalRequestQuery {
+	return NewEventSubscriptionClient(_m.config).QueryApprovalRequests(_m)
+}
+
+// QueryApproval queries the "approval" edge of the EventSubscription entity.
+func (_m *EventSubscription) QueryApproval() *ApprovalQuery {
+	return NewEventSubscriptionClient(_m.config).QueryApproval(_m)
 }
 
 // Update returns a builder for updating this EventSubscription.
@@ -149,6 +215,30 @@ func (_m *EventSubscription) String() string {
 	builder.WriteString(_m.EventType)
 	builder.WriteByte(')')
 	return builder.String()
+}
+
+// NamedApprovalRequests returns the ApprovalRequests named value or an error if the edge was not
+// loaded in eager-loading with this name.
+func (_m *EventSubscription) NamedApprovalRequests(name string) ([]*ApprovalRequest, error) {
+	if _m.Edges.namedApprovalRequests == nil {
+		return nil, &NotLoadedError{edge: name}
+	}
+	nodes, ok := _m.Edges.namedApprovalRequests[name]
+	if !ok {
+		return nil, &NotLoadedError{edge: name}
+	}
+	return nodes, nil
+}
+
+func (_m *EventSubscription) appendNamedApprovalRequests(name string, edges ...*ApprovalRequest) {
+	if _m.Edges.namedApprovalRequests == nil {
+		_m.Edges.namedApprovalRequests = make(map[string][]*ApprovalRequest)
+	}
+	if len(edges) == 0 {
+		_m.Edges.namedApprovalRequests[name] = []*ApprovalRequest{}
+	} else {
+		_m.Edges.namedApprovalRequests[name] = append(_m.Edges.namedApprovalRequests[name], edges...)
+	}
 }
 
 // EventSubscriptions is a parsable slice of EventSubscription.

@@ -12,10 +12,18 @@ import (
 // Tx is a transactional client that is created by calling Client.Tx().
 type Tx struct {
 	config
+	// ApiExposure is the client for interacting with the ApiExposure builders.
+	ApiExposure *ApiExposureClient
 	// ApiSubscription is the client for interacting with the ApiSubscription builders.
 	ApiSubscription *ApiSubscriptionClient
 	// Application is the client for interacting with the Application builders.
 	Application *ApplicationClient
+	// Approval is the client for interacting with the Approval builders.
+	Approval *ApprovalClient
+	// ApprovalRequest is the client for interacting with the ApprovalRequest builders.
+	ApprovalRequest *ApprovalRequestClient
+	// EventExposure is the client for interacting with the EventExposure builders.
+	EventExposure *EventExposureClient
 	// EventSubscription is the client for interacting with the EventSubscription builders.
 	EventSubscription *EventSubscriptionClient
 	// Team is the client for interacting with the Team builders.
@@ -151,8 +159,12 @@ func (tx *Tx) Client() *Client {
 }
 
 func (tx *Tx) init() {
+	tx.ApiExposure = NewApiExposureClient(tx.config)
 	tx.ApiSubscription = NewApiSubscriptionClient(tx.config)
 	tx.Application = NewApplicationClient(tx.config)
+	tx.Approval = NewApprovalClient(tx.config)
+	tx.ApprovalRequest = NewApprovalRequestClient(tx.config)
+	tx.EventExposure = NewEventExposureClient(tx.config)
 	tx.EventSubscription = NewEventSubscriptionClient(tx.config)
 	tx.Team = NewTeamClient(tx.config)
 }
@@ -164,7 +176,7 @@ func (tx *Tx) init() {
 // of them in order to commit or rollback the transaction.
 //
 // If a closed transaction is embedded in one of the generated entities, and the entity
-// applies a query, for example: ApiSubscription.QueryXXX(), the query will be executed
+// applies a query, for example: ApiExposure.QueryXXX(), the query will be executed
 // through the driver which created this transaction.
 //
 // Note that txDriver is not goroutine safe.

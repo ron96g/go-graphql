@@ -9,8 +9,10 @@ import (
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/ron96g/go-graphql/ent/apiexposure"
 	"github.com/ron96g/go-graphql/ent/apisubscription"
 	"github.com/ron96g/go-graphql/ent/application"
+	"github.com/ron96g/go-graphql/ent/eventexposure"
 	"github.com/ron96g/go-graphql/ent/eventsubscription"
 	"github.com/ron96g/go-graphql/ent/team"
 )
@@ -43,6 +45,20 @@ func (_c *ApplicationCreate) SetClientId(v string) *ApplicationCreate {
 // SetClientSecret sets the "clientSecret" field.
 func (_c *ApplicationCreate) SetClientSecret(v string) *ApplicationCreate {
 	_c.mutation.SetClientSecret(v)
+	return _c
+}
+
+// SetAppID sets the "app_id" field.
+func (_c *ApplicationCreate) SetAppID(v string) *ApplicationCreate {
+	_c.mutation.SetAppID(v)
+	return _c
+}
+
+// SetNillableAppID sets the "app_id" field if the given value is not nil.
+func (_c *ApplicationCreate) SetNillableAppID(v *string) *ApplicationCreate {
+	if v != nil {
+		_c.SetAppID(*v)
+	}
 	return _c
 }
 
@@ -85,6 +101,36 @@ func (_c *ApplicationCreate) AddSubscribedEvents(v ...*EventSubscription) *Appli
 		ids[i] = v[i].ID
 	}
 	return _c.AddSubscribedEventIDs(ids...)
+}
+
+// AddExposedAPIIDs adds the "exposed_apis" edge to the ApiExposure entity by IDs.
+func (_c *ApplicationCreate) AddExposedAPIIDs(ids ...int) *ApplicationCreate {
+	_c.mutation.AddExposedAPIIDs(ids...)
+	return _c
+}
+
+// AddExposedApis adds the "exposed_apis" edges to the ApiExposure entity.
+func (_c *ApplicationCreate) AddExposedApis(v ...*ApiExposure) *ApplicationCreate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddExposedAPIIDs(ids...)
+}
+
+// AddExposedEventIDs adds the "exposed_events" edge to the EventExposure entity by IDs.
+func (_c *ApplicationCreate) AddExposedEventIDs(ids ...int) *ApplicationCreate {
+	_c.mutation.AddExposedEventIDs(ids...)
+	return _c
+}
+
+// AddExposedEvents adds the "exposed_events" edges to the EventExposure entity.
+func (_c *ApplicationCreate) AddExposedEvents(v ...*EventExposure) *ApplicationCreate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddExposedEventIDs(ids...)
 }
 
 // Mutation returns the ApplicationMutation object of the builder.
@@ -198,6 +244,10 @@ func (_c *ApplicationCreate) createSpec() (*Application, *sqlgraph.CreateSpec) {
 		_spec.SetField(application.FieldClientSecret, field.TypeString, value)
 		_node.ClientSecret = value
 	}
+	if value, ok := _c.mutation.AppID(); ok {
+		_spec.SetField(application.FieldAppID, field.TypeString, value)
+		_node.AppID = &value
+	}
 	if nodes := _c.mutation.OwnerIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -240,6 +290,38 @@ func (_c *ApplicationCreate) createSpec() (*Application, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(eventsubscription.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ExposedApisIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   application.ExposedApisTable,
+			Columns: []string{application.ExposedApisColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(apiexposure.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ExposedEventsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   application.ExposedEventsTable,
+			Columns: []string{application.ExposedEventsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(eventexposure.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

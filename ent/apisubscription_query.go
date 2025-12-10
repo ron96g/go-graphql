@@ -4,6 +4,8 @@ package ent
 
 import (
 	"context"
+	"database/sql/driver"
+	"errors"
 	"fmt"
 	"math"
 
@@ -11,22 +13,29 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/ron96g/go-graphql/ent/apiexposure"
 	"github.com/ron96g/go-graphql/ent/apisubscription"
 	"github.com/ron96g/go-graphql/ent/application"
+	"github.com/ron96g/go-graphql/ent/approval"
+	"github.com/ron96g/go-graphql/ent/approvalrequest"
 	"github.com/ron96g/go-graphql/ent/predicate"
 )
 
 // ApiSubscriptionQuery is the builder for querying ApiSubscription entities.
 type ApiSubscriptionQuery struct {
 	config
-	ctx        *QueryContext
-	order      []apisubscription.OrderOption
-	inters     []Interceptor
-	predicates []predicate.ApiSubscription
-	withOwner  *ApplicationQuery
-	withFKs    bool
-	modifiers  []func(*sql.Selector)
-	loadTotal  []func(context.Context, []*ApiSubscription) error
+	ctx                       *QueryContext
+	order                     []apisubscription.OrderOption
+	inters                    []Interceptor
+	predicates                []predicate.ApiSubscription
+	withOwner                 *ApplicationQuery
+	withTarget                *ApiExposureQuery
+	withApprovalRequests      *ApprovalRequestQuery
+	withApproval              *ApprovalQuery
+	withFKs                   bool
+	modifiers                 []func(*sql.Selector)
+	loadTotal                 []func(context.Context, []*ApiSubscription) error
+	withNamedApprovalRequests map[string]*ApprovalRequestQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -78,6 +87,72 @@ func (_q *ApiSubscriptionQuery) QueryOwner() *ApplicationQuery {
 			sqlgraph.From(apisubscription.Table, apisubscription.FieldID, selector),
 			sqlgraph.To(application.Table, application.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, apisubscription.OwnerTable, apisubscription.OwnerColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryTarget chains the current query on the "target" edge.
+func (_q *ApiSubscriptionQuery) QueryTarget() *ApiExposureQuery {
+	query := (&ApiExposureClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(apisubscription.Table, apisubscription.FieldID, selector),
+			sqlgraph.To(apiexposure.Table, apiexposure.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, apisubscription.TargetTable, apisubscription.TargetColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryApprovalRequests chains the current query on the "approval_requests" edge.
+func (_q *ApiSubscriptionQuery) QueryApprovalRequests() *ApprovalRequestQuery {
+	query := (&ApprovalRequestClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(apisubscription.Table, apisubscription.FieldID, selector),
+			sqlgraph.To(approvalrequest.Table, approvalrequest.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, apisubscription.ApprovalRequestsTable, apisubscription.ApprovalRequestsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryApproval chains the current query on the "approval" edge.
+func (_q *ApiSubscriptionQuery) QueryApproval() *ApprovalQuery {
+	query := (&ApprovalClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(apisubscription.Table, apisubscription.FieldID, selector),
+			sqlgraph.To(approval.Table, approval.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, apisubscription.ApprovalTable, apisubscription.ApprovalColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -272,12 +347,15 @@ func (_q *ApiSubscriptionQuery) Clone() *ApiSubscriptionQuery {
 		return nil
 	}
 	return &ApiSubscriptionQuery{
-		config:     _q.config,
-		ctx:        _q.ctx.Clone(),
-		order:      append([]apisubscription.OrderOption{}, _q.order...),
-		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.ApiSubscription{}, _q.predicates...),
-		withOwner:  _q.withOwner.Clone(),
+		config:               _q.config,
+		ctx:                  _q.ctx.Clone(),
+		order:                append([]apisubscription.OrderOption{}, _q.order...),
+		inters:               append([]Interceptor{}, _q.inters...),
+		predicates:           append([]predicate.ApiSubscription{}, _q.predicates...),
+		withOwner:            _q.withOwner.Clone(),
+		withTarget:           _q.withTarget.Clone(),
+		withApprovalRequests: _q.withApprovalRequests.Clone(),
+		withApproval:         _q.withApproval.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -292,6 +370,39 @@ func (_q *ApiSubscriptionQuery) WithOwner(opts ...func(*ApplicationQuery)) *ApiS
 		opt(query)
 	}
 	_q.withOwner = query
+	return _q
+}
+
+// WithTarget tells the query-builder to eager-load the nodes that are connected to
+// the "target" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ApiSubscriptionQuery) WithTarget(opts ...func(*ApiExposureQuery)) *ApiSubscriptionQuery {
+	query := (&ApiExposureClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withTarget = query
+	return _q
+}
+
+// WithApprovalRequests tells the query-builder to eager-load the nodes that are connected to
+// the "approval_requests" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ApiSubscriptionQuery) WithApprovalRequests(opts ...func(*ApprovalRequestQuery)) *ApiSubscriptionQuery {
+	query := (&ApprovalRequestClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withApprovalRequests = query
+	return _q
+}
+
+// WithApproval tells the query-builder to eager-load the nodes that are connected to
+// the "approval" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ApiSubscriptionQuery) WithApproval(opts ...func(*ApprovalQuery)) *ApiSubscriptionQuery {
+	query := (&ApprovalClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withApproval = query
 	return _q
 }
 
@@ -366,6 +477,12 @@ func (_q *ApiSubscriptionQuery) prepareQuery(ctx context.Context) error {
 		}
 		_q.sql = prev
 	}
+	if apisubscription.Policy == nil {
+		return errors.New("ent: uninitialized apisubscription.Policy (forgotten import ent/runtime?)")
+	}
+	if err := apisubscription.Policy.EvalQuery(ctx, _q); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -374,11 +491,14 @@ func (_q *ApiSubscriptionQuery) sqlAll(ctx context.Context, hooks ...queryHook) 
 		nodes       = []*ApiSubscription{}
 		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
-		loadedTypes = [1]bool{
+		loadedTypes = [4]bool{
 			_q.withOwner != nil,
+			_q.withTarget != nil,
+			_q.withApprovalRequests != nil,
+			_q.withApproval != nil,
 		}
 	)
-	if _q.withOwner != nil {
+	if _q.withOwner != nil || _q.withTarget != nil {
 		withFKs = true
 	}
 	if withFKs {
@@ -408,6 +528,34 @@ func (_q *ApiSubscriptionQuery) sqlAll(ctx context.Context, hooks ...queryHook) 
 	if query := _q.withOwner; query != nil {
 		if err := _q.loadOwner(ctx, query, nodes, nil,
 			func(n *ApiSubscription, e *Application) { n.Edges.Owner = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withTarget; query != nil {
+		if err := _q.loadTarget(ctx, query, nodes, nil,
+			func(n *ApiSubscription, e *ApiExposure) { n.Edges.Target = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withApprovalRequests; query != nil {
+		if err := _q.loadApprovalRequests(ctx, query, nodes,
+			func(n *ApiSubscription) { n.Edges.ApprovalRequests = []*ApprovalRequest{} },
+			func(n *ApiSubscription, e *ApprovalRequest) {
+				n.Edges.ApprovalRequests = append(n.Edges.ApprovalRequests, e)
+			}); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withApproval; query != nil {
+		if err := _q.loadApproval(ctx, query, nodes, nil,
+			func(n *ApiSubscription, e *Approval) { n.Edges.Approval = e }); err != nil {
+			return nil, err
+		}
+	}
+	for name, query := range _q.withNamedApprovalRequests {
+		if err := _q.loadApprovalRequests(ctx, query, nodes,
+			func(n *ApiSubscription) { n.appendNamedApprovalRequests(name) },
+			func(n *ApiSubscription, e *ApprovalRequest) { n.appendNamedApprovalRequests(name, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -448,6 +596,97 @@ func (_q *ApiSubscriptionQuery) loadOwner(ctx context.Context, query *Applicatio
 		for i := range nodes {
 			assign(nodes[i], n)
 		}
+	}
+	return nil
+}
+func (_q *ApiSubscriptionQuery) loadTarget(ctx context.Context, query *ApiExposureQuery, nodes []*ApiSubscription, init func(*ApiSubscription), assign func(*ApiSubscription, *ApiExposure)) error {
+	ids := make([]int, 0, len(nodes))
+	nodeids := make(map[int][]*ApiSubscription)
+	for i := range nodes {
+		if nodes[i].api_subscription_target == nil {
+			continue
+		}
+		fk := *nodes[i].api_subscription_target
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(apiexposure.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "api_subscription_target" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *ApiSubscriptionQuery) loadApprovalRequests(ctx context.Context, query *ApprovalRequestQuery, nodes []*ApiSubscription, init func(*ApiSubscription), assign func(*ApiSubscription, *ApprovalRequest)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*ApiSubscription)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	query.withFKs = true
+	query.Where(predicate.ApprovalRequest(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(apisubscription.ApprovalRequestsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.api_subscription_approval_requests
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "api_subscription_approval_requests" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "api_subscription_approval_requests" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *ApiSubscriptionQuery) loadApproval(ctx context.Context, query *ApprovalQuery, nodes []*ApiSubscription, init func(*ApiSubscription), assign func(*ApiSubscription, *Approval)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*ApiSubscription)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+	}
+	query.withFKs = true
+	query.Where(predicate.Approval(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(apisubscription.ApprovalColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.api_subscription_approval
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "api_subscription_approval" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "api_subscription_approval" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
 	}
 	return nil
 }
@@ -534,6 +773,20 @@ func (_q *ApiSubscriptionQuery) sqlQuery(ctx context.Context) *sql.Selector {
 		selector.Limit(*limit)
 	}
 	return selector
+}
+
+// WithNamedApprovalRequests tells the query-builder to eager-load the nodes that are connected to the "approval_requests"
+// edge with the given name. The optional arguments are used to configure the query builder of the edge.
+func (_q *ApiSubscriptionQuery) WithNamedApprovalRequests(name string, opts ...func(*ApprovalRequestQuery)) *ApiSubscriptionQuery {
+	query := (&ApprovalRequestClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	if _q.withNamedApprovalRequests == nil {
+		_q.withNamedApprovalRequests = make(map[string]*ApprovalRequestQuery)
+	}
+	_q.withNamedApprovalRequests[name] = query
+	return _q
 }
 
 // ApiSubscriptionGroupBy is the group-by builder for ApiSubscription entities.

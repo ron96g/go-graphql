@@ -5,6 +5,7 @@ package ent
 import (
 	"context"
 	"database/sql/driver"
+	"errors"
 	"fmt"
 	"math"
 
@@ -12,8 +13,10 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/ron96g/go-graphql/ent/apiexposure"
 	"github.com/ron96g/go-graphql/ent/apisubscription"
 	"github.com/ron96g/go-graphql/ent/application"
+	"github.com/ron96g/go-graphql/ent/eventexposure"
 	"github.com/ron96g/go-graphql/ent/eventsubscription"
 	"github.com/ron96g/go-graphql/ent/predicate"
 	"github.com/ron96g/go-graphql/ent/team"
@@ -29,11 +32,15 @@ type ApplicationQuery struct {
 	withOwner                 *TeamQuery
 	withSubscribedApis        *ApiSubscriptionQuery
 	withSubscribedEvents      *EventSubscriptionQuery
+	withExposedApis           *ApiExposureQuery
+	withExposedEvents         *EventExposureQuery
 	withFKs                   bool
 	modifiers                 []func(*sql.Selector)
 	loadTotal                 []func(context.Context, []*Application) error
 	withNamedSubscribedApis   map[string]*ApiSubscriptionQuery
 	withNamedSubscribedEvents map[string]*EventSubscriptionQuery
+	withNamedExposedApis      map[string]*ApiExposureQuery
+	withNamedExposedEvents    map[string]*EventExposureQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -129,6 +136,50 @@ func (_q *ApplicationQuery) QuerySubscribedEvents() *EventSubscriptionQuery {
 			sqlgraph.From(application.Table, application.FieldID, selector),
 			sqlgraph.To(eventsubscription.Table, eventsubscription.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, application.SubscribedEventsTable, application.SubscribedEventsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryExposedApis chains the current query on the "exposed_apis" edge.
+func (_q *ApplicationQuery) QueryExposedApis() *ApiExposureQuery {
+	query := (&ApiExposureClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(application.Table, application.FieldID, selector),
+			sqlgraph.To(apiexposure.Table, apiexposure.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, application.ExposedApisTable, application.ExposedApisColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryExposedEvents chains the current query on the "exposed_events" edge.
+func (_q *ApplicationQuery) QueryExposedEvents() *EventExposureQuery {
+	query := (&EventExposureClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(application.Table, application.FieldID, selector),
+			sqlgraph.To(eventexposure.Table, eventexposure.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, application.ExposedEventsTable, application.ExposedEventsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -331,6 +382,8 @@ func (_q *ApplicationQuery) Clone() *ApplicationQuery {
 		withOwner:            _q.withOwner.Clone(),
 		withSubscribedApis:   _q.withSubscribedApis.Clone(),
 		withSubscribedEvents: _q.withSubscribedEvents.Clone(),
+		withExposedApis:      _q.withExposedApis.Clone(),
+		withExposedEvents:    _q.withExposedEvents.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -367,6 +420,28 @@ func (_q *ApplicationQuery) WithSubscribedEvents(opts ...func(*EventSubscription
 		opt(query)
 	}
 	_q.withSubscribedEvents = query
+	return _q
+}
+
+// WithExposedApis tells the query-builder to eager-load the nodes that are connected to
+// the "exposed_apis" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ApplicationQuery) WithExposedApis(opts ...func(*ApiExposureQuery)) *ApplicationQuery {
+	query := (&ApiExposureClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withExposedApis = query
+	return _q
+}
+
+// WithExposedEvents tells the query-builder to eager-load the nodes that are connected to
+// the "exposed_events" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ApplicationQuery) WithExposedEvents(opts ...func(*EventExposureQuery)) *ApplicationQuery {
+	query := (&EventExposureClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withExposedEvents = query
 	return _q
 }
 
@@ -441,6 +516,12 @@ func (_q *ApplicationQuery) prepareQuery(ctx context.Context) error {
 		}
 		_q.sql = prev
 	}
+	if application.Policy == nil {
+		return errors.New("ent: uninitialized application.Policy (forgotten import ent/runtime?)")
+	}
+	if err := application.Policy.EvalQuery(ctx, _q); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -449,10 +530,12 @@ func (_q *ApplicationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*
 		nodes       = []*Application{}
 		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
-		loadedTypes = [3]bool{
+		loadedTypes = [5]bool{
 			_q.withOwner != nil,
 			_q.withSubscribedApis != nil,
 			_q.withSubscribedEvents != nil,
+			_q.withExposedApis != nil,
+			_q.withExposedEvents != nil,
 		}
 	)
 	if _q.withOwner != nil {
@@ -504,6 +587,20 @@ func (_q *ApplicationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*
 			return nil, err
 		}
 	}
+	if query := _q.withExposedApis; query != nil {
+		if err := _q.loadExposedApis(ctx, query, nodes,
+			func(n *Application) { n.Edges.ExposedApis = []*ApiExposure{} },
+			func(n *Application, e *ApiExposure) { n.Edges.ExposedApis = append(n.Edges.ExposedApis, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withExposedEvents; query != nil {
+		if err := _q.loadExposedEvents(ctx, query, nodes,
+			func(n *Application) { n.Edges.ExposedEvents = []*EventExposure{} },
+			func(n *Application, e *EventExposure) { n.Edges.ExposedEvents = append(n.Edges.ExposedEvents, e) }); err != nil {
+			return nil, err
+		}
+	}
 	for name, query := range _q.withNamedSubscribedApis {
 		if err := _q.loadSubscribedApis(ctx, query, nodes,
 			func(n *Application) { n.appendNamedSubscribedApis(name) },
@@ -515,6 +612,20 @@ func (_q *ApplicationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*
 		if err := _q.loadSubscribedEvents(ctx, query, nodes,
 			func(n *Application) { n.appendNamedSubscribedEvents(name) },
 			func(n *Application, e *EventSubscription) { n.appendNamedSubscribedEvents(name, e) }); err != nil {
+			return nil, err
+		}
+	}
+	for name, query := range _q.withNamedExposedApis {
+		if err := _q.loadExposedApis(ctx, query, nodes,
+			func(n *Application) { n.appendNamedExposedApis(name) },
+			func(n *Application, e *ApiExposure) { n.appendNamedExposedApis(name, e) }); err != nil {
+			return nil, err
+		}
+	}
+	for name, query := range _q.withNamedExposedEvents {
+		if err := _q.loadExposedEvents(ctx, query, nodes,
+			func(n *Application) { n.appendNamedExposedEvents(name) },
+			func(n *Application, e *EventExposure) { n.appendNamedExposedEvents(name, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -615,6 +726,68 @@ func (_q *ApplicationQuery) loadSubscribedEvents(ctx context.Context, query *Eve
 		node, ok := nodeids[*fk]
 		if !ok {
 			return fmt.Errorf(`unexpected referenced foreign-key "application_subscribed_events" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *ApplicationQuery) loadExposedApis(ctx context.Context, query *ApiExposureQuery, nodes []*Application, init func(*Application), assign func(*Application, *ApiExposure)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*Application)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	query.withFKs = true
+	query.Where(predicate.ApiExposure(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(application.ExposedApisColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.application_exposed_apis
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "application_exposed_apis" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "application_exposed_apis" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *ApplicationQuery) loadExposedEvents(ctx context.Context, query *EventExposureQuery, nodes []*Application, init func(*Application), assign func(*Application, *EventExposure)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*Application)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	query.withFKs = true
+	query.Where(predicate.EventExposure(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(application.ExposedEventsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.application_exposed_events
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "application_exposed_events" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "application_exposed_events" returned %v for node %v`, *fk, n.ID)
 		}
 		assign(node, n)
 	}
@@ -730,6 +903,34 @@ func (_q *ApplicationQuery) WithNamedSubscribedEvents(name string, opts ...func(
 		_q.withNamedSubscribedEvents = make(map[string]*EventSubscriptionQuery)
 	}
 	_q.withNamedSubscribedEvents[name] = query
+	return _q
+}
+
+// WithNamedExposedApis tells the query-builder to eager-load the nodes that are connected to the "exposed_apis"
+// edge with the given name. The optional arguments are used to configure the query builder of the edge.
+func (_q *ApplicationQuery) WithNamedExposedApis(name string, opts ...func(*ApiExposureQuery)) *ApplicationQuery {
+	query := (&ApiExposureClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	if _q.withNamedExposedApis == nil {
+		_q.withNamedExposedApis = make(map[string]*ApiExposureQuery)
+	}
+	_q.withNamedExposedApis[name] = query
+	return _q
+}
+
+// WithNamedExposedEvents tells the query-builder to eager-load the nodes that are connected to the "exposed_events"
+// edge with the given name. The optional arguments are used to configure the query builder of the edge.
+func (_q *ApplicationQuery) WithNamedExposedEvents(name string, opts ...func(*EventExposureQuery)) *ApplicationQuery {
+	query := (&EventExposureClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	if _q.withNamedExposedEvents == nil {
+		_q.withNamedExposedEvents = make(map[string]*EventExposureQuery)
+	}
+	_q.withNamedExposedEvents[name] = query
 	return _q
 }
 

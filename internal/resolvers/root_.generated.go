@@ -12,6 +12,7 @@ import (
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/introspection"
 	"github.com/ron96g/go-graphql/ent"
+	"github.com/ron96g/go-graphql/internal/resolvers/model"
 	gqlparser "github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/ast"
 )
@@ -42,11 +43,33 @@ type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
+	ApiExposure struct {
+		BasePath      func(childComplexity int) int
+		ID            func(childComplexity int) int
+		Owner         func(childComplexity int) int
+		Subscriptions func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.ApiSubscriptionWhereInput) int
+		Type          func(childComplexity int) int
+	}
+
+	ApiExposureConnection struct {
+		Edges      func(childComplexity int) int
+		PageInfo   func(childComplexity int) int
+		TotalCount func(childComplexity int) int
+	}
+
+	ApiExposureEdge struct {
+		Cursor func(childComplexity int) int
+		Node   func(childComplexity int) int
+	}
+
 	ApiSubscription struct {
-		BasePath func(childComplexity int) int
-		ID       func(childComplexity int) int
-		Owner    func(childComplexity int) int
-		Type     func(childComplexity int) int
+		Approval         func(childComplexity int) int
+		ApprovalRequests func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy []*ent.ApprovalRequestOrder, where *ent.ApprovalRequestWhereInput) int
+		BasePath         func(childComplexity int) int
+		ID               func(childComplexity int) int
+		Owner            func(childComplexity int) int
+		Target           func(childComplexity int) int
+		Type             func(childComplexity int) int
 	}
 
 	ApiSubscriptionConnection struct {
@@ -61,8 +84,11 @@ type ComplexityRoot struct {
 	}
 
 	Application struct {
+		AppID            func(childComplexity int) int
 		ClientId         func(childComplexity int) int
 		ClientSecret     func(childComplexity int) int
+		ExposedApis      func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.ApiExposureWhereInput) int
+		ExposedEvents    func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.EventExposureWhereInput) int
 		ID               func(childComplexity int) int
 		Name             func(childComplexity int) int
 		Owner            func(childComplexity int) int
@@ -82,11 +108,77 @@ type ComplexityRoot struct {
 		Node   func(childComplexity int) int
 	}
 
+	Approval struct {
+		APISubscription   func(childComplexity int) int
+		EventSubscription func(childComplexity int) int
+		GrantedAt         func(childComplexity int) int
+		GrantedBy         func(childComplexity int) int
+		ID                func(childComplexity int) int
+		Status            func(childComplexity int) int
+		SubscriptionType  func(childComplexity int) int
+	}
+
+	ApprovalConnection struct {
+		Edges      func(childComplexity int) int
+		PageInfo   func(childComplexity int) int
+		TotalCount func(childComplexity int) int
+	}
+
+	ApprovalEdge struct {
+		Cursor func(childComplexity int) int
+		Node   func(childComplexity int) int
+	}
+
+	ApprovalRequest struct {
+		APISubscription   func(childComplexity int) int
+		Approval          func(childComplexity int) int
+		Comment           func(childComplexity int) int
+		EventSubscription func(childComplexity int) int
+		ID                func(childComplexity int) int
+		RequestedAt       func(childComplexity int) int
+		ResolvedAt        func(childComplexity int) int
+		Status            func(childComplexity int) int
+		SubscriptionType  func(childComplexity int) int
+	}
+
+	ApprovalRequestConnection struct {
+		Edges      func(childComplexity int) int
+		PageInfo   func(childComplexity int) int
+		TotalCount func(childComplexity int) int
+	}
+
+	ApprovalRequestEdge struct {
+		Cursor func(childComplexity int) int
+		Node   func(childComplexity int) int
+	}
+
+	EventExposure struct {
+		EventType     func(childComplexity int) int
+		ID            func(childComplexity int) int
+		Owner         func(childComplexity int) int
+		Subscriptions func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.EventSubscriptionWhereInput) int
+		Type          func(childComplexity int) int
+	}
+
+	EventExposureConnection struct {
+		Edges      func(childComplexity int) int
+		PageInfo   func(childComplexity int) int
+		TotalCount func(childComplexity int) int
+	}
+
+	EventExposureEdge struct {
+		Cursor func(childComplexity int) int
+		Node   func(childComplexity int) int
+	}
+
 	EventSubscription struct {
-		EventType func(childComplexity int) int
-		ID        func(childComplexity int) int
-		Owner     func(childComplexity int) int
-		Type      func(childComplexity int) int
+		Approval         func(childComplexity int) int
+		ApprovalRequests func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy []*ent.ApprovalRequestOrder, where *ent.ApprovalRequestWhereInput) int
+		EventType        func(childComplexity int) int
+		ID               func(childComplexity int) int
+		Owner            func(childComplexity int) int
+		Target           func(childComplexity int) int
+		Type             func(childComplexity int) int
 	}
 
 	EventSubscriptionConnection struct {
@@ -101,8 +193,10 @@ type ComplexityRoot struct {
 	}
 
 	Mutation struct {
-		CreateTeam func(childComplexity int, input ent.CreateTeamInput) int
-		DeleteTeam func(childComplexity int, id int) int
+		CreateTeam                func(childComplexity int, input ent.CreateTeamInput) int
+		DeleteTeam                func(childComplexity int, id int) int
+		TransitionApproval        func(childComplexity int, id int, action model.ApprovalTransitionAction) int
+		TransitionApprovalRequest func(childComplexity int, id int, action model.ApprovalAction, comment *string) int
 	}
 
 	PageInfo struct {
@@ -113,8 +207,12 @@ type ComplexityRoot struct {
 	}
 
 	Query struct {
+		APIExposures       func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.ApiExposureWhereInput) int
 		APISubscriptions   func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.ApiSubscriptionWhereInput) int
 		Applications       func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy []*ent.ApplicationOrder, where *ent.ApplicationWhereInput) int
+		ApprovalRequests   func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy []*ent.ApprovalRequestOrder, where *ent.ApprovalRequestWhereInput) int
+		Approvals          func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy *ent.ApprovalOrder, where *ent.ApprovalWhereInput) int
+		EventExposures     func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.EventExposureWhereInput) int
 		EventSubscriptions func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.EventSubscriptionWhereInput) int
 		Node               func(childComplexity int, id int) int
 		Nodes              func(childComplexity int, ids []int) int
@@ -123,6 +221,7 @@ type ComplexityRoot struct {
 
 	Team struct {
 		Applications func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy []*ent.ApplicationOrder, where *ent.ApplicationWhereInput) int
+		ContactEmail func(childComplexity int) int
 		CreatedAt    func(childComplexity int) int
 		Group        func(childComplexity int) int
 		ID           func(childComplexity int) int
@@ -161,6 +260,100 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 	_ = ec
 	switch typeName + "." + field {
 
+	case "ApiExposure.basepath":
+		if e.complexity.ApiExposure.BasePath == nil {
+			break
+		}
+
+		return e.complexity.ApiExposure.BasePath(childComplexity), true
+
+	case "ApiExposure.id":
+		if e.complexity.ApiExposure.ID == nil {
+			break
+		}
+
+		return e.complexity.ApiExposure.ID(childComplexity), true
+
+	case "ApiExposure.owner":
+		if e.complexity.ApiExposure.Owner == nil {
+			break
+		}
+
+		return e.complexity.ApiExposure.Owner(childComplexity), true
+
+	case "ApiExposure.subscriptions":
+		if e.complexity.ApiExposure.Subscriptions == nil {
+			break
+		}
+
+		args, err := ec.field_ApiExposure_subscriptions_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.ApiExposure.Subscriptions(childComplexity, args["after"].(*entgql.Cursor[int]), args["first"].(*int), args["before"].(*entgql.Cursor[int]), args["last"].(*int), args["where"].(*ent.ApiSubscriptionWhereInput)), true
+
+	case "ApiExposure.type":
+		if e.complexity.ApiExposure.Type == nil {
+			break
+		}
+
+		return e.complexity.ApiExposure.Type(childComplexity), true
+
+	case "ApiExposureConnection.edges":
+		if e.complexity.ApiExposureConnection.Edges == nil {
+			break
+		}
+
+		return e.complexity.ApiExposureConnection.Edges(childComplexity), true
+
+	case "ApiExposureConnection.pageInfo":
+		if e.complexity.ApiExposureConnection.PageInfo == nil {
+			break
+		}
+
+		return e.complexity.ApiExposureConnection.PageInfo(childComplexity), true
+
+	case "ApiExposureConnection.totalCount":
+		if e.complexity.ApiExposureConnection.TotalCount == nil {
+			break
+		}
+
+		return e.complexity.ApiExposureConnection.TotalCount(childComplexity), true
+
+	case "ApiExposureEdge.cursor":
+		if e.complexity.ApiExposureEdge.Cursor == nil {
+			break
+		}
+
+		return e.complexity.ApiExposureEdge.Cursor(childComplexity), true
+
+	case "ApiExposureEdge.node":
+		if e.complexity.ApiExposureEdge.Node == nil {
+			break
+		}
+
+		return e.complexity.ApiExposureEdge.Node(childComplexity), true
+
+	case "ApiSubscription.approval":
+		if e.complexity.ApiSubscription.Approval == nil {
+			break
+		}
+
+		return e.complexity.ApiSubscription.Approval(childComplexity), true
+
+	case "ApiSubscription.approvalRequests":
+		if e.complexity.ApiSubscription.ApprovalRequests == nil {
+			break
+		}
+
+		args, err := ec.field_ApiSubscription_approvalRequests_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.ApiSubscription.ApprovalRequests(childComplexity, args["after"].(*entgql.Cursor[int]), args["first"].(*int), args["before"].(*entgql.Cursor[int]), args["last"].(*int), args["orderBy"].([]*ent.ApprovalRequestOrder), args["where"].(*ent.ApprovalRequestWhereInput)), true
+
 	case "ApiSubscription.basepath":
 		if e.complexity.ApiSubscription.BasePath == nil {
 			break
@@ -181,6 +374,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.ApiSubscription.Owner(childComplexity), true
+
+	case "ApiSubscription.target":
+		if e.complexity.ApiSubscription.Target == nil {
+			break
+		}
+
+		return e.complexity.ApiSubscription.Target(childComplexity), true
 
 	case "ApiSubscription.type":
 		if e.complexity.ApiSubscription.Type == nil {
@@ -224,6 +424,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.ApiSubscriptionEdge.Node(childComplexity), true
 
+	case "Application.appID":
+		if e.complexity.Application.AppID == nil {
+			break
+		}
+
+		return e.complexity.Application.AppID(childComplexity), true
+
 	case "Application.clientid":
 		if e.complexity.Application.ClientId == nil {
 			break
@@ -237,6 +444,30 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Application.ClientSecret(childComplexity), true
+
+	case "Application.exposedApis":
+		if e.complexity.Application.ExposedApis == nil {
+			break
+		}
+
+		args, err := ec.field_Application_exposedApis_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Application.ExposedApis(childComplexity, args["after"].(*entgql.Cursor[int]), args["first"].(*int), args["before"].(*entgql.Cursor[int]), args["last"].(*int), args["where"].(*ent.ApiExposureWhereInput)), true
+
+	case "Application.exposedEvents":
+		if e.complexity.Application.ExposedEvents == nil {
+			break
+		}
+
+		args, err := ec.field_Application_exposedEvents_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Application.ExposedEvents(childComplexity, args["after"].(*entgql.Cursor[int]), args["first"].(*int), args["before"].(*entgql.Cursor[int]), args["last"].(*int), args["where"].(*ent.EventExposureWhereInput)), true
 
 	case "Application.id":
 		if e.complexity.Application.ID == nil {
@@ -325,6 +556,282 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.ApplicationEdge.Node(childComplexity), true
 
+	case "Approval.apiSubscription":
+		if e.complexity.Approval.APISubscription == nil {
+			break
+		}
+
+		return e.complexity.Approval.APISubscription(childComplexity), true
+
+	case "Approval.eventSubscription":
+		if e.complexity.Approval.EventSubscription == nil {
+			break
+		}
+
+		return e.complexity.Approval.EventSubscription(childComplexity), true
+
+	case "Approval.grantedAt":
+		if e.complexity.Approval.GrantedAt == nil {
+			break
+		}
+
+		return e.complexity.Approval.GrantedAt(childComplexity), true
+
+	case "Approval.grantedBy":
+		if e.complexity.Approval.GrantedBy == nil {
+			break
+		}
+
+		return e.complexity.Approval.GrantedBy(childComplexity), true
+
+	case "Approval.id":
+		if e.complexity.Approval.ID == nil {
+			break
+		}
+
+		return e.complexity.Approval.ID(childComplexity), true
+
+	case "Approval.status":
+		if e.complexity.Approval.Status == nil {
+			break
+		}
+
+		return e.complexity.Approval.Status(childComplexity), true
+
+	case "Approval.subscriptionType":
+		if e.complexity.Approval.SubscriptionType == nil {
+			break
+		}
+
+		return e.complexity.Approval.SubscriptionType(childComplexity), true
+
+	case "ApprovalConnection.edges":
+		if e.complexity.ApprovalConnection.Edges == nil {
+			break
+		}
+
+		return e.complexity.ApprovalConnection.Edges(childComplexity), true
+
+	case "ApprovalConnection.pageInfo":
+		if e.complexity.ApprovalConnection.PageInfo == nil {
+			break
+		}
+
+		return e.complexity.ApprovalConnection.PageInfo(childComplexity), true
+
+	case "ApprovalConnection.totalCount":
+		if e.complexity.ApprovalConnection.TotalCount == nil {
+			break
+		}
+
+		return e.complexity.ApprovalConnection.TotalCount(childComplexity), true
+
+	case "ApprovalEdge.cursor":
+		if e.complexity.ApprovalEdge.Cursor == nil {
+			break
+		}
+
+		return e.complexity.ApprovalEdge.Cursor(childComplexity), true
+
+	case "ApprovalEdge.node":
+		if e.complexity.ApprovalEdge.Node == nil {
+			break
+		}
+
+		return e.complexity.ApprovalEdge.Node(childComplexity), true
+
+	case "ApprovalRequest.apiSubscription":
+		if e.complexity.ApprovalRequest.APISubscription == nil {
+			break
+		}
+
+		return e.complexity.ApprovalRequest.APISubscription(childComplexity), true
+
+	case "ApprovalRequest.approval":
+		if e.complexity.ApprovalRequest.Approval == nil {
+			break
+		}
+
+		return e.complexity.ApprovalRequest.Approval(childComplexity), true
+
+	case "ApprovalRequest.comment":
+		if e.complexity.ApprovalRequest.Comment == nil {
+			break
+		}
+
+		return e.complexity.ApprovalRequest.Comment(childComplexity), true
+
+	case "ApprovalRequest.eventSubscription":
+		if e.complexity.ApprovalRequest.EventSubscription == nil {
+			break
+		}
+
+		return e.complexity.ApprovalRequest.EventSubscription(childComplexity), true
+
+	case "ApprovalRequest.id":
+		if e.complexity.ApprovalRequest.ID == nil {
+			break
+		}
+
+		return e.complexity.ApprovalRequest.ID(childComplexity), true
+
+	case "ApprovalRequest.requestedAt":
+		if e.complexity.ApprovalRequest.RequestedAt == nil {
+			break
+		}
+
+		return e.complexity.ApprovalRequest.RequestedAt(childComplexity), true
+
+	case "ApprovalRequest.resolvedAt":
+		if e.complexity.ApprovalRequest.ResolvedAt == nil {
+			break
+		}
+
+		return e.complexity.ApprovalRequest.ResolvedAt(childComplexity), true
+
+	case "ApprovalRequest.status":
+		if e.complexity.ApprovalRequest.Status == nil {
+			break
+		}
+
+		return e.complexity.ApprovalRequest.Status(childComplexity), true
+
+	case "ApprovalRequest.subscriptionType":
+		if e.complexity.ApprovalRequest.SubscriptionType == nil {
+			break
+		}
+
+		return e.complexity.ApprovalRequest.SubscriptionType(childComplexity), true
+
+	case "ApprovalRequestConnection.edges":
+		if e.complexity.ApprovalRequestConnection.Edges == nil {
+			break
+		}
+
+		return e.complexity.ApprovalRequestConnection.Edges(childComplexity), true
+
+	case "ApprovalRequestConnection.pageInfo":
+		if e.complexity.ApprovalRequestConnection.PageInfo == nil {
+			break
+		}
+
+		return e.complexity.ApprovalRequestConnection.PageInfo(childComplexity), true
+
+	case "ApprovalRequestConnection.totalCount":
+		if e.complexity.ApprovalRequestConnection.TotalCount == nil {
+			break
+		}
+
+		return e.complexity.ApprovalRequestConnection.TotalCount(childComplexity), true
+
+	case "ApprovalRequestEdge.cursor":
+		if e.complexity.ApprovalRequestEdge.Cursor == nil {
+			break
+		}
+
+		return e.complexity.ApprovalRequestEdge.Cursor(childComplexity), true
+
+	case "ApprovalRequestEdge.node":
+		if e.complexity.ApprovalRequestEdge.Node == nil {
+			break
+		}
+
+		return e.complexity.ApprovalRequestEdge.Node(childComplexity), true
+
+	case "EventExposure.eventtype":
+		if e.complexity.EventExposure.EventType == nil {
+			break
+		}
+
+		return e.complexity.EventExposure.EventType(childComplexity), true
+
+	case "EventExposure.id":
+		if e.complexity.EventExposure.ID == nil {
+			break
+		}
+
+		return e.complexity.EventExposure.ID(childComplexity), true
+
+	case "EventExposure.owner":
+		if e.complexity.EventExposure.Owner == nil {
+			break
+		}
+
+		return e.complexity.EventExposure.Owner(childComplexity), true
+
+	case "EventExposure.subscriptions":
+		if e.complexity.EventExposure.Subscriptions == nil {
+			break
+		}
+
+		args, err := ec.field_EventExposure_subscriptions_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.EventExposure.Subscriptions(childComplexity, args["after"].(*entgql.Cursor[int]), args["first"].(*int), args["before"].(*entgql.Cursor[int]), args["last"].(*int), args["where"].(*ent.EventSubscriptionWhereInput)), true
+
+	case "EventExposure.type":
+		if e.complexity.EventExposure.Type == nil {
+			break
+		}
+
+		return e.complexity.EventExposure.Type(childComplexity), true
+
+	case "EventExposureConnection.edges":
+		if e.complexity.EventExposureConnection.Edges == nil {
+			break
+		}
+
+		return e.complexity.EventExposureConnection.Edges(childComplexity), true
+
+	case "EventExposureConnection.pageInfo":
+		if e.complexity.EventExposureConnection.PageInfo == nil {
+			break
+		}
+
+		return e.complexity.EventExposureConnection.PageInfo(childComplexity), true
+
+	case "EventExposureConnection.totalCount":
+		if e.complexity.EventExposureConnection.TotalCount == nil {
+			break
+		}
+
+		return e.complexity.EventExposureConnection.TotalCount(childComplexity), true
+
+	case "EventExposureEdge.cursor":
+		if e.complexity.EventExposureEdge.Cursor == nil {
+			break
+		}
+
+		return e.complexity.EventExposureEdge.Cursor(childComplexity), true
+
+	case "EventExposureEdge.node":
+		if e.complexity.EventExposureEdge.Node == nil {
+			break
+		}
+
+		return e.complexity.EventExposureEdge.Node(childComplexity), true
+
+	case "EventSubscription.approval":
+		if e.complexity.EventSubscription.Approval == nil {
+			break
+		}
+
+		return e.complexity.EventSubscription.Approval(childComplexity), true
+
+	case "EventSubscription.approvalRequests":
+		if e.complexity.EventSubscription.ApprovalRequests == nil {
+			break
+		}
+
+		args, err := ec.field_EventSubscription_approvalRequests_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.EventSubscription.ApprovalRequests(childComplexity, args["after"].(*entgql.Cursor[int]), args["first"].(*int), args["before"].(*entgql.Cursor[int]), args["last"].(*int), args["orderBy"].([]*ent.ApprovalRequestOrder), args["where"].(*ent.ApprovalRequestWhereInput)), true
+
 	case "EventSubscription.eventtype":
 		if e.complexity.EventSubscription.EventType == nil {
 			break
@@ -345,6 +852,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.EventSubscription.Owner(childComplexity), true
+
+	case "EventSubscription.target":
+		if e.complexity.EventSubscription.Target == nil {
+			break
+		}
+
+		return e.complexity.EventSubscription.Target(childComplexity), true
 
 	case "EventSubscription.type":
 		if e.complexity.EventSubscription.Type == nil {
@@ -412,6 +926,30 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.Mutation.DeleteTeam(childComplexity, args["id"].(int)), true
 
+	case "Mutation.transitionApproval":
+		if e.complexity.Mutation.TransitionApproval == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_transitionApproval_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Mutation.TransitionApproval(childComplexity, args["id"].(int), args["action"].(model.ApprovalTransitionAction)), true
+
+	case "Mutation.transitionApprovalRequest":
+		if e.complexity.Mutation.TransitionApprovalRequest == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_transitionApprovalRequest_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Mutation.TransitionApprovalRequest(childComplexity, args["id"].(int), args["action"].(model.ApprovalAction), args["comment"].(*string)), true
+
 	case "PageInfo.endCursor":
 		if e.complexity.PageInfo.EndCursor == nil {
 			break
@@ -440,6 +978,18 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.PageInfo.StartCursor(childComplexity), true
 
+	case "Query.apiExposures":
+		if e.complexity.Query.APIExposures == nil {
+			break
+		}
+
+		args, err := ec.field_Query_apiExposures_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Query.APIExposures(childComplexity, args["after"].(*entgql.Cursor[int]), args["first"].(*int), args["before"].(*entgql.Cursor[int]), args["last"].(*int), args["where"].(*ent.ApiExposureWhereInput)), true
+
 	case "Query.apiSubscriptions":
 		if e.complexity.Query.APISubscriptions == nil {
 			break
@@ -463,6 +1013,42 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Query.Applications(childComplexity, args["after"].(*entgql.Cursor[int]), args["first"].(*int), args["before"].(*entgql.Cursor[int]), args["last"].(*int), args["orderBy"].([]*ent.ApplicationOrder), args["where"].(*ent.ApplicationWhereInput)), true
+
+	case "Query.approvalRequests":
+		if e.complexity.Query.ApprovalRequests == nil {
+			break
+		}
+
+		args, err := ec.field_Query_approvalRequests_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Query.ApprovalRequests(childComplexity, args["after"].(*entgql.Cursor[int]), args["first"].(*int), args["before"].(*entgql.Cursor[int]), args["last"].(*int), args["orderBy"].([]*ent.ApprovalRequestOrder), args["where"].(*ent.ApprovalRequestWhereInput)), true
+
+	case "Query.approvals":
+		if e.complexity.Query.Approvals == nil {
+			break
+		}
+
+		args, err := ec.field_Query_approvals_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Query.Approvals(childComplexity, args["after"].(*entgql.Cursor[int]), args["first"].(*int), args["before"].(*entgql.Cursor[int]), args["last"].(*int), args["orderBy"].(*ent.ApprovalOrder), args["where"].(*ent.ApprovalWhereInput)), true
+
+	case "Query.eventExposures":
+		if e.complexity.Query.EventExposures == nil {
+			break
+		}
+
+		args, err := ec.field_Query_eventExposures_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Query.EventExposures(childComplexity, args["after"].(*entgql.Cursor[int]), args["first"].(*int), args["before"].(*entgql.Cursor[int]), args["last"].(*int), args["where"].(*ent.EventExposureWhereInput)), true
 
 	case "Query.eventSubscriptions":
 		if e.complexity.Query.EventSubscriptions == nil {
@@ -523,6 +1109,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Team.Applications(childComplexity, args["after"].(*entgql.Cursor[int]), args["first"].(*int), args["before"].(*entgql.Cursor[int]), args["last"].(*int), args["orderBy"].([]*ent.ApplicationOrder), args["where"].(*ent.ApplicationWhereInput)), true
+
+	case "Team.contactEmail":
+		if e.complexity.Team.ContactEmail == nil {
+			break
+		}
+
+		return e.complexity.Team.ContactEmail(childComplexity), true
 
 	case "Team.createdAt":
 		if e.complexity.Team.CreatedAt == nil {
@@ -602,16 +1195,28 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 	opCtx := graphql.GetOperationContext(ctx)
 	ec := executionContext{opCtx, e, 0, 0, make(chan graphql.DeferredResult)}
 	inputUnmarshalMap := graphql.BuildUnmarshalerMap(
+		ec.unmarshalInputApiExposureWhereInput,
 		ec.unmarshalInputApiSubscriptionWhereInput,
 		ec.unmarshalInputApplicationOrder,
 		ec.unmarshalInputApplicationWhereInput,
+		ec.unmarshalInputApprovalOrder,
+		ec.unmarshalInputApprovalRequestOrder,
+		ec.unmarshalInputApprovalRequestWhereInput,
+		ec.unmarshalInputApprovalWhereInput,
+		ec.unmarshalInputCreateApiExposureInput,
 		ec.unmarshalInputCreateApiSubscriptionInput,
+		ec.unmarshalInputCreateApprovalRequestInput,
+		ec.unmarshalInputCreateEventExposureInput,
 		ec.unmarshalInputCreateEventSubscriptionInput,
 		ec.unmarshalInputCreateTeamInput,
+		ec.unmarshalInputEventExposureWhereInput,
 		ec.unmarshalInputEventSubscriptionWhereInput,
 		ec.unmarshalInputTeamOrder,
 		ec.unmarshalInputTeamWhereInput,
+		ec.unmarshalInputUpdateApiExposureInput,
 		ec.unmarshalInputUpdateApiSubscriptionInput,
+		ec.unmarshalInputUpdateApprovalRequestInput,
+		ec.unmarshalInputUpdateEventExposureInput,
 		ec.unmarshalInputUpdateEventSubscriptionInput,
 	)
 	first := true
@@ -712,11 +1317,168 @@ func (ec *executionContext) introspectType(name string) (*introspection.Type, er
 var sources = []*ast.Source{
 	{Name: "../../ent.graphql", Input: `directive @goField(forceResolver: Boolean, name: String, omittable: Boolean) on FIELD_DEFINITION | INPUT_FIELD_DEFINITION
 directive @goModel(model: String, models: [String!], forceGenerate: Boolean) on OBJECT | INPUT_OBJECT | SCALAR | ENUM | INTERFACE | UNION
+type ApiExposure implements Node {
+  id: ID!
+  type: String!
+  basepath: String! @goField(name: "BasePath", forceResolver: false)
+  owner: Application!
+  subscriptions(
+    """
+    Returns the elements in the list that come after the specified cursor.
+    """
+    after: Cursor
+
+    """
+    Returns the first _n_ elements from the list.
+    """
+    first: Int
+
+    """
+    Returns the elements in the list that come before the specified cursor.
+    """
+    before: Cursor
+
+    """
+    Returns the last _n_ elements from the list.
+    """
+    last: Int
+
+    """
+    Filtering options for ApiSubscriptions returned from the connection.
+    """
+    where: ApiSubscriptionWhereInput
+  ): ApiSubscriptionConnection!
+}
+"""
+A connection to a list of items.
+"""
+type ApiExposureConnection {
+  """
+  A list of edges.
+  """
+  edges: [ApiExposureEdge]
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+  """
+  Identifies the total count of items in the connection.
+  """
+  totalCount: Int!
+}
+"""
+An edge in a connection.
+"""
+type ApiExposureEdge {
+  """
+  The item at the end of the edge.
+  """
+  node: ApiExposure
+  """
+  A cursor for use in pagination.
+  """
+  cursor: Cursor!
+}
+"""
+ApiExposureWhereInput is used for filtering ApiExposure objects.
+Input was generated by ent.
+"""
+input ApiExposureWhereInput {
+  not: ApiExposureWhereInput
+  and: [ApiExposureWhereInput!]
+  or: [ApiExposureWhereInput!]
+  """
+  id field predicates
+  """
+  id: ID
+  idNEQ: ID
+  idIn: [ID!]
+  idNotIn: [ID!]
+  idGT: ID
+  idGTE: ID
+  idLT: ID
+  idLTE: ID
+  """
+  type field predicates
+  """
+  type: String
+  typeNEQ: String
+  typeIn: [String!]
+  typeNotIn: [String!]
+  typeGT: String
+  typeGTE: String
+  typeLT: String
+  typeLTE: String
+  typeContains: String
+  typeHasPrefix: String
+  typeHasSuffix: String
+  typeEqualFold: String
+  typeContainsFold: String
+  """
+  basePath field predicates
+  """
+  basepath: String
+  basepathNEQ: String
+  basepathIn: [String!]
+  basepathNotIn: [String!]
+  basepathGT: String
+  basepathGTE: String
+  basepathLT: String
+  basepathLTE: String
+  basepathContains: String
+  basepathHasPrefix: String
+  basepathHasSuffix: String
+  basepathEqualFold: String
+  basepathContainsFold: String
+  """
+  owner edge predicates
+  """
+  hasOwner: Boolean
+  hasOwnerWith: [ApplicationWhereInput!]
+  """
+  subscriptions edge predicates
+  """
+  hasSubscriptions: Boolean
+  hasSubscriptionsWith: [ApiSubscriptionWhereInput!]
+}
 type ApiSubscription implements Node {
   id: ID!
   type: String!
   basepath: String! @goField(name: "BasePath", forceResolver: false)
   owner: Application!
+  target: ApiExposure!
+  approvalRequests(
+    """
+    Returns the elements in the list that come after the specified cursor.
+    """
+    after: Cursor
+
+    """
+    Returns the first _n_ elements from the list.
+    """
+    first: Int
+
+    """
+    Returns the elements in the list that come before the specified cursor.
+    """
+    before: Cursor
+
+    """
+    Returns the last _n_ elements from the list.
+    """
+    last: Int
+
+    """
+    Ordering options for ApprovalRequests returned from the connection.
+    """
+    orderBy: [ApprovalRequestOrder!]
+
+    """
+    Filtering options for ApprovalRequests returned from the connection.
+    """
+    where: ApprovalRequestWhereInput
+  ): ApprovalRequestConnection!
+  approval: Approval
 }
 """
 A connection to a list of items.
@@ -804,6 +1566,21 @@ input ApiSubscriptionWhereInput {
   """
   hasOwner: Boolean
   hasOwnerWith: [ApplicationWhereInput!]
+  """
+  target edge predicates
+  """
+  hasTarget: Boolean
+  hasTargetWith: [ApiExposureWhereInput!]
+  """
+  approval_requests edge predicates
+  """
+  hasApprovalRequests: Boolean
+  hasApprovalRequestsWith: [ApprovalRequestWhereInput!]
+  """
+  approval edge predicates
+  """
+  hasApproval: Boolean
+  hasApprovalWith: [ApprovalWhereInput!]
 }
 type Application implements Node {
   id: ID!
@@ -811,6 +1588,10 @@ type Application implements Node {
   zone: String!
   clientid: String! @goField(name: "ClientId", forceResolver: false)
   clientsecret: String! @goField(name: "ClientSecret", forceResolver: false)
+  """
+  External application identifier (e.g., appid-123456)
+  """
+  appID: String
   owner: Team!
   subscribedApis(
     """
@@ -864,6 +1645,58 @@ type Application implements Node {
     """
     where: EventSubscriptionWhereInput
   ): EventSubscriptionConnection!
+  exposedApis(
+    """
+    Returns the elements in the list that come after the specified cursor.
+    """
+    after: Cursor
+
+    """
+    Returns the first _n_ elements from the list.
+    """
+    first: Int
+
+    """
+    Returns the elements in the list that come before the specified cursor.
+    """
+    before: Cursor
+
+    """
+    Returns the last _n_ elements from the list.
+    """
+    last: Int
+
+    """
+    Filtering options for ApiExposures returned from the connection.
+    """
+    where: ApiExposureWhereInput
+  ): ApiExposureConnection!
+  exposedEvents(
+    """
+    Returns the elements in the list that come after the specified cursor.
+    """
+    after: Cursor
+
+    """
+    Returns the first _n_ elements from the list.
+    """
+    first: Int
+
+    """
+    Returns the elements in the list that come before the specified cursor.
+    """
+    before: Cursor
+
+    """
+    Returns the last _n_ elements from the list.
+    """
+    last: Int
+
+    """
+    Filtering options for EventExposures returned from the connection.
+    """
+    where: EventExposureWhereInput
+  ): EventExposureConnection!
 }
 """
 A connection to a list of items.
@@ -999,6 +1832,24 @@ input ApplicationWhereInput {
   clientsecretEqualFold: String
   clientsecretContainsFold: String
   """
+  app_id field predicates
+  """
+  appID: String
+  appIDNEQ: String
+  appIDIn: [String!]
+  appIDNotIn: [String!]
+  appIDGT: String
+  appIDGTE: String
+  appIDLT: String
+  appIDLTE: String
+  appIDContains: String
+  appIDHasPrefix: String
+  appIDHasSuffix: String
+  appIDIsNil: Boolean
+  appIDNotNil: Boolean
+  appIDEqualFold: String
+  appIDContainsFold: String
+  """
   owner edge predicates
   """
   hasOwner: Boolean
@@ -1013,6 +1864,328 @@ input ApplicationWhereInput {
   """
   hasSubscribedEvents: Boolean
   hasSubscribedEventsWith: [EventSubscriptionWhereInput!]
+  """
+  exposed_apis edge predicates
+  """
+  hasExposedApis: Boolean
+  hasExposedApisWith: [ApiExposureWhereInput!]
+  """
+  exposed_events edge predicates
+  """
+  hasExposedEvents: Boolean
+  hasExposedEventsWith: [EventExposureWhereInput!]
+}
+type Approval implements Node {
+  id: ID!
+  status: ApprovalStatus!
+  subscriptionType: ApprovalSubscriptionType!
+  grantedAt: Time!
+  apiSubscription: ApiSubscription
+  eventSubscription: EventSubscription
+  grantedBy: ApprovalRequest
+}
+"""
+A connection to a list of items.
+"""
+type ApprovalConnection {
+  """
+  A list of edges.
+  """
+  edges: [ApprovalEdge]
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+  """
+  Identifies the total count of items in the connection.
+  """
+  totalCount: Int!
+}
+"""
+An edge in a connection.
+"""
+type ApprovalEdge {
+  """
+  The item at the end of the edge.
+  """
+  node: Approval
+  """
+  A cursor for use in pagination.
+  """
+  cursor: Cursor!
+}
+"""
+Ordering options for Approval connections
+"""
+input ApprovalOrder {
+  """
+  The ordering direction.
+  """
+  direction: OrderDirection! = ASC
+  """
+  The field by which to order Approvals.
+  """
+  field: ApprovalOrderField!
+}
+"""
+Properties by which Approval connections can be ordered.
+"""
+enum ApprovalOrderField {
+  GRANTED_AT
+}
+type ApprovalRequest implements Node {
+  id: ID!
+  status: ApprovalRequestStatus!
+  subscriptionType: ApprovalRequestSubscriptionType!
+  requestedAt: Time!
+  resolvedAt: Time
+  """
+  Optional comment provided when granting/rejecting (e.g., 'LGTM')
+  """
+  comment: String
+  apiSubscription: ApiSubscription
+  eventSubscription: EventSubscription
+  approval: Approval
+}
+"""
+A connection to a list of items.
+"""
+type ApprovalRequestConnection {
+  """
+  A list of edges.
+  """
+  edges: [ApprovalRequestEdge]
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+  """
+  Identifies the total count of items in the connection.
+  """
+  totalCount: Int!
+}
+"""
+An edge in a connection.
+"""
+type ApprovalRequestEdge {
+  """
+  The item at the end of the edge.
+  """
+  node: ApprovalRequest
+  """
+  A cursor for use in pagination.
+  """
+  cursor: Cursor!
+}
+"""
+Ordering options for ApprovalRequest connections
+"""
+input ApprovalRequestOrder {
+  """
+  The ordering direction.
+  """
+  direction: OrderDirection! = ASC
+  """
+  The field by which to order ApprovalRequests.
+  """
+  field: ApprovalRequestOrderField!
+}
+"""
+Properties by which ApprovalRequest connections can be ordered.
+"""
+enum ApprovalRequestOrderField {
+  REQUESTED_AT
+}
+"""
+ApprovalRequestStatus is enum for the field status
+"""
+enum ApprovalRequestStatus @goModel(model: "github.com/ron96g/go-graphql/ent/approvalrequest.Status") {
+  PENDING
+  GRANTED
+  REJECTED
+}
+"""
+ApprovalRequestSubscriptionType is enum for the field subscription_type
+"""
+enum ApprovalRequestSubscriptionType @goModel(model: "github.com/ron96g/go-graphql/ent/approvalrequest.SubscriptionType") {
+  API
+  EVENT
+}
+"""
+ApprovalRequestWhereInput is used for filtering ApprovalRequest objects.
+Input was generated by ent.
+"""
+input ApprovalRequestWhereInput {
+  not: ApprovalRequestWhereInput
+  and: [ApprovalRequestWhereInput!]
+  or: [ApprovalRequestWhereInput!]
+  """
+  id field predicates
+  """
+  id: ID
+  idNEQ: ID
+  idIn: [ID!]
+  idNotIn: [ID!]
+  idGT: ID
+  idGTE: ID
+  idLT: ID
+  idLTE: ID
+  """
+  status field predicates
+  """
+  status: ApprovalRequestStatus
+  statusNEQ: ApprovalRequestStatus
+  statusIn: [ApprovalRequestStatus!]
+  statusNotIn: [ApprovalRequestStatus!]
+  """
+  subscription_type field predicates
+  """
+  subscriptionType: ApprovalRequestSubscriptionType
+  subscriptionTypeNEQ: ApprovalRequestSubscriptionType
+  subscriptionTypeIn: [ApprovalRequestSubscriptionType!]
+  subscriptionTypeNotIn: [ApprovalRequestSubscriptionType!]
+  """
+  requested_at field predicates
+  """
+  requestedAt: Time
+  requestedAtNEQ: Time
+  requestedAtIn: [Time!]
+  requestedAtNotIn: [Time!]
+  requestedAtGT: Time
+  requestedAtGTE: Time
+  requestedAtLT: Time
+  requestedAtLTE: Time
+  """
+  resolved_at field predicates
+  """
+  resolvedAt: Time
+  resolvedAtNEQ: Time
+  resolvedAtIn: [Time!]
+  resolvedAtNotIn: [Time!]
+  resolvedAtGT: Time
+  resolvedAtGTE: Time
+  resolvedAtLT: Time
+  resolvedAtLTE: Time
+  resolvedAtIsNil: Boolean
+  resolvedAtNotNil: Boolean
+  """
+  comment field predicates
+  """
+  comment: String
+  commentNEQ: String
+  commentIn: [String!]
+  commentNotIn: [String!]
+  commentGT: String
+  commentGTE: String
+  commentLT: String
+  commentLTE: String
+  commentContains: String
+  commentHasPrefix: String
+  commentHasSuffix: String
+  commentIsNil: Boolean
+  commentNotNil: Boolean
+  commentEqualFold: String
+  commentContainsFold: String
+  """
+  api_subscription edge predicates
+  """
+  hasAPISubscription: Boolean
+  hasAPISubscriptionWith: [ApiSubscriptionWhereInput!]
+  """
+  event_subscription edge predicates
+  """
+  hasEventSubscription: Boolean
+  hasEventSubscriptionWith: [EventSubscriptionWhereInput!]
+  """
+  approval edge predicates
+  """
+  hasApproval: Boolean
+  hasApprovalWith: [ApprovalWhereInput!]
+}
+"""
+ApprovalStatus is enum for the field status
+"""
+enum ApprovalStatus @goModel(model: "github.com/ron96g/go-graphql/ent/approval.Status") {
+  GRANTED
+  PAUSED
+  REJECTED
+}
+"""
+ApprovalSubscriptionType is enum for the field subscription_type
+"""
+enum ApprovalSubscriptionType @goModel(model: "github.com/ron96g/go-graphql/ent/approval.SubscriptionType") {
+  API
+  EVENT
+}
+"""
+ApprovalWhereInput is used for filtering Approval objects.
+Input was generated by ent.
+"""
+input ApprovalWhereInput {
+  not: ApprovalWhereInput
+  and: [ApprovalWhereInput!]
+  or: [ApprovalWhereInput!]
+  """
+  id field predicates
+  """
+  id: ID
+  idNEQ: ID
+  idIn: [ID!]
+  idNotIn: [ID!]
+  idGT: ID
+  idGTE: ID
+  idLT: ID
+  idLTE: ID
+  """
+  status field predicates
+  """
+  status: ApprovalStatus
+  statusNEQ: ApprovalStatus
+  statusIn: [ApprovalStatus!]
+  statusNotIn: [ApprovalStatus!]
+  """
+  subscription_type field predicates
+  """
+  subscriptionType: ApprovalSubscriptionType
+  subscriptionTypeNEQ: ApprovalSubscriptionType
+  subscriptionTypeIn: [ApprovalSubscriptionType!]
+  subscriptionTypeNotIn: [ApprovalSubscriptionType!]
+  """
+  granted_at field predicates
+  """
+  grantedAt: Time
+  grantedAtNEQ: Time
+  grantedAtIn: [Time!]
+  grantedAtNotIn: [Time!]
+  grantedAtGT: Time
+  grantedAtGTE: Time
+  grantedAtLT: Time
+  grantedAtLTE: Time
+  """
+  api_subscription edge predicates
+  """
+  hasAPISubscription: Boolean
+  hasAPISubscriptionWith: [ApiSubscriptionWhereInput!]
+  """
+  event_subscription edge predicates
+  """
+  hasEventSubscription: Boolean
+  hasEventSubscriptionWith: [EventSubscriptionWhereInput!]
+  """
+  granted_by edge predicates
+  """
+  hasGrantedBy: Boolean
+  hasGrantedByWith: [ApprovalRequestWhereInput!]
+}
+"""
+CreateApiExposureInput is used for create ApiExposure object.
+Input was generated by ent.
+"""
+input CreateApiExposureInput {
+  type: String!
+  basepath: String!
+  ownerID: ID!
+  subscriptionIDs: [ID!]
 }
 """
 CreateApiSubscriptionInput is used for create ApiSubscription object.
@@ -1022,6 +2195,36 @@ input CreateApiSubscriptionInput {
   type: String!
   basepath: String!
   ownerID: ID!
+  targetID: ID!
+  approvalRequestIDs: [ID!]
+  approvalID: ID
+}
+"""
+CreateApprovalRequestInput is used for create ApprovalRequest object.
+Input was generated by ent.
+"""
+input CreateApprovalRequestInput {
+  status: ApprovalRequestStatus
+  subscriptionType: ApprovalRequestSubscriptionType!
+  requestedAt: Time
+  resolvedAt: Time
+  """
+  Optional comment provided when granting/rejecting (e.g., 'LGTM')
+  """
+  comment: String
+  apiSubscriptionID: ID
+  eventSubscriptionID: ID
+  approvalID: ID
+}
+"""
+CreateEventExposureInput is used for create EventExposure object.
+Input was generated by ent.
+"""
+input CreateEventExposureInput {
+  type: String!
+  eventtype: String!
+  ownerID: ID!
+  subscriptionIDs: [ID!]
 }
 """
 CreateEventSubscriptionInput is used for create EventSubscription object.
@@ -1031,6 +2234,9 @@ input CreateEventSubscriptionInput {
   type: String!
   eventtype: String!
   ownerID: ID!
+  targetID: ID!
+  approvalRequestIDs: [ID!]
+  approvalID: ID
 }
 """
 CreateTeamInput is used for create Team object.
@@ -1041,6 +2247,10 @@ input CreateTeamInput {
   group: String!
   createdAt: Time
   type: TeamType
+  """
+  Team contact email address
+  """
+  contactEmail: String
   applicationIDs: [ID!]
 }
 """
@@ -1048,11 +2258,168 @@ Define a Relay Cursor type:
 https://relay.dev/graphql/connections.htm#sec-Cursor
 """
 scalar Cursor
+type EventExposure implements Node {
+  id: ID!
+  type: String!
+  eventtype: String! @goField(name: "EventType", forceResolver: false)
+  owner: Application!
+  subscriptions(
+    """
+    Returns the elements in the list that come after the specified cursor.
+    """
+    after: Cursor
+
+    """
+    Returns the first _n_ elements from the list.
+    """
+    first: Int
+
+    """
+    Returns the elements in the list that come before the specified cursor.
+    """
+    before: Cursor
+
+    """
+    Returns the last _n_ elements from the list.
+    """
+    last: Int
+
+    """
+    Filtering options for EventSubscriptions returned from the connection.
+    """
+    where: EventSubscriptionWhereInput
+  ): EventSubscriptionConnection!
+}
+"""
+A connection to a list of items.
+"""
+type EventExposureConnection {
+  """
+  A list of edges.
+  """
+  edges: [EventExposureEdge]
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+  """
+  Identifies the total count of items in the connection.
+  """
+  totalCount: Int!
+}
+"""
+An edge in a connection.
+"""
+type EventExposureEdge {
+  """
+  The item at the end of the edge.
+  """
+  node: EventExposure
+  """
+  A cursor for use in pagination.
+  """
+  cursor: Cursor!
+}
+"""
+EventExposureWhereInput is used for filtering EventExposure objects.
+Input was generated by ent.
+"""
+input EventExposureWhereInput {
+  not: EventExposureWhereInput
+  and: [EventExposureWhereInput!]
+  or: [EventExposureWhereInput!]
+  """
+  id field predicates
+  """
+  id: ID
+  idNEQ: ID
+  idIn: [ID!]
+  idNotIn: [ID!]
+  idGT: ID
+  idGTE: ID
+  idLT: ID
+  idLTE: ID
+  """
+  type field predicates
+  """
+  type: String
+  typeNEQ: String
+  typeIn: [String!]
+  typeNotIn: [String!]
+  typeGT: String
+  typeGTE: String
+  typeLT: String
+  typeLTE: String
+  typeContains: String
+  typeHasPrefix: String
+  typeHasSuffix: String
+  typeEqualFold: String
+  typeContainsFold: String
+  """
+  eventType field predicates
+  """
+  eventtype: String
+  eventtypeNEQ: String
+  eventtypeIn: [String!]
+  eventtypeNotIn: [String!]
+  eventtypeGT: String
+  eventtypeGTE: String
+  eventtypeLT: String
+  eventtypeLTE: String
+  eventtypeContains: String
+  eventtypeHasPrefix: String
+  eventtypeHasSuffix: String
+  eventtypeEqualFold: String
+  eventtypeContainsFold: String
+  """
+  owner edge predicates
+  """
+  hasOwner: Boolean
+  hasOwnerWith: [ApplicationWhereInput!]
+  """
+  subscriptions edge predicates
+  """
+  hasSubscriptions: Boolean
+  hasSubscriptionsWith: [EventSubscriptionWhereInput!]
+}
 type EventSubscription implements Node {
   id: ID!
   type: String!
   eventtype: String! @goField(name: "EventType", forceResolver: false)
   owner: Application!
+  target: EventExposure!
+  approvalRequests(
+    """
+    Returns the elements in the list that come after the specified cursor.
+    """
+    after: Cursor
+
+    """
+    Returns the first _n_ elements from the list.
+    """
+    first: Int
+
+    """
+    Returns the elements in the list that come before the specified cursor.
+    """
+    before: Cursor
+
+    """
+    Returns the last _n_ elements from the list.
+    """
+    last: Int
+
+    """
+    Ordering options for ApprovalRequests returned from the connection.
+    """
+    orderBy: [ApprovalRequestOrder!]
+
+    """
+    Filtering options for ApprovalRequests returned from the connection.
+    """
+    where: ApprovalRequestWhereInput
+  ): ApprovalRequestConnection!
+  approval: Approval
 }
 """
 A connection to a list of items.
@@ -1140,6 +2507,21 @@ input EventSubscriptionWhereInput {
   """
   hasOwner: Boolean
   hasOwnerWith: [ApplicationWhereInput!]
+  """
+  target edge predicates
+  """
+  hasTarget: Boolean
+  hasTargetWith: [EventExposureWhereInput!]
+  """
+  approval_requests edge predicates
+  """
+  hasApprovalRequests: Boolean
+  hasApprovalRequestsWith: [ApprovalRequestWhereInput!]
+  """
+  approval edge predicates
+  """
+  hasApproval: Boolean
+  hasApprovalWith: [ApprovalWhereInput!]
 }
 """
 An object with an ID.
@@ -1205,6 +2587,32 @@ type Query {
     """
     ids: [ID!]!
   ): [Node]!
+  apiExposures(
+    """
+    Returns the elements in the list that come after the specified cursor.
+    """
+    after: Cursor
+
+    """
+    Returns the first _n_ elements from the list.
+    """
+    first: Int
+
+    """
+    Returns the elements in the list that come before the specified cursor.
+    """
+    before: Cursor
+
+    """
+    Returns the last _n_ elements from the list.
+    """
+    last: Int
+
+    """
+    Filtering options for ApiExposures returned from the connection.
+    """
+    where: ApiExposureWhereInput
+  ): ApiExposureConnection!
   apiSubscriptions(
     """
     Returns the elements in the list that come after the specified cursor.
@@ -1262,6 +2670,94 @@ type Query {
     """
     where: ApplicationWhereInput
   ): ApplicationConnection!
+  approvals(
+    """
+    Returns the elements in the list that come after the specified cursor.
+    """
+    after: Cursor
+
+    """
+    Returns the first _n_ elements from the list.
+    """
+    first: Int
+
+    """
+    Returns the elements in the list that come before the specified cursor.
+    """
+    before: Cursor
+
+    """
+    Returns the last _n_ elements from the list.
+    """
+    last: Int
+
+    """
+    Ordering options for Approvals returned from the connection.
+    """
+    orderBy: ApprovalOrder
+
+    """
+    Filtering options for Approvals returned from the connection.
+    """
+    where: ApprovalWhereInput
+  ): ApprovalConnection!
+  approvalRequests(
+    """
+    Returns the elements in the list that come after the specified cursor.
+    """
+    after: Cursor
+
+    """
+    Returns the first _n_ elements from the list.
+    """
+    first: Int
+
+    """
+    Returns the elements in the list that come before the specified cursor.
+    """
+    before: Cursor
+
+    """
+    Returns the last _n_ elements from the list.
+    """
+    last: Int
+
+    """
+    Ordering options for ApprovalRequests returned from the connection.
+    """
+    orderBy: [ApprovalRequestOrder!]
+
+    """
+    Filtering options for ApprovalRequests returned from the connection.
+    """
+    where: ApprovalRequestWhereInput
+  ): ApprovalRequestConnection!
+  eventExposures(
+    """
+    Returns the elements in the list that come after the specified cursor.
+    """
+    after: Cursor
+
+    """
+    Returns the first _n_ elements from the list.
+    """
+    first: Int
+
+    """
+    Returns the elements in the list that come before the specified cursor.
+    """
+    before: Cursor
+
+    """
+    Returns the last _n_ elements from the list.
+    """
+    last: Int
+
+    """
+    Filtering options for EventExposures returned from the connection.
+    """
+    where: EventExposureWhereInput
+  ): EventExposureConnection!
   eventSubscriptions(
     """
     Returns the elements in the list that come after the specified cursor.
@@ -1326,6 +2822,10 @@ type Team implements Node {
   group: String!
   createdAt: Time!
   type: TeamType!
+  """
+  Team contact email address
+  """
+  contactEmail: String
   applications(
     """
     Returns the elements in the list that come after the specified cursor.
@@ -1486,6 +2986,24 @@ input TeamWhereInput {
   typeIn: [TeamType!]
   typeNotIn: [TeamType!]
   """
+  contact_email field predicates
+  """
+  contactEmail: String
+  contactEmailNEQ: String
+  contactEmailIn: [String!]
+  contactEmailNotIn: [String!]
+  contactEmailGT: String
+  contactEmailGTE: String
+  contactEmailLT: String
+  contactEmailLTE: String
+  contactEmailContains: String
+  contactEmailHasPrefix: String
+  contactEmailHasSuffix: String
+  contactEmailIsNil: Boolean
+  contactEmailNotNil: Boolean
+  contactEmailEqualFold: String
+  contactEmailContainsFold: String
+  """
   applications edge predicates
   """
   hasApplications: Boolean
@@ -1496,6 +3014,18 @@ The builtin Time type
 """
 scalar Time
 """
+UpdateApiExposureInput is used for update ApiExposure object.
+Input was generated by ent.
+"""
+input UpdateApiExposureInput {
+  type: String
+  basepath: String
+  ownerID: ID
+  addSubscriptionIDs: [ID!]
+  removeSubscriptionIDs: [ID!]
+  clearSubscriptions: Boolean
+}
+"""
 UpdateApiSubscriptionInput is used for update ApiSubscription object.
 Input was generated by ent.
 """
@@ -1503,6 +3033,45 @@ input UpdateApiSubscriptionInput {
   type: String
   basepath: String
   ownerID: ID
+  targetID: ID
+  addApprovalRequestIDs: [ID!]
+  removeApprovalRequestIDs: [ID!]
+  clearApprovalRequests: Boolean
+  approvalID: ID
+  clearApproval: Boolean
+}
+"""
+UpdateApprovalRequestInput is used for update ApprovalRequest object.
+Input was generated by ent.
+"""
+input UpdateApprovalRequestInput {
+  status: ApprovalRequestStatus
+  subscriptionType: ApprovalRequestSubscriptionType
+  resolvedAt: Time
+  clearResolvedAt: Boolean
+  """
+  Optional comment provided when granting/rejecting (e.g., 'LGTM')
+  """
+  comment: String
+  clearComment: Boolean
+  apiSubscriptionID: ID
+  clearAPISubscription: Boolean
+  eventSubscriptionID: ID
+  clearEventSubscription: Boolean
+  approvalID: ID
+  clearApproval: Boolean
+}
+"""
+UpdateEventExposureInput is used for update EventExposure object.
+Input was generated by ent.
+"""
+input UpdateEventExposureInput {
+  type: String
+  eventtype: String
+  ownerID: ID
+  addSubscriptionIDs: [ID!]
+  removeSubscriptionIDs: [ID!]
+  clearSubscriptions: Boolean
 }
 """
 UpdateEventSubscriptionInput is used for update EventSubscription object.
@@ -1512,12 +3081,56 @@ input UpdateEventSubscriptionInput {
   type: String
   eventtype: String
   ownerID: ID
+  targetID: ID
+  addApprovalRequestIDs: [ID!]
+  removeApprovalRequestIDs: [ID!]
+  clearApprovalRequests: Boolean
+  approvalID: ID
+  clearApproval: Boolean
 }
 `, BuiltIn: false},
-	{Name: "../../mutate.graphql", Input: `type Mutation {
-    createTeam(input: CreateTeamInput!): Team!
+	{Name: "../../mutate.graphql", Input: `enum ApprovalAction {
+    GRANT
+    REJECT
+}
 
+"""
+Actions for transitioning an existing Approval's status.
+GRANT: REJECTED -> GRANTED (re-approve a rejected approval)
+REJECT: GRANTED -> REJECTED (revoke an approval)
+PAUSE: GRANTED -> PAUSED (temporarily suspend access)
+RESUME: PAUSED -> GRANTED (restore paused access)
+"""
+enum ApprovalTransitionAction {
+    GRANT
+    REJECT
+    PAUSE
+    RESUME
+}
+
+type Mutation {
+    createTeam(input: CreateTeamInput!): Team!
     deleteTeam(id: ID!): ID!
-}`, BuiltIn: false},
+
+    """
+    Transition an ApprovalRequest from PENDING to GRANTED or REJECTED.
+    Only the team that owns the target exposure can perform this action.
+    If GRANT: creates/updates the Approval for the subscription.
+    If REJECT: no Approval is created, subscription remains unapproved.
+    Optional comment can be provided (e.g., "LGTM", "Rejected due to policy violation").
+    """
+    transitionApprovalRequest(id: ID!, action: ApprovalAction!, comment: String): ApprovalRequest!
+
+    """
+    Transition an existing Approval's status.
+    Valid transitions:
+    - GRANTED -> REJECTED (action: REJECT)
+    - REJECTED -> GRANTED (action: GRANT)
+    - GRANTED -> PAUSED (action: PAUSE)
+    - PAUSED -> GRANTED (action: RESUME)
+    """
+    transitionApproval(id: ID!, action: ApprovalTransitionAction!): Approval!
+}
+`, BuiltIn: false},
 }
 var parsedSchema = gqlparser.MustLoadSchema(sources...)

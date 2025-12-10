@@ -1,1 +1,179 @@
 @import "tailwindcss";
+
+:root {
+  /* Telekom-inspired colors */
+  --color-magenta: #e20074;
+  --color-magenta-hover: #cb0068;
+  --color-magenta-light: #fce4ef;
+
+  /* Light mode */
+  --color-bg-primary: #ffffff;
+  --color-bg-secondary: #f4f4f9;
+  --color-bg-tertiary: #e8e8ed;
+  --color-bg-card: #ffffff;
+
+  --color-text-primary: #1a1a1a;
+  --color-text-secondary: #6b6b6b;
+  --color-text-muted: #9b9b9b;
+
+  --color-border: #e0e0e0;
+  --color-border-hover: #c0c0c0;
+
+  /* Status colors */
+  --color-success: #00a651;
+  --color-success-bg: #e6f7ed;
+  --color-warning: #f0ad4e;
+  --color-warning-bg: #fef7e6;
+  --color-error: #dc3545;
+  --color-error-bg: #fdeaea;
+  --color-info: #0088cc;
+  --color-info-bg: #e6f4fa;
+
+  /* Accent colors for subscriptions/exposures */
+  --color-api: #6366f1;
+  --color-api-bg: #eef2ff;
+  --color-event: #10b981;
+  --color-event-bg: #ecfdf5;
+  --color-api-exposure: #8b5cf6;
+  --color-api-exposure-bg: #f3e8ff;
+  --color-event-exposure: #f97316;
+  --color-event-exposure-bg: #fff7ed;
+}
+
+.dark {
+  --color-bg-primary: #0d0d0d;
+  --color-bg-secondary: #1a1a1a;
+  --color-bg-tertiary: #262626;
+  --color-bg-card: #1f1f1f;
+
+  --color-text-primary: #f5f5f5;
+  --color-text-secondary: #a3a3a3;
+  --color-text-muted: #737373;
+
+  --color-border: #333333;
+  --color-border-hover: #444444;
+
+  /* Status colors - dark mode */
+  --color-success: #22c55e;
+  --color-success-bg: #14532d;
+  --color-warning: #fbbf24;
+  --color-warning-bg: #713f12;
+  --color-error: #ef4444;
+  --color-error-bg: #7f1d1d;
+  --color-info: #38bdf8;
+  --color-info-bg: #0c4a6e;
+
+  /* Accent colors - dark mode */
+  --color-api: #818cf8;
+  --color-api-bg: #312e81;
+  --color-event: #34d399;
+  --color-event-bg: #064e3b;
+  --color-api-exposure: #a78bfa;
+  --color-api-exposure-bg: #4c1d95;
+  --color-event-exposure: #fb923c;
+  --color-event-exposure-bg: #7c2d12;
+
+  --color-magenta-light: #4a0d2e;
+}
+
+body {
+  background-color: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Custom utility classes */
+.bg-primary { background-color: var(--color-bg-primary); }
+.bg-secondary { background-color: var(--color-bg-secondary); }
+.bg-tertiary { background-color: var(--color-bg-tertiary); }
+.bg-card { background-color: var(--color-bg-card); }
+
+.text-primary { color: var(--color-text-primary); }
+.text-secondary { color: var(--color-text-secondary); }
+.text-muted { color: var(--color-text-muted); }
+
+.border-default { border-color: var(--color-border); }
+
+.bg-magenta { background-color: var(--color-magenta); }
+.text-magenta { color: var(--color-magenta); }
+.hover\:bg-magenta-hover:hover { background-color: var(--color-magenta-hover); }
+
+/* Card styling */
+.card {
+  background-color: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover {
+  border-color: var(--color-border-hover);
+}
+
+/* Button base */
+.btn-magenta {
+  background-color: var(--color-magenta);
+  color: white;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  font-weight: 500;
+  transition: background-color 0.2s ease;
+}
+
+.btn-magenta:hover {
+  background-color: var(--color-magenta-hover);
+}
+
+/* Status badge utilities */
+.status-approved {
+  background-color: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.status-pending {
+  background-color: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.status-rejected {
+  background-color: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+/* Subscription type badges */
+.badge-api {
+  background-color: var(--color-api-bg);
+  color: var(--color-api);
+}
+
+.badge-event {
+  background-color: var(--color-event-bg);
+  color: var(--color-event);
+}
+
+.badge-api-exposure {
+  background-color: var(--color-api-exposure-bg);
+  color: var(--color-api-exposure);
+}
+
+.badge-event-exposure {
+  background-color: var(--color-event-exposure-bg);
+  color: var(--color-event-exposure);
+}
+
+/* Deep link highlight animation */
+.deep-link-highlight {
+  animation: highlight-pulse 2s ease-out;
+}
+
+@keyframes highlight-pulse {
+  0% {
+    box-shadow: 0 0 0 0 var(--color-magenta);
+  }
+  20% {
+    box-shadow: 0 0 0 4px var(--color-magenta);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}

@@ -25,6 +25,8 @@ type Application struct {
 	ClientId string `json:"clientId,omitempty"`
 	// ClientSecret holds the value of the "clientSecret" field.
 	ClientSecret string `json:"clientSecret,omitempty"`
+	// External application identifier (e.g., appid-123456)
+	AppID *string `json:"app_id,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ApplicationQuery when eager-loading is set.
 	Edges             ApplicationEdges `json:"edges"`
@@ -40,14 +42,20 @@ type ApplicationEdges struct {
 	SubscribedApis []*ApiSubscription `json:"subscribed_apis,omitempty"`
 	// SubscribedEvents holds the value of the subscribed_events edge.
 	SubscribedEvents []*EventSubscription `json:"subscribed_events,omitempty"`
+	// ExposedApis holds the value of the exposed_apis edge.
+	ExposedApis []*ApiExposure `json:"exposed_apis,omitempty"`
+	// ExposedEvents holds the value of the exposed_events edge.
+	ExposedEvents []*EventExposure `json:"exposed_events,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [3]bool
+	loadedTypes [5]bool
 	// totalCount holds the count of the edges above.
-	totalCount [3]map[string]int
+	totalCount [5]map[string]int
 
 	namedSubscribedApis   map[string][]*ApiSubscription
 	namedSubscribedEvents map[string][]*EventSubscription
+	namedExposedApis      map[string][]*ApiExposure
+	namedExposedEvents    map[string][]*EventExposure
 }
 
 // OwnerOrErr returns the Owner value or an error if the edge
@@ -79,6 +87,24 @@ func (e ApplicationEdges) SubscribedEventsOrErr() ([]*EventSubscription, error) 
 	return nil, &NotLoadedError{edge: "subscribed_events"}
 }
 
+// ExposedApisOrErr returns the ExposedApis value or an error if the edge
+// was not loaded in eager-loading.
+func (e ApplicationEdges) ExposedApisOrErr() ([]*ApiExposure, error) {
+	if e.loadedTypes[3] {
+		return e.ExposedApis, nil
+	}
+	return nil, &NotLoadedError{edge: "exposed_apis"}
+}
+
+// ExposedEventsOrErr returns the ExposedEvents value or an error if the edge
+// was not loaded in eager-loading.
+func (e ApplicationEdges) ExposedEventsOrErr() ([]*EventExposure, error) {
+	if e.loadedTypes[4] {
+		return e.ExposedEvents, nil
+	}
+	return nil, &NotLoadedError{edge: "exposed_events"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*Application) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
@@ -86,7 +112,7 @@ func (*Application) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case application.FieldID:
 			values[i] = new(sql.NullInt64)
-		case application.FieldName, application.FieldZone, application.FieldClientId, application.FieldClientSecret:
+		case application.FieldName, application.FieldZone, application.FieldClientId, application.FieldClientSecret, application.FieldAppID:
 			values[i] = new(sql.NullString)
 		case application.ForeignKeys[0]: // team_applications
 			values[i] = new(sql.NullInt64)
@@ -135,6 +161,13 @@ func (_m *Application) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.ClientSecret = value.String
 			}
+		case application.FieldAppID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field app_id", values[i])
+			} else if value.Valid {
+				_m.AppID = new(string)
+				*_m.AppID = value.String
+			}
 		case application.ForeignKeys[0]:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for edge-field team_applications", value)
@@ -168,6 +201,16 @@ func (_m *Application) QuerySubscribedApis() *ApiSubscriptionQuery {
 // QuerySubscribedEvents queries the "subscribed_events" edge of the Application entity.
 func (_m *Application) QuerySubscribedEvents() *EventSubscriptionQuery {
 	return NewApplicationClient(_m.config).QuerySubscribedEvents(_m)
+}
+
+// QueryExposedApis queries the "exposed_apis" edge of the Application entity.
+func (_m *Application) QueryExposedApis() *ApiExposureQuery {
+	return NewApplicationClient(_m.config).QueryExposedApis(_m)
+}
+
+// QueryExposedEvents queries the "exposed_events" edge of the Application entity.
+func (_m *Application) QueryExposedEvents() *EventExposureQuery {
+	return NewApplicationClient(_m.config).QueryExposedEvents(_m)
 }
 
 // Update returns a builder for updating this Application.
@@ -204,6 +247,11 @@ func (_m *Application) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("clientSecret=")
 	builder.WriteString(_m.ClientSecret)
+	builder.WriteString(", ")
+	if v := _m.AppID; v != nil {
+		builder.WriteString("app_id=")
+		builder.WriteString(*v)
+	}
 	builder.WriteByte(')')
 	return builder.String()
 }
@@ -253,6 +301,54 @@ func (_m *Application) appendNamedSubscribedEvents(name string, edges ...*EventS
 		_m.Edges.namedSubscribedEvents[name] = []*EventSubscription{}
 	} else {
 		_m.Edges.namedSubscribedEvents[name] = append(_m.Edges.namedSubscribedEvents[name], edges...)
+	}
+}
+
+// NamedExposedApis returns the ExposedApis named value or an error if the edge was not
+// loaded in eager-loading with this name.
+func (_m *Application) NamedExposedApis(name string) ([]*ApiExposure, error) {
+	if _m.Edges.namedExposedApis == nil {
+		return nil, &NotLoadedError{edge: name}
+	}
+	nodes, ok := _m.Edges.namedExposedApis[name]
+	if !ok {
+		return nil, &NotLoadedError{edge: name}
+	}
+	return nodes, nil
+}
+
+func (_m *Application) appendNamedExposedApis(name string, edges ...*ApiExposure) {
+	if _m.Edges.namedExposedApis == nil {
+		_m.Edges.namedExposedApis = make(map[string][]*ApiExposure)
+	}
+	if len(edges) == 0 {
+		_m.Edges.namedExposedApis[name] = []*ApiExposure{}
+	} else {
+		_m.Edges.namedExposedApis[name] = append(_m.Edges.namedExposedApis[name], edges...)
+	}
+}
+
+// NamedExposedEvents returns the ExposedEvents named value or an error if the edge was not
+// loaded in eager-loading with this name.
+func (_m *Application) NamedExposedEvents(name string) ([]*EventExposure, error) {
+	if _m.Edges.namedExposedEvents == nil {
+		return nil, &NotLoadedError{edge: name}
+	}
+	nodes, ok := _m.Edges.namedExposedEvents[name]
+	if !ok {
+		return nil, &NotLoadedError{edge: name}
+	}
+	return nodes, nil
+}
+
+func (_m *Application) appendNamedExposedEvents(name string, edges ...*EventExposure) {
+	if _m.Edges.namedExposedEvents == nil {
+		_m.Edges.namedExposedEvents = make(map[string][]*EventExposure)
+	}
+	if len(edges) == 0 {
+		_m.Edges.namedExposedEvents[name] = []*EventExposure{}
+	} else {
+		_m.Edges.namedExposedEvents[name] = append(_m.Edges.namedExposedEvents[name], edges...)
 	}
 }
 

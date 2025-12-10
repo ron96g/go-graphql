@@ -11,6 +11,9 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/ron96g/go-graphql/ent/application"
+	"github.com/ron96g/go-graphql/ent/approval"
+	"github.com/ron96g/go-graphql/ent/approvalrequest"
+	"github.com/ron96g/go-graphql/ent/eventexposure"
 	"github.com/ron96g/go-graphql/ent/eventsubscription"
 	"github.com/ron96g/go-graphql/ent/predicate"
 )
@@ -67,6 +70,51 @@ func (_u *EventSubscriptionUpdate) SetOwner(v *Application) *EventSubscriptionUp
 	return _u.SetOwnerID(v.ID)
 }
 
+// SetTargetID sets the "target" edge to the EventExposure entity by ID.
+func (_u *EventSubscriptionUpdate) SetTargetID(id int) *EventSubscriptionUpdate {
+	_u.mutation.SetTargetID(id)
+	return _u
+}
+
+// SetTarget sets the "target" edge to the EventExposure entity.
+func (_u *EventSubscriptionUpdate) SetTarget(v *EventExposure) *EventSubscriptionUpdate {
+	return _u.SetTargetID(v.ID)
+}
+
+// AddApprovalRequestIDs adds the "approval_requests" edge to the ApprovalRequest entity by IDs.
+func (_u *EventSubscriptionUpdate) AddApprovalRequestIDs(ids ...int) *EventSubscriptionUpdate {
+	_u.mutation.AddApprovalRequestIDs(ids...)
+	return _u
+}
+
+// AddApprovalRequests adds the "approval_requests" edges to the ApprovalRequest entity.
+func (_u *EventSubscriptionUpdate) AddApprovalRequests(v ...*ApprovalRequest) *EventSubscriptionUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddApprovalRequestIDs(ids...)
+}
+
+// SetApprovalID sets the "approval" edge to the Approval entity by ID.
+func (_u *EventSubscriptionUpdate) SetApprovalID(id int) *EventSubscriptionUpdate {
+	_u.mutation.SetApprovalID(id)
+	return _u
+}
+
+// SetNillableApprovalID sets the "approval" edge to the Approval entity by ID if the given value is not nil.
+func (_u *EventSubscriptionUpdate) SetNillableApprovalID(id *int) *EventSubscriptionUpdate {
+	if id != nil {
+		_u = _u.SetApprovalID(*id)
+	}
+	return _u
+}
+
+// SetApproval sets the "approval" edge to the Approval entity.
+func (_u *EventSubscriptionUpdate) SetApproval(v *Approval) *EventSubscriptionUpdate {
+	return _u.SetApprovalID(v.ID)
+}
+
 // Mutation returns the EventSubscriptionMutation object of the builder.
 func (_u *EventSubscriptionUpdate) Mutation() *EventSubscriptionMutation {
 	return _u.mutation
@@ -75,6 +123,39 @@ func (_u *EventSubscriptionUpdate) Mutation() *EventSubscriptionMutation {
 // ClearOwner clears the "owner" edge to the Application entity.
 func (_u *EventSubscriptionUpdate) ClearOwner() *EventSubscriptionUpdate {
 	_u.mutation.ClearOwner()
+	return _u
+}
+
+// ClearTarget clears the "target" edge to the EventExposure entity.
+func (_u *EventSubscriptionUpdate) ClearTarget() *EventSubscriptionUpdate {
+	_u.mutation.ClearTarget()
+	return _u
+}
+
+// ClearApprovalRequests clears all "approval_requests" edges to the ApprovalRequest entity.
+func (_u *EventSubscriptionUpdate) ClearApprovalRequests() *EventSubscriptionUpdate {
+	_u.mutation.ClearApprovalRequests()
+	return _u
+}
+
+// RemoveApprovalRequestIDs removes the "approval_requests" edge to ApprovalRequest entities by IDs.
+func (_u *EventSubscriptionUpdate) RemoveApprovalRequestIDs(ids ...int) *EventSubscriptionUpdate {
+	_u.mutation.RemoveApprovalRequestIDs(ids...)
+	return _u
+}
+
+// RemoveApprovalRequests removes "approval_requests" edges to ApprovalRequest entities.
+func (_u *EventSubscriptionUpdate) RemoveApprovalRequests(v ...*ApprovalRequest) *EventSubscriptionUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveApprovalRequestIDs(ids...)
+}
+
+// ClearApproval clears the "approval" edge to the Approval entity.
+func (_u *EventSubscriptionUpdate) ClearApproval() *EventSubscriptionUpdate {
+	_u.mutation.ClearApproval()
 	return _u
 }
 
@@ -109,6 +190,9 @@ func (_u *EventSubscriptionUpdate) ExecX(ctx context.Context) {
 func (_u *EventSubscriptionUpdate) check() error {
 	if _u.mutation.OwnerCleared() && len(_u.mutation.OwnerIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "EventSubscription.owner"`)
+	}
+	if _u.mutation.TargetCleared() && len(_u.mutation.TargetIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "EventSubscription.target"`)
 	}
 	return nil
 }
@@ -153,6 +237,109 @@ func (_u *EventSubscriptionUpdate) sqlSave(ctx context.Context) (_node int, err 
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(application.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.TargetCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   eventsubscription.TargetTable,
+			Columns: []string{eventsubscription.TargetColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(eventexposure.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.TargetIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   eventsubscription.TargetTable,
+			Columns: []string{eventsubscription.TargetColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(eventexposure.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ApprovalRequestsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   eventsubscription.ApprovalRequestsTable,
+			Columns: []string{eventsubscription.ApprovalRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(approvalrequest.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedApprovalRequestsIDs(); len(nodes) > 0 && !_u.mutation.ApprovalRequestsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   eventsubscription.ApprovalRequestsTable,
+			Columns: []string{eventsubscription.ApprovalRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(approvalrequest.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ApprovalRequestsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   eventsubscription.ApprovalRequestsTable,
+			Columns: []string{eventsubscription.ApprovalRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(approvalrequest.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ApprovalCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   eventsubscription.ApprovalTable,
+			Columns: []string{eventsubscription.ApprovalColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(approval.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ApprovalIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   eventsubscription.ApprovalTable,
+			Columns: []string{eventsubscription.ApprovalColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(approval.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -219,6 +406,51 @@ func (_u *EventSubscriptionUpdateOne) SetOwner(v *Application) *EventSubscriptio
 	return _u.SetOwnerID(v.ID)
 }
 
+// SetTargetID sets the "target" edge to the EventExposure entity by ID.
+func (_u *EventSubscriptionUpdateOne) SetTargetID(id int) *EventSubscriptionUpdateOne {
+	_u.mutation.SetTargetID(id)
+	return _u
+}
+
+// SetTarget sets the "target" edge to the EventExposure entity.
+func (_u *EventSubscriptionUpdateOne) SetTarget(v *EventExposure) *EventSubscriptionUpdateOne {
+	return _u.SetTargetID(v.ID)
+}
+
+// AddApprovalRequestIDs adds the "approval_requests" edge to the ApprovalRequest entity by IDs.
+func (_u *EventSubscriptionUpdateOne) AddApprovalRequestIDs(ids ...int) *EventSubscriptionUpdateOne {
+	_u.mutation.AddApprovalRequestIDs(ids...)
+	return _u
+}
+
+// AddApprovalRequests adds the "approval_requests" edges to the ApprovalRequest entity.
+func (_u *EventSubscriptionUpdateOne) AddApprovalRequests(v ...*ApprovalRequest) *EventSubscriptionUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddApprovalRequestIDs(ids...)
+}
+
+// SetApprovalID sets the "approval" edge to the Approval entity by ID.
+func (_u *EventSubscriptionUpdateOne) SetApprovalID(id int) *EventSubscriptionUpdateOne {
+	_u.mutation.SetApprovalID(id)
+	return _u
+}
+
+// SetNillableApprovalID sets the "approval" edge to the Approval entity by ID if the given value is not nil.
+func (_u *EventSubscriptionUpdateOne) SetNillableApprovalID(id *int) *EventSubscriptionUpdateOne {
+	if id != nil {
+		_u = _u.SetApprovalID(*id)
+	}
+	return _u
+}
+
+// SetApproval sets the "approval" edge to the Approval entity.
+func (_u *EventSubscriptionUpdateOne) SetApproval(v *Approval) *EventSubscriptionUpdateOne {
+	return _u.SetApprovalID(v.ID)
+}
+
 // Mutation returns the EventSubscriptionMutation object of the builder.
 func (_u *EventSubscriptionUpdateOne) Mutation() *EventSubscriptionMutation {
 	return _u.mutation
@@ -227,6 +459,39 @@ func (_u *EventSubscriptionUpdateOne) Mutation() *EventSubscriptionMutation {
 // ClearOwner clears the "owner" edge to the Application entity.
 func (_u *EventSubscriptionUpdateOne) ClearOwner() *EventSubscriptionUpdateOne {
 	_u.mutation.ClearOwner()
+	return _u
+}
+
+// ClearTarget clears the "target" edge to the EventExposure entity.
+func (_u *EventSubscriptionUpdateOne) ClearTarget() *EventSubscriptionUpdateOne {
+	_u.mutation.ClearTarget()
+	return _u
+}
+
+// ClearApprovalRequests clears all "approval_requests" edges to the ApprovalRequest entity.
+func (_u *EventSubscriptionUpdateOne) ClearApprovalRequests() *EventSubscriptionUpdateOne {
+	_u.mutation.ClearApprovalRequests()
+	return _u
+}
+
+// RemoveApprovalRequestIDs removes the "approval_requests" edge to ApprovalRequest entities by IDs.
+func (_u *EventSubscriptionUpdateOne) RemoveApprovalRequestIDs(ids ...int) *EventSubscriptionUpdateOne {
+	_u.mutation.RemoveApprovalRequestIDs(ids...)
+	return _u
+}
+
+// RemoveApprovalRequests removes "approval_requests" edges to ApprovalRequest entities.
+func (_u *EventSubscriptionUpdateOne) RemoveApprovalRequests(v ...*ApprovalRequest) *EventSubscriptionUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveApprovalRequestIDs(ids...)
+}
+
+// ClearApproval clears the "approval" edge to the Approval entity.
+func (_u *EventSubscriptionUpdateOne) ClearApproval() *EventSubscriptionUpdateOne {
+	_u.mutation.ClearApproval()
 	return _u
 }
 
@@ -274,6 +539,9 @@ func (_u *EventSubscriptionUpdateOne) ExecX(ctx context.Context) {
 func (_u *EventSubscriptionUpdateOne) check() error {
 	if _u.mutation.OwnerCleared() && len(_u.mutation.OwnerIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "EventSubscription.owner"`)
+	}
+	if _u.mutation.TargetCleared() && len(_u.mutation.TargetIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "EventSubscription.target"`)
 	}
 	return nil
 }
@@ -335,6 +603,109 @@ func (_u *EventSubscriptionUpdateOne) sqlSave(ctx context.Context) (_node *Event
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(application.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.TargetCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   eventsubscription.TargetTable,
+			Columns: []string{eventsubscription.TargetColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(eventexposure.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.TargetIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   eventsubscription.TargetTable,
+			Columns: []string{eventsubscription.TargetColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(eventexposure.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ApprovalRequestsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   eventsubscription.ApprovalRequestsTable,
+			Columns: []string{eventsubscription.ApprovalRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(approvalrequest.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedApprovalRequestsIDs(); len(nodes) > 0 && !_u.mutation.ApprovalRequestsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   eventsubscription.ApprovalRequestsTable,
+			Columns: []string{eventsubscription.ApprovalRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(approvalrequest.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ApprovalRequestsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   eventsubscription.ApprovalRequestsTable,
+			Columns: []string{eventsubscription.ApprovalRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(approvalrequest.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ApprovalCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   eventsubscription.ApprovalTable,
+			Columns: []string{eventsubscription.ApprovalColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(approval.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ApprovalIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   eventsubscription.ApprovalTable,
+			Columns: []string{eventsubscription.ApprovalColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(approval.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

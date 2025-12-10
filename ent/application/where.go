@@ -73,6 +73,11 @@ func ClientSecret(v string) predicate.Application {
 	return predicate.Application(sql.FieldEQ(FieldClientSecret, v))
 }
 
+// AppID applies equality check predicate on the "app_id" field. It's identical to AppIDEQ.
+func AppID(v string) predicate.Application {
+	return predicate.Application(sql.FieldEQ(FieldAppID, v))
+}
+
 // NameEQ applies the EQ predicate on the "name" field.
 func NameEQ(v string) predicate.Application {
 	return predicate.Application(sql.FieldEQ(FieldName, v))
@@ -333,6 +338,81 @@ func ClientSecretContainsFold(v string) predicate.Application {
 	return predicate.Application(sql.FieldContainsFold(FieldClientSecret, v))
 }
 
+// AppIDEQ applies the EQ predicate on the "app_id" field.
+func AppIDEQ(v string) predicate.Application {
+	return predicate.Application(sql.FieldEQ(FieldAppID, v))
+}
+
+// AppIDNEQ applies the NEQ predicate on the "app_id" field.
+func AppIDNEQ(v string) predicate.Application {
+	return predicate.Application(sql.FieldNEQ(FieldAppID, v))
+}
+
+// AppIDIn applies the In predicate on the "app_id" field.
+func AppIDIn(vs ...string) predicate.Application {
+	return predicate.Application(sql.FieldIn(FieldAppID, vs...))
+}
+
+// AppIDNotIn applies the NotIn predicate on the "app_id" field.
+func AppIDNotIn(vs ...string) predicate.Application {
+	return predicate.Application(sql.FieldNotIn(FieldAppID, vs...))
+}
+
+// AppIDGT applies the GT predicate on the "app_id" field.
+func AppIDGT(v string) predicate.Application {
+	return predicate.Application(sql.FieldGT(FieldAppID, v))
+}
+
+// AppIDGTE applies the GTE predicate on the "app_id" field.
+func AppIDGTE(v string) predicate.Application {
+	return predicate.Application(sql.FieldGTE(FieldAppID, v))
+}
+
+// AppIDLT applies the LT predicate on the "app_id" field.
+func AppIDLT(v string) predicate.Application {
+	return predicate.Application(sql.FieldLT(FieldAppID, v))
+}
+
+// AppIDLTE applies the LTE predicate on the "app_id" field.
+func AppIDLTE(v string) predicate.Application {
+	return predicate.Application(sql.FieldLTE(FieldAppID, v))
+}
+
+// AppIDContains applies the Contains predicate on the "app_id" field.
+func AppIDContains(v string) predicate.Application {
+	return predicate.Application(sql.FieldContains(FieldAppID, v))
+}
+
+// AppIDHasPrefix applies the HasPrefix predicate on the "app_id" field.
+func AppIDHasPrefix(v string) predicate.Application {
+	return predicate.Application(sql.FieldHasPrefix(FieldAppID, v))
+}
+
+// AppIDHasSuffix applies the HasSuffix predicate on the "app_id" field.
+func AppIDHasSuffix(v string) predicate.Application {
+	return predicate.Application(sql.FieldHasSuffix(FieldAppID, v))
+}
+
+// AppIDIsNil applies the IsNil predicate on the "app_id" field.
+func AppIDIsNil() predicate.Application {
+	return predicate.Application(sql.FieldIsNull(FieldAppID))
+}
+
+// AppIDNotNil applies the NotNil predicate on the "app_id" field.
+func AppIDNotNil() predicate.Application {
+	return predicate.Application(sql.FieldNotNull(FieldAppID))
+}
+
+// AppIDEqualFold applies the EqualFold predicate on the "app_id" field.
+func AppIDEqualFold(v string) predicate.Application {
+	return predicate.Application(sql.FieldEqualFold(FieldAppID, v))
+}
+
+// AppIDContainsFold applies the ContainsFold predicate on the "app_id" field.
+func AppIDContainsFold(v string) predicate.Application {
+	return predicate.Application(sql.FieldContainsFold(FieldAppID, v))
+}
+
 // HasOwner applies the HasEdge predicate on the "owner" edge.
 func HasOwner() predicate.Application {
 	return predicate.Application(func(s *sql.Selector) {
@@ -394,6 +474,52 @@ func HasSubscribedEvents() predicate.Application {
 func HasSubscribedEventsWith(preds ...predicate.EventSubscription) predicate.Application {
 	return predicate.Application(func(s *sql.Selector) {
 		step := newSubscribedEventsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasExposedApis applies the HasEdge predicate on the "exposed_apis" edge.
+func HasExposedApis() predicate.Application {
+	return predicate.Application(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, ExposedApisTable, ExposedApisColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasExposedApisWith applies the HasEdge predicate on the "exposed_apis" edge with a given conditions (other predicates).
+func HasExposedApisWith(preds ...predicate.ApiExposure) predicate.Application {
+	return predicate.Application(func(s *sql.Selector) {
+		step := newExposedApisStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasExposedEvents applies the HasEdge predicate on the "exposed_events" edge.
+func HasExposedEvents() predicate.Application {
+	return predicate.Application(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, ExposedEventsTable, ExposedEventsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasExposedEventsWith applies the HasEdge predicate on the "exposed_events" edge with a given conditions (other predicates).
+func HasExposedEventsWith(preds ...predicate.EventExposure) predicate.Application {
+	return predicate.Application(func(s *sql.Selector) {
+		step := newExposedEventsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

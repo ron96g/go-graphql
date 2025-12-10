@@ -6,11 +6,23 @@ import (
 	"entgo.io/ent/dialect/sql"
 )
 
+// ApiExposure is the predicate function for apiexposure builders.
+type ApiExposure func(*sql.Selector)
+
 // ApiSubscription is the predicate function for apisubscription builders.
 type ApiSubscription func(*sql.Selector)
 
 // Application is the predicate function for application builders.
 type Application func(*sql.Selector)
+
+// Approval is the predicate function for approval builders.
+type Approval func(*sql.Selector)
+
+// ApprovalRequest is the predicate function for approvalrequest builders.
+type ApprovalRequest func(*sql.Selector)
+
+// EventExposure is the predicate function for eventexposure builders.
+type EventExposure func(*sql.Selector)
 
 // EventSubscription is the predicate function for eventsubscription builders.
 type EventSubscription func(*sql.Selector)

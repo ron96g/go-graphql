@@ -1,5 +1,42 @@
+enum ApprovalAction {
+    GRANT
+    REJECT
+}
+
+"""
+Actions for transitioning an existing Approval's status.
+GRANT: REJECTED -> GRANTED (re-approve a rejected approval)
+REJECT: GRANTED -> REJECTED (revoke an approval)
+PAUSE: GRANTED -> PAUSED (temporarily suspend access)
+RESUME: PAUSED -> GRANTED (restore paused access)
+"""
+enum ApprovalTransitionAction {
+    GRANT
+    REJECT
+    PAUSE
+    RESUME
+}
+
 type Mutation {
     createTeam(input: CreateTeamInput!): Team!
-
     deleteTeam(id: ID!): ID!
+
+    """
+    Transition an ApprovalRequest from PENDING to GRANTED or REJECTED.
+    Only the team that owns the target exposure can perform this action.
+    If GRANT: creates/updates the Approval for the subscription.
+    If REJECT: no Approval is created, subscription remains unapproved.
+    Optional comment can be provided (e.g., "LGTM", "Rejected due to policy violation").
+    """
+    transitionApprovalRequest(id: ID!, action: ApprovalAction!, comment: String): ApprovalRequest!
+
+    """
+    Transition an existing Approval's status.
+    Valid transitions:
+    - GRANTED -> REJECTED (action: REJECT)
+    - REJECTED -> GRANTED (action: GRANT)
+    - GRANTED -> PAUSED (action: PAUSE)
+    - PAUSED -> GRANTED (action: RESUME)
+    """
+    transitionApproval(id: ID!, action: ApprovalTransitionAction!): Approval!
 }

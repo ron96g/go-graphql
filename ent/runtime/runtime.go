@@ -2,7 +2,200 @@
 
 package runtime
 
-// The schema-stitching logic is generated in github.com/ron96g/go-graphql/ent/runtime.go
+import (
+	"context"
+	"time"
+
+	"github.com/ron96g/go-graphql/ent/apiexposure"
+	"github.com/ron96g/go-graphql/ent/apisubscription"
+	"github.com/ron96g/go-graphql/ent/application"
+	"github.com/ron96g/go-graphql/ent/approval"
+	"github.com/ron96g/go-graphql/ent/approvalrequest"
+	"github.com/ron96g/go-graphql/ent/eventexposure"
+	"github.com/ron96g/go-graphql/ent/eventsubscription"
+	"github.com/ron96g/go-graphql/ent/schema"
+	"github.com/ron96g/go-graphql/ent/team"
+
+	"entgo.io/ent"
+	"entgo.io/ent/privacy"
+)
+
+// The init function reads all schema descriptors with runtime code
+// (default values, validators, hooks and policies) and stitches it
+// to their package variables.
+func init() {
+	apiexposureMixin := schema.ApiExposure{}.Mixin()
+	apiexposure.Policy = privacy.NewPolicies(apiexposureMixin[0], schema.ApiExposure{})
+	apiexposure.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := apiexposure.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	apisubscriptionMixin := schema.ApiSubscription{}.Mixin()
+	apisubscription.Policy = privacy.NewPolicies(apisubscriptionMixin[0], schema.ApiSubscription{})
+	apisubscription.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := apisubscription.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	applicationMixin := schema.Application{}.Mixin()
+	application.Policy = privacy.NewPolicies(applicationMixin[0], schema.Application{})
+	application.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := application.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	applicationFields := schema.Application{}.Fields()
+	_ = applicationFields
+	// applicationDescName is the schema descriptor for name field.
+	applicationDescName := applicationFields[0].Descriptor()
+	// application.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	application.NameValidator = func() func(string) error {
+		validators := applicationDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+			validators[2].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// applicationDescZone is the schema descriptor for zone field.
+	applicationDescZone := applicationFields[1].Descriptor()
+	// application.ZoneValidator is a validator for the "zone" field. It is called by the builders before save.
+	application.ZoneValidator = applicationDescZone.Validators[0].(func(string) error)
+	// applicationDescClientId is the schema descriptor for clientId field.
+	applicationDescClientId := applicationFields[2].Descriptor()
+	// application.ClientIdValidator is a validator for the "clientId" field. It is called by the builders before save.
+	application.ClientIdValidator = applicationDescClientId.Validators[0].(func(string) error)
+	// applicationDescClientSecret is the schema descriptor for clientSecret field.
+	applicationDescClientSecret := applicationFields[3].Descriptor()
+	// application.ClientSecretValidator is a validator for the "clientSecret" field. It is called by the builders before save.
+	application.ClientSecretValidator = applicationDescClientSecret.Validators[0].(func(string) error)
+	approvalMixin := schema.Approval{}.Mixin()
+	approval.Policy = privacy.NewPolicies(approvalMixin[0], schema.Approval{})
+	approval.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := approval.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	approvalFields := schema.Approval{}.Fields()
+	_ = approvalFields
+	// approvalDescGrantedAt is the schema descriptor for granted_at field.
+	approvalDescGrantedAt := approvalFields[2].Descriptor()
+	// approval.DefaultGrantedAt holds the default value on creation for the granted_at field.
+	approval.DefaultGrantedAt = approvalDescGrantedAt.Default.(func() time.Time)
+	// approval.UpdateDefaultGrantedAt holds the default value on update for the granted_at field.
+	approval.UpdateDefaultGrantedAt = approvalDescGrantedAt.UpdateDefault.(func() time.Time)
+	approvalrequestMixin := schema.ApprovalRequest{}.Mixin()
+	approvalrequest.Policy = privacy.NewPolicies(approvalrequestMixin[0], schema.ApprovalRequest{})
+	approvalrequest.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := approvalrequest.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	approvalrequestFields := schema.ApprovalRequest{}.Fields()
+	_ = approvalrequestFields
+	// approvalrequestDescRequestedAt is the schema descriptor for requested_at field.
+	approvalrequestDescRequestedAt := approvalrequestFields[2].Descriptor()
+	// approvalrequest.DefaultRequestedAt holds the default value on creation for the requested_at field.
+	approvalrequest.DefaultRequestedAt = approvalrequestDescRequestedAt.Default.(func() time.Time)
+	eventexposureMixin := schema.EventExposure{}.Mixin()
+	eventexposure.Policy = privacy.NewPolicies(eventexposureMixin[0], schema.EventExposure{})
+	eventexposure.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := eventexposure.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	eventsubscriptionMixin := schema.EventSubscription{}.Mixin()
+	eventsubscription.Policy = privacy.NewPolicies(eventsubscriptionMixin[0], schema.EventSubscription{})
+	eventsubscription.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := eventsubscription.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	teamMixin := schema.Team{}.Mixin()
+	team.Policy = privacy.NewPolicies(teamMixin[0], schema.Team{})
+	team.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := team.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	teamFields := schema.Team{}.Fields()
+	_ = teamFields
+	// teamDescName is the schema descriptor for name field.
+	teamDescName := teamFields[0].Descriptor()
+	// team.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	team.NameValidator = func() func(string) error {
+		validators := teamDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+			validators[2].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// teamDescGroup is the schema descriptor for group field.
+	teamDescGroup := teamFields[1].Descriptor()
+	// team.GroupValidator is a validator for the "group" field. It is called by the builders before save.
+	team.GroupValidator = func() func(string) error {
+		validators := teamDescGroup.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+			validators[2].(func(string) error),
+		}
+		return func(group string) error {
+			for _, fn := range fns {
+				if err := fn(group); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// teamDescCreatedAt is the schema descriptor for created_at field.
+	teamDescCreatedAt := teamFields[2].Descriptor()
+	// team.DefaultCreatedAt holds the default value on creation for the created_at field.
+	team.DefaultCreatedAt = teamDescCreatedAt.Default.(func() time.Time)
+}
 
 const (
 	Version = "v0.14.5"                                         // Version of ent codegen.

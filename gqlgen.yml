@@ -14,6 +14,10 @@ resolver:
   filename_template: "{name}.resolvers.go"
   dir: internal/resolvers
 
+model:
+  filename: internal/resolvers/model/models.generated.go
+  package: model
+
 # gqlgen will search for any type names in the schema in these go packages
 # if they match it will use them, otherwise it will generate them.
 

@@ -5,14 +5,86 @@ package ent
 import (
 	"time"
 
+	"github.com/ron96g/go-graphql/ent/approvalrequest"
 	"github.com/ron96g/go-graphql/ent/team"
 )
 
+// CreateApiExposureInput represents a mutation input for creating apiexposures.
+type CreateApiExposureInput struct {
+	Type            string
+	BasePath        string
+	OwnerID         int
+	SubscriptionIDs []int
+}
+
+// Mutate applies the CreateApiExposureInput on the ApiExposureMutation builder.
+func (i *CreateApiExposureInput) Mutate(m *ApiExposureMutation) {
+	m.SetType(i.Type)
+	m.SetBasePath(i.BasePath)
+	m.SetOwnerID(i.OwnerID)
+	if v := i.SubscriptionIDs; len(v) > 0 {
+		m.AddSubscriptionIDs(v...)
+	}
+}
+
+// SetInput applies the change-set in the CreateApiExposureInput on the ApiExposureCreate builder.
+func (c *ApiExposureCreate) SetInput(i CreateApiExposureInput) *ApiExposureCreate {
+	i.Mutate(c.Mutation())
+	return c
+}
+
+// UpdateApiExposureInput represents a mutation input for updating apiexposures.
+type UpdateApiExposureInput struct {
+	Type                  *string
+	BasePath              *string
+	OwnerID               *int
+	ClearSubscriptions    bool
+	AddSubscriptionIDs    []int
+	RemoveSubscriptionIDs []int
+}
+
+// Mutate applies the UpdateApiExposureInput on the ApiExposureMutation builder.
+func (i *UpdateApiExposureInput) Mutate(m *ApiExposureMutation) {
+	if v := i.Type; v != nil {
+		m.SetType(*v)
+	}
+	if v := i.BasePath; v != nil {
+		m.SetBasePath(*v)
+	}
+	if v := i.OwnerID; v != nil {
+		m.SetOwnerID(*v)
+	}
+	if i.ClearSubscriptions {
+		m.ClearSubscriptions()
+	}
+	if v := i.AddSubscriptionIDs; len(v) > 0 {
+		m.AddSubscriptionIDs(v...)
+	}
+	if v := i.RemoveSubscriptionIDs; len(v) > 0 {
+		m.RemoveSubscriptionIDs(v...)
+	}
+}
+
+// SetInput applies the change-set in the UpdateApiExposureInput on the ApiExposureUpdate builder.
+func (c *ApiExposureUpdate) SetInput(i UpdateApiExposureInput) *ApiExposureUpdate {
+	i.Mutate(c.Mutation())
+	return c
+}
+
+// SetInput applies the change-set in the UpdateApiExposureInput on the ApiExposureUpdateOne builder.
+func (c *ApiExposureUpdateOne) SetInput(i UpdateApiExposureInput) *ApiExposureUpdateOne {
+	i.Mutate(c.Mutation())
+	return c
+}
+
 // CreateApiSubscriptionInput represents a mutation input for creating apisubscriptions.
 type CreateApiSubscriptionInput struct {
-	Type     string
-	BasePath string
-	OwnerID  int
+	Type               string
+	BasePath           string
+	OwnerID            int
+	TargetID           int
+	ApprovalRequestIDs []int
+	ApprovalID         *int
 }
 
 // Mutate applies the CreateApiSubscriptionInput on the ApiSubscriptionMutation builder.
@@ -20,6 +92,13 @@ func (i *CreateApiSubscriptionInput) Mutate(m *ApiSubscriptionMutation) {
 	m.SetType(i.Type)
 	m.SetBasePath(i.BasePath)
 	m.SetOwnerID(i.OwnerID)
+	m.SetTargetID(i.TargetID)
+	if v := i.ApprovalRequestIDs; len(v) > 0 {
+		m.AddApprovalRequestIDs(v...)
+	}
+	if v := i.ApprovalID; v != nil {
+		m.SetApprovalID(*v)
+	}
 }
 
 // SetInput applies the change-set in the CreateApiSubscriptionInput on the ApiSubscriptionCreate builder.
@@ -30,9 +109,15 @@ func (c *ApiSubscriptionCreate) SetInput(i CreateApiSubscriptionInput) *ApiSubsc
 
 // UpdateApiSubscriptionInput represents a mutation input for updating apisubscriptions.
 type UpdateApiSubscriptionInput struct {
-	Type     *string
-	BasePath *string
-	OwnerID  *int
+	Type                     *string
+	BasePath                 *string
+	OwnerID                  *int
+	TargetID                 *int
+	ClearApprovalRequests    bool
+	AddApprovalRequestIDs    []int
+	RemoveApprovalRequestIDs []int
+	ClearApproval            bool
+	ApprovalID               *int
 }
 
 // Mutate applies the UpdateApiSubscriptionInput on the ApiSubscriptionMutation builder.
@@ -45,6 +130,24 @@ func (i *UpdateApiSubscriptionInput) Mutate(m *ApiSubscriptionMutation) {
 	}
 	if v := i.OwnerID; v != nil {
 		m.SetOwnerID(*v)
+	}
+	if v := i.TargetID; v != nil {
+		m.SetTargetID(*v)
+	}
+	if i.ClearApprovalRequests {
+		m.ClearApprovalRequests()
+	}
+	if v := i.AddApprovalRequestIDs; len(v) > 0 {
+		m.AddApprovalRequestIDs(v...)
+	}
+	if v := i.RemoveApprovalRequestIDs; len(v) > 0 {
+		m.RemoveApprovalRequestIDs(v...)
+	}
+	if i.ClearApproval {
+		m.ClearApproval()
+	}
+	if v := i.ApprovalID; v != nil {
+		m.SetApprovalID(*v)
 	}
 }
 
@@ -60,11 +163,194 @@ func (c *ApiSubscriptionUpdateOne) SetInput(i UpdateApiSubscriptionInput) *ApiSu
 	return c
 }
 
+// CreateApprovalRequestInput represents a mutation input for creating approvalrequests.
+type CreateApprovalRequestInput struct {
+	Status              *approvalrequest.Status
+	SubscriptionType    approvalrequest.SubscriptionType
+	RequestedAt         *time.Time
+	ResolvedAt          *time.Time
+	Comment             *string
+	APISubscriptionID   *int
+	EventSubscriptionID *int
+	ApprovalID          *int
+}
+
+// Mutate applies the CreateApprovalRequestInput on the ApprovalRequestMutation builder.
+func (i *CreateApprovalRequestInput) Mutate(m *ApprovalRequestMutation) {
+	if v := i.Status; v != nil {
+		m.SetStatus(*v)
+	}
+	m.SetSubscriptionType(i.SubscriptionType)
+	if v := i.RequestedAt; v != nil {
+		m.SetRequestedAt(*v)
+	}
+	if v := i.ResolvedAt; v != nil {
+		m.SetResolvedAt(*v)
+	}
+	if v := i.Comment; v != nil {
+		m.SetComment(*v)
+	}
+	if v := i.APISubscriptionID; v != nil {
+		m.SetAPISubscriptionID(*v)
+	}
+	if v := i.EventSubscriptionID; v != nil {
+		m.SetEventSubscriptionID(*v)
+	}
+	if v := i.ApprovalID; v != nil {
+		m.SetApprovalID(*v)
+	}
+}
+
+// SetInput applies the change-set in the CreateApprovalRequestInput on the ApprovalRequestCreate builder.
+func (c *ApprovalRequestCreate) SetInput(i CreateApprovalRequestInput) *ApprovalRequestCreate {
+	i.Mutate(c.Mutation())
+	return c
+}
+
+// UpdateApprovalRequestInput represents a mutation input for updating approvalrequests.
+type UpdateApprovalRequestInput struct {
+	Status                 *approvalrequest.Status
+	SubscriptionType       *approvalrequest.SubscriptionType
+	ClearResolvedAt        bool
+	ResolvedAt             *time.Time
+	ClearComment           bool
+	Comment                *string
+	ClearAPISubscription   bool
+	APISubscriptionID      *int
+	ClearEventSubscription bool
+	EventSubscriptionID    *int
+	ClearApproval          bool
+	ApprovalID             *int
+}
+
+// Mutate applies the UpdateApprovalRequestInput on the ApprovalRequestMutation builder.
+func (i *UpdateApprovalRequestInput) Mutate(m *ApprovalRequestMutation) {
+	if v := i.Status; v != nil {
+		m.SetStatus(*v)
+	}
+	if v := i.SubscriptionType; v != nil {
+		m.SetSubscriptionType(*v)
+	}
+	if i.ClearResolvedAt {
+		m.ClearResolvedAt()
+	}
+	if v := i.ResolvedAt; v != nil {
+		m.SetResolvedAt(*v)
+	}
+	if i.ClearComment {
+		m.ClearComment()
+	}
+	if v := i.Comment; v != nil {
+		m.SetComment(*v)
+	}
+	if i.ClearAPISubscription {
+		m.ClearAPISubscription()
+	}
+	if v := i.APISubscriptionID; v != nil {
+		m.SetAPISubscriptionID(*v)
+	}
+	if i.ClearEventSubscription {
+		m.ClearEventSubscription()
+	}
+	if v := i.EventSubscriptionID; v != nil {
+		m.SetEventSubscriptionID(*v)
+	}
+	if i.ClearApproval {
+		m.ClearApproval()
+	}
+	if v := i.ApprovalID; v != nil {
+		m.SetApprovalID(*v)
+	}
+}
+
+// SetInput applies the change-set in the UpdateApprovalRequestInput on the ApprovalRequestUpdate builder.
+func (c *ApprovalRequestUpdate) SetInput(i UpdateApprovalRequestInput) *ApprovalRequestUpdate {
+	i.Mutate(c.Mutation())
+	return c
+}
+
+// SetInput applies the change-set in the UpdateApprovalRequestInput on the ApprovalRequestUpdateOne builder.
+func (c *ApprovalRequestUpdateOne) SetInput(i UpdateApprovalRequestInput) *ApprovalRequestUpdateOne {
+	i.Mutate(c.Mutation())
+	return c
+}
+
+// CreateEventExposureInput represents a mutation input for creating eventexposures.
+type CreateEventExposureInput struct {
+	Type            string
+	EventType       string
+	OwnerID         int
+	SubscriptionIDs []int
+}
+
+// Mutate applies the CreateEventExposureInput on the EventExposureMutation builder.
+func (i *CreateEventExposureInput) Mutate(m *EventExposureMutation) {
+	m.SetType(i.Type)
+	m.SetEventType(i.EventType)
+	m.SetOwnerID(i.OwnerID)
+	if v := i.SubscriptionIDs; len(v) > 0 {
+		m.AddSubscriptionIDs(v...)
+	}
+}
+
+// SetInput applies the change-set in the CreateEventExposureInput on the EventExposureCreate builder.
+func (c *EventExposureCreate) SetInput(i CreateEventExposureInput) *EventExposureCreate {
+	i.Mutate(c.Mutation())
+	return c
+}
+
+// UpdateEventExposureInput represents a mutation input for updating eventexposures.
+type UpdateEventExposureInput struct {
+	Type                  *string
+	EventType             *string
+	OwnerID               *int
+	ClearSubscriptions    bool
+	AddSubscriptionIDs    []int
+	RemoveSubscriptionIDs []int
+}
+
+// Mutate applies the UpdateEventExposureInput on the EventExposureMutation builder.
+func (i *UpdateEventExposureInput) Mutate(m *EventExposureMutation) {
+	if v := i.Type; v != nil {
+		m.SetType(*v)
+	}
+	if v := i.EventType; v != nil {
+		m.SetEventType(*v)
+	}
+	if v := i.OwnerID; v != nil {
+		m.SetOwnerID(*v)
+	}
+	if i.ClearSubscriptions {
+		m.ClearSubscriptions()
+	}
+	if v := i.AddSubscriptionIDs; len(v) > 0 {
+		m.AddSubscriptionIDs(v...)
+	}
+	if v := i.RemoveSubscriptionIDs; len(v) > 0 {
+		m.RemoveSubscriptionIDs(v...)
+	}
+}
+
+// SetInput applies the change-set in the UpdateEventExposureInput on the EventExposureUpdate builder.
+func (c *EventExposureUpdate) SetInput(i UpdateEventExposureInput) *EventExposureUpdate {
+	i.Mutate(c.Mutation())
+	return c
+}
+
+// SetInput applies the change-set in the UpdateEventExposureInput on the EventExposureUpdateOne builder.
+func (c *EventExposureUpdateOne) SetInput(i UpdateEventExposureInput) *EventExposureUpdateOne {
+	i.Mutate(c.Mutation())
+	return c
+}
+
 // CreateEventSubscriptionInput represents a mutation input for creating eventsubscriptions.
 type CreateEventSubscriptionInput struct {
-	Type      string
-	EventType string
-	OwnerID   int
+	Type               string
+	EventType          string
+	OwnerID            int
+	TargetID           int
+	ApprovalRequestIDs []int
+	ApprovalID         *int
 }
 
 // Mutate applies the CreateEventSubscriptionInput on the EventSubscriptionMutation builder.
@@ -72,6 +358,13 @@ func (i *CreateEventSubscriptionInput) Mutate(m *EventSubscriptionMutation) {
 	m.SetType(i.Type)
 	m.SetEventType(i.EventType)
 	m.SetOwnerID(i.OwnerID)
+	m.SetTargetID(i.TargetID)
+	if v := i.ApprovalRequestIDs; len(v) > 0 {
+		m.AddApprovalRequestIDs(v...)
+	}
+	if v := i.ApprovalID; v != nil {
+		m.SetApprovalID(*v)
+	}
 }
 
 // SetInput applies the change-set in the CreateEventSubscriptionInput on the EventSubscriptionCreate builder.
@@ -82,9 +375,15 @@ func (c *EventSubscriptionCreate) SetInput(i CreateEventSubscriptionInput) *Even
 
 // UpdateEventSubscriptionInput represents a mutation input for updating eventsubscriptions.
 type UpdateEventSubscriptionInput struct {
-	Type      *string
-	EventType *string
-	OwnerID   *int
+	Type                     *string
+	EventType                *string
+	OwnerID                  *int
+	TargetID                 *int
+	ClearApprovalRequests    bool
+	AddApprovalRequestIDs    []int
+	RemoveApprovalRequestIDs []int
+	ClearApproval            bool
+	ApprovalID               *int
 }
 
 // Mutate applies the UpdateEventSubscriptionInput on the EventSubscriptionMutation builder.
@@ -97,6 +396,24 @@ func (i *UpdateEventSubscriptionInput) Mutate(m *EventSubscriptionMutation) {
 	}
 	if v := i.OwnerID; v != nil {
 		m.SetOwnerID(*v)
+	}
+	if v := i.TargetID; v != nil {
+		m.SetTargetID(*v)
+	}
+	if i.ClearApprovalRequests {
+		m.ClearApprovalRequests()
+	}
+	if v := i.AddApprovalRequestIDs; len(v) > 0 {
+		m.AddApprovalRequestIDs(v...)
+	}
+	if v := i.RemoveApprovalRequestIDs; len(v) > 0 {
+		m.RemoveApprovalRequestIDs(v...)
+	}
+	if i.ClearApproval {
+		m.ClearApproval()
+	}
+	if v := i.ApprovalID; v != nil {
+		m.SetApprovalID(*v)
 	}
 }
 
@@ -118,6 +435,7 @@ type CreateTeamInput struct {
 	Group          string
 	CreatedAt      *time.Time
 	Type           *team.Type
+	ContactEmail   *string
 	ApplicationIDs []int
 }
 
@@ -130,6 +448,9 @@ func (i *CreateTeamInput) Mutate(m *TeamMutation) {
 	}
 	if v := i.Type; v != nil {
 		m.SetType(*v)
+	}
+	if v := i.ContactEmail; v != nil {
+		m.SetContactEmail(*v)
 	}
 	if v := i.ApplicationIDs; len(v) > 0 {
 		m.AddApplicationIDs(v...)

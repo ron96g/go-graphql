@@ -6,11 +6,20 @@ import (
 	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
+
+	privacymixin "github.com/ron96g/go-graphql/ent/schema/mixin"
 )
 
 // Application holds the schema definition for the Application entity.
 type Application struct {
 	ent.Schema
+}
+
+// Mixin adds shared mixins to the Application schema.
+func (Application) Mixin() []ent.Mixin {
+	return []ent.Mixin{
+		privacymixin.PrivacyMixin{},
+	}
 }
 
 // Fields of the Application.
@@ -29,6 +38,10 @@ func (Application) Fields() []ent.Field {
 			NotEmpty(),
 		field.Text("clientSecret").
 			NotEmpty(),
+		field.String("app_id").
+			Optional().
+			Nillable().
+			Comment("External application identifier (e.g., appid-123456)"),
 	}
 }
 
@@ -38,16 +51,15 @@ func (Application) Edges() []ent.Edge {
 		edge.From("owner", Team.Type).
 			Ref("applications").
 			Required().
-			Annotations().
 			Unique(),
 		edge.To("subscribed_apis", ApiSubscription.Type).
-			Annotations(
-				entgql.RelayConnection(),
-			),
+			Annotations(entgql.RelayConnection()),
 		edge.To("subscribed_events", EventSubscription.Type).
-			Annotations(
-				entgql.RelayConnection(),
-			),
+			Annotations(entgql.RelayConnection()),
+		edge.To("exposed_apis", ApiExposure.Type).
+			Annotations(entgql.RelayConnection()),
+		edge.To("exposed_events", EventExposure.Type).
+			Annotations(entgql.RelayConnection()),
 	}
 }
 
