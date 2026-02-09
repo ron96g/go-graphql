@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 
+	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/ron96g/go-graphql/ent/apiexposure"
@@ -21,6 +22,7 @@ type ApiSubscriptionCreate struct {
 	config
 	mutation *ApiSubscriptionMutation
 	hooks    []Hook
+	conflict []sql.ConflictOption
 }
 
 // SetType sets the "type" field.
@@ -163,6 +165,7 @@ func (_c *ApiSubscriptionCreate) createSpec() (*ApiSubscription, *sqlgraph.Creat
 		_node = &ApiSubscription{config: _c.config}
 		_spec = sqlgraph.NewCreateSpec(apisubscription.Table, sqlgraph.NewFieldSpec(apisubscription.FieldID, field.TypeInt))
 	)
+	_spec.OnConflict = _c.conflict
 	if value, ok := _c.mutation.GetType(); ok {
 		_spec.SetField(apisubscription.FieldType, field.TypeString, value)
 		_node.Type = value
@@ -240,11 +243,186 @@ func (_c *ApiSubscriptionCreate) createSpec() (*ApiSubscription, *sqlgraph.Creat
 	return _node, _spec
 }
 
+// OnConflict allows configuring the `ON CONFLICT` / `ON DUPLICATE KEY` clause
+// of the `INSERT` statement. For example:
+//
+//	client.ApiSubscription.Create().
+//		SetType(v).
+//		OnConflict(
+//			// Update the row with the new values
+//			// the was proposed for insertion.
+//			sql.ResolveWithNewValues(),
+//		).
+//		// Override some of the fields with custom
+//		// update values.
+//		Update(func(u *ent.ApiSubscriptionUpsert) {
+//			SetType(v+v).
+//		}).
+//		Exec(ctx)
+func (_c *ApiSubscriptionCreate) OnConflict(opts ...sql.ConflictOption) *ApiSubscriptionUpsertOne {
+	_c.conflict = opts
+	return &ApiSubscriptionUpsertOne{
+		create: _c,
+	}
+}
+
+// OnConflictColumns calls `OnConflict` and configures the columns
+// as conflict target. Using this option is equivalent to using:
+//
+//	client.ApiSubscription.Create().
+//		OnConflict(sql.ConflictColumns(columns...)).
+//		Exec(ctx)
+func (_c *ApiSubscriptionCreate) OnConflictColumns(columns ...string) *ApiSubscriptionUpsertOne {
+	_c.conflict = append(_c.conflict, sql.ConflictColumns(columns...))
+	return &ApiSubscriptionUpsertOne{
+		create: _c,
+	}
+}
+
+type (
+	// ApiSubscriptionUpsertOne is the builder for "upsert"-ing
+	//  one ApiSubscription node.
+	ApiSubscriptionUpsertOne struct {
+		create *ApiSubscriptionCreate
+	}
+
+	// ApiSubscriptionUpsert is the "OnConflict" setter.
+	ApiSubscriptionUpsert struct {
+		*sql.UpdateSet
+	}
+)
+
+// SetType sets the "type" field.
+func (u *ApiSubscriptionUpsert) SetType(v string) *ApiSubscriptionUpsert {
+	u.Set(apisubscription.FieldType, v)
+	return u
+}
+
+// UpdateType sets the "type" field to the value that was provided on create.
+func (u *ApiSubscriptionUpsert) UpdateType() *ApiSubscriptionUpsert {
+	u.SetExcluded(apisubscription.FieldType)
+	return u
+}
+
+// SetBasePath sets the "basePath" field.
+func (u *ApiSubscriptionUpsert) SetBasePath(v string) *ApiSubscriptionUpsert {
+	u.Set(apisubscription.FieldBasePath, v)
+	return u
+}
+
+// UpdateBasePath sets the "basePath" field to the value that was provided on create.
+func (u *ApiSubscriptionUpsert) UpdateBasePath() *ApiSubscriptionUpsert {
+	u.SetExcluded(apisubscription.FieldBasePath)
+	return u
+}
+
+// UpdateNewValues updates the mutable fields using the new values that were set on create.
+// Using this option is equivalent to using:
+//
+//	client.ApiSubscription.Create().
+//		OnConflict(
+//			sql.ResolveWithNewValues(),
+//		).
+//		Exec(ctx)
+func (u *ApiSubscriptionUpsertOne) UpdateNewValues() *ApiSubscriptionUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
+	return u
+}
+
+// Ignore sets each column to itself in case of conflict.
+// Using this option is equivalent to using:
+//
+//	client.ApiSubscription.Create().
+//	    OnConflict(sql.ResolveWithIgnore()).
+//	    Exec(ctx)
+func (u *ApiSubscriptionUpsertOne) Ignore() *ApiSubscriptionUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithIgnore())
+	return u
+}
+
+// DoNothing configures the conflict_action to `DO NOTHING`.
+// Supported only by SQLite and PostgreSQL.
+func (u *ApiSubscriptionUpsertOne) DoNothing() *ApiSubscriptionUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.DoNothing())
+	return u
+}
+
+// Update allows overriding fields `UPDATE` values. See the ApiSubscriptionCreate.OnConflict
+// documentation for more info.
+func (u *ApiSubscriptionUpsertOne) Update(set func(*ApiSubscriptionUpsert)) *ApiSubscriptionUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(update *sql.UpdateSet) {
+		set(&ApiSubscriptionUpsert{UpdateSet: update})
+	}))
+	return u
+}
+
+// SetType sets the "type" field.
+func (u *ApiSubscriptionUpsertOne) SetType(v string) *ApiSubscriptionUpsertOne {
+	return u.Update(func(s *ApiSubscriptionUpsert) {
+		s.SetType(v)
+	})
+}
+
+// UpdateType sets the "type" field to the value that was provided on create.
+func (u *ApiSubscriptionUpsertOne) UpdateType() *ApiSubscriptionUpsertOne {
+	return u.Update(func(s *ApiSubscriptionUpsert) {
+		s.UpdateType()
+	})
+}
+
+// SetBasePath sets the "basePath" field.
+func (u *ApiSubscriptionUpsertOne) SetBasePath(v string) *ApiSubscriptionUpsertOne {
+	return u.Update(func(s *ApiSubscriptionUpsert) {
+		s.SetBasePath(v)
+	})
+}
+
+// UpdateBasePath sets the "basePath" field to the value that was provided on create.
+func (u *ApiSubscriptionUpsertOne) UpdateBasePath() *ApiSubscriptionUpsertOne {
+	return u.Update(func(s *ApiSubscriptionUpsert) {
+		s.UpdateBasePath()
+	})
+}
+
+// Exec executes the query.
+func (u *ApiSubscriptionUpsertOne) Exec(ctx context.Context) error {
+	if len(u.create.conflict) == 0 {
+		return errors.New("ent: missing options for ApiSubscriptionCreate.OnConflict")
+	}
+	return u.create.Exec(ctx)
+}
+
+// ExecX is like Exec, but panics if an error occurs.
+func (u *ApiSubscriptionUpsertOne) ExecX(ctx context.Context) {
+	if err := u.create.Exec(ctx); err != nil {
+		panic(err)
+	}
+}
+
+// Exec executes the UPSERT query and returns the inserted/updated ID.
+func (u *ApiSubscriptionUpsertOne) ID(ctx context.Context) (id int, err error) {
+	node, err := u.create.Save(ctx)
+	if err != nil {
+		return id, err
+	}
+	return node.ID, nil
+}
+
+// IDX is like ID, but panics if an error occurs.
+func (u *ApiSubscriptionUpsertOne) IDX(ctx context.Context) int {
+	id, err := u.ID(ctx)
+	if err != nil {
+		panic(err)
+	}
+	return id
+}
+
 // ApiSubscriptionCreateBulk is the builder for creating many ApiSubscription entities in bulk.
 type ApiSubscriptionCreateBulk struct {
 	config
 	err      error
 	builders []*ApiSubscriptionCreate
+	conflict []sql.ConflictOption
 }
 
 // Save creates the ApiSubscription entities in the database.
@@ -273,6 +451,7 @@ func (_c *ApiSubscriptionCreateBulk) Save(ctx context.Context) ([]*ApiSubscripti
 					_, err = mutators[i+1].Mutate(root, _c.builders[i+1].mutation)
 				} else {
 					spec := &sqlgraph.BatchCreateSpec{Nodes: specs}
+					spec.OnConflict = _c.conflict
 					// Invoke the actual operation on the latest mutation in the chain.
 					if err = sqlgraph.BatchCreate(ctx, _c.driver, spec); err != nil {
 						if sqlgraph.IsConstraintError(err) {
@@ -323,6 +502,138 @@ func (_c *ApiSubscriptionCreateBulk) Exec(ctx context.Context) error {
 // ExecX is like Exec, but panics if an error occurs.
 func (_c *ApiSubscriptionCreateBulk) ExecX(ctx context.Context) {
 	if err := _c.Exec(ctx); err != nil {
+		panic(err)
+	}
+}
+
+// OnConflict allows configuring the `ON CONFLICT` / `ON DUPLICATE KEY` clause
+// of the `INSERT` statement. For example:
+//
+//	client.ApiSubscription.CreateBulk(builders...).
+//		OnConflict(
+//			// Update the row with the new values
+//			// the was proposed for insertion.
+//			sql.ResolveWithNewValues(),
+//		).
+//		// Override some of the fields with custom
+//		// update values.
+//		Update(func(u *ent.ApiSubscriptionUpsert) {
+//			SetType(v+v).
+//		}).
+//		Exec(ctx)
+func (_c *ApiSubscriptionCreateBulk) OnConflict(opts ...sql.ConflictOption) *ApiSubscriptionUpsertBulk {
+	_c.conflict = opts
+	return &ApiSubscriptionUpsertBulk{
+		create: _c,
+	}
+}
+
+// OnConflictColumns calls `OnConflict` and configures the columns
+// as conflict target. Using this option is equivalent to using:
+//
+//	client.ApiSubscription.Create().
+//		OnConflict(sql.ConflictColumns(columns...)).
+//		Exec(ctx)
+func (_c *ApiSubscriptionCreateBulk) OnConflictColumns(columns ...string) *ApiSubscriptionUpsertBulk {
+	_c.conflict = append(_c.conflict, sql.ConflictColumns(columns...))
+	return &ApiSubscriptionUpsertBulk{
+		create: _c,
+	}
+}
+
+// ApiSubscriptionUpsertBulk is the builder for "upsert"-ing
+// a bulk of ApiSubscription nodes.
+type ApiSubscriptionUpsertBulk struct {
+	create *ApiSubscriptionCreateBulk
+}
+
+// UpdateNewValues updates the mutable fields using the new values that
+// were set on create. Using this option is equivalent to using:
+//
+//	client.ApiSubscription.Create().
+//		OnConflict(
+//			sql.ResolveWithNewValues(),
+//		).
+//		Exec(ctx)
+func (u *ApiSubscriptionUpsertBulk) UpdateNewValues() *ApiSubscriptionUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
+	return u
+}
+
+// Ignore sets each column to itself in case of conflict.
+// Using this option is equivalent to using:
+//
+//	client.ApiSubscription.Create().
+//		OnConflict(sql.ResolveWithIgnore()).
+//		Exec(ctx)
+func (u *ApiSubscriptionUpsertBulk) Ignore() *ApiSubscriptionUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithIgnore())
+	return u
+}
+
+// DoNothing configures the conflict_action to `DO NOTHING`.
+// Supported only by SQLite and PostgreSQL.
+func (u *ApiSubscriptionUpsertBulk) DoNothing() *ApiSubscriptionUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.DoNothing())
+	return u
+}
+
+// Update allows overriding fields `UPDATE` values. See the ApiSubscriptionCreateBulk.OnConflict
+// documentation for more info.
+func (u *ApiSubscriptionUpsertBulk) Update(set func(*ApiSubscriptionUpsert)) *ApiSubscriptionUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(update *sql.UpdateSet) {
+		set(&ApiSubscriptionUpsert{UpdateSet: update})
+	}))
+	return u
+}
+
+// SetType sets the "type" field.
+func (u *ApiSubscriptionUpsertBulk) SetType(v string) *ApiSubscriptionUpsertBulk {
+	return u.Update(func(s *ApiSubscriptionUpsert) {
+		s.SetType(v)
+	})
+}
+
+// UpdateType sets the "type" field to the value that was provided on create.
+func (u *ApiSubscriptionUpsertBulk) UpdateType() *ApiSubscriptionUpsertBulk {
+	return u.Update(func(s *ApiSubscriptionUpsert) {
+		s.UpdateType()
+	})
+}
+
+// SetBasePath sets the "basePath" field.
+func (u *ApiSubscriptionUpsertBulk) SetBasePath(v string) *ApiSubscriptionUpsertBulk {
+	return u.Update(func(s *ApiSubscriptionUpsert) {
+		s.SetBasePath(v)
+	})
+}
+
+// UpdateBasePath sets the "basePath" field to the value that was provided on create.
+func (u *ApiSubscriptionUpsertBulk) UpdateBasePath() *ApiSubscriptionUpsertBulk {
+	return u.Update(func(s *ApiSubscriptionUpsert) {
+		s.UpdateBasePath()
+	})
+}
+
+// Exec executes the query.
+func (u *ApiSubscriptionUpsertBulk) Exec(ctx context.Context) error {
+	if u.create.err != nil {
+		return u.create.err
+	}
+	for i, b := range u.create.builders {
+		if len(b.conflict) != 0 {
+			return fmt.Errorf("ent: OnConflict was set for builder %d. Set it on the ApiSubscriptionCreateBulk instead", i)
+		}
+	}
+	if len(u.create.conflict) == 0 {
+		return errors.New("ent: missing options for ApiSubscriptionCreateBulk.OnConflict")
+	}
+	return u.create.Exec(ctx)
+}
+
+// ExecX is like Exec, but panics if an error occurs.
+func (u *ApiSubscriptionUpsertBulk) ExecX(ctx context.Context) {
+	if err := u.create.Exec(ctx); err != nil {
 		panic(err)
 	}
 }

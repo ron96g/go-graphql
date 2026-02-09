@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"time"
 
+	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/ron96g/go-graphql/ent/apisubscription"
@@ -21,6 +22,7 @@ type ApprovalCreate struct {
 	config
 	mutation *ApprovalMutation
 	hooks    []Hook
+	conflict []sql.ConflictOption
 }
 
 // SetStatus sets the "status" field.
@@ -212,6 +214,7 @@ func (_c *ApprovalCreate) createSpec() (*Approval, *sqlgraph.CreateSpec) {
 		_node = &Approval{config: _c.config}
 		_spec = sqlgraph.NewCreateSpec(approval.Table, sqlgraph.NewFieldSpec(approval.FieldID, field.TypeInt))
 	)
+	_spec.OnConflict = _c.conflict
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(approval.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
@@ -278,11 +281,212 @@ func (_c *ApprovalCreate) createSpec() (*Approval, *sqlgraph.CreateSpec) {
 	return _node, _spec
 }
 
+// OnConflict allows configuring the `ON CONFLICT` / `ON DUPLICATE KEY` clause
+// of the `INSERT` statement. For example:
+//
+//	client.Approval.Create().
+//		SetStatus(v).
+//		OnConflict(
+//			// Update the row with the new values
+//			// the was proposed for insertion.
+//			sql.ResolveWithNewValues(),
+//		).
+//		// Override some of the fields with custom
+//		// update values.
+//		Update(func(u *ent.ApprovalUpsert) {
+//			SetStatus(v+v).
+//		}).
+//		Exec(ctx)
+func (_c *ApprovalCreate) OnConflict(opts ...sql.ConflictOption) *ApprovalUpsertOne {
+	_c.conflict = opts
+	return &ApprovalUpsertOne{
+		create: _c,
+	}
+}
+
+// OnConflictColumns calls `OnConflict` and configures the columns
+// as conflict target. Using this option is equivalent to using:
+//
+//	client.Approval.Create().
+//		OnConflict(sql.ConflictColumns(columns...)).
+//		Exec(ctx)
+func (_c *ApprovalCreate) OnConflictColumns(columns ...string) *ApprovalUpsertOne {
+	_c.conflict = append(_c.conflict, sql.ConflictColumns(columns...))
+	return &ApprovalUpsertOne{
+		create: _c,
+	}
+}
+
+type (
+	// ApprovalUpsertOne is the builder for "upsert"-ing
+	//  one Approval node.
+	ApprovalUpsertOne struct {
+		create *ApprovalCreate
+	}
+
+	// ApprovalUpsert is the "OnConflict" setter.
+	ApprovalUpsert struct {
+		*sql.UpdateSet
+	}
+)
+
+// SetStatus sets the "status" field.
+func (u *ApprovalUpsert) SetStatus(v approval.Status) *ApprovalUpsert {
+	u.Set(approval.FieldStatus, v)
+	return u
+}
+
+// UpdateStatus sets the "status" field to the value that was provided on create.
+func (u *ApprovalUpsert) UpdateStatus() *ApprovalUpsert {
+	u.SetExcluded(approval.FieldStatus)
+	return u
+}
+
+// SetSubscriptionType sets the "subscription_type" field.
+func (u *ApprovalUpsert) SetSubscriptionType(v approval.SubscriptionType) *ApprovalUpsert {
+	u.Set(approval.FieldSubscriptionType, v)
+	return u
+}
+
+// UpdateSubscriptionType sets the "subscription_type" field to the value that was provided on create.
+func (u *ApprovalUpsert) UpdateSubscriptionType() *ApprovalUpsert {
+	u.SetExcluded(approval.FieldSubscriptionType)
+	return u
+}
+
+// SetGrantedAt sets the "granted_at" field.
+func (u *ApprovalUpsert) SetGrantedAt(v time.Time) *ApprovalUpsert {
+	u.Set(approval.FieldGrantedAt, v)
+	return u
+}
+
+// UpdateGrantedAt sets the "granted_at" field to the value that was provided on create.
+func (u *ApprovalUpsert) UpdateGrantedAt() *ApprovalUpsert {
+	u.SetExcluded(approval.FieldGrantedAt)
+	return u
+}
+
+// UpdateNewValues updates the mutable fields using the new values that were set on create.
+// Using this option is equivalent to using:
+//
+//	client.Approval.Create().
+//		OnConflict(
+//			sql.ResolveWithNewValues(),
+//		).
+//		Exec(ctx)
+func (u *ApprovalUpsertOne) UpdateNewValues() *ApprovalUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
+	return u
+}
+
+// Ignore sets each column to itself in case of conflict.
+// Using this option is equivalent to using:
+//
+//	client.Approval.Create().
+//	    OnConflict(sql.ResolveWithIgnore()).
+//	    Exec(ctx)
+func (u *ApprovalUpsertOne) Ignore() *ApprovalUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithIgnore())
+	return u
+}
+
+// DoNothing configures the conflict_action to `DO NOTHING`.
+// Supported only by SQLite and PostgreSQL.
+func (u *ApprovalUpsertOne) DoNothing() *ApprovalUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.DoNothing())
+	return u
+}
+
+// Update allows overriding fields `UPDATE` values. See the ApprovalCreate.OnConflict
+// documentation for more info.
+func (u *ApprovalUpsertOne) Update(set func(*ApprovalUpsert)) *ApprovalUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(update *sql.UpdateSet) {
+		set(&ApprovalUpsert{UpdateSet: update})
+	}))
+	return u
+}
+
+// SetStatus sets the "status" field.
+func (u *ApprovalUpsertOne) SetStatus(v approval.Status) *ApprovalUpsertOne {
+	return u.Update(func(s *ApprovalUpsert) {
+		s.SetStatus(v)
+	})
+}
+
+// UpdateStatus sets the "status" field to the value that was provided on create.
+func (u *ApprovalUpsertOne) UpdateStatus() *ApprovalUpsertOne {
+	return u.Update(func(s *ApprovalUpsert) {
+		s.UpdateStatus()
+	})
+}
+
+// SetSubscriptionType sets the "subscription_type" field.
+func (u *ApprovalUpsertOne) SetSubscriptionType(v approval.SubscriptionType) *ApprovalUpsertOne {
+	return u.Update(func(s *ApprovalUpsert) {
+		s.SetSubscriptionType(v)
+	})
+}
+
+// UpdateSubscriptionType sets the "subscription_type" field to the value that was provided on create.
+func (u *ApprovalUpsertOne) UpdateSubscriptionType() *ApprovalUpsertOne {
+	return u.Update(func(s *ApprovalUpsert) {
+		s.UpdateSubscriptionType()
+	})
+}
+
+// SetGrantedAt sets the "granted_at" field.
+func (u *ApprovalUpsertOne) SetGrantedAt(v time.Time) *ApprovalUpsertOne {
+	return u.Update(func(s *ApprovalUpsert) {
+		s.SetGrantedAt(v)
+	})
+}
+
+// UpdateGrantedAt sets the "granted_at" field to the value that was provided on create.
+func (u *ApprovalUpsertOne) UpdateGrantedAt() *ApprovalUpsertOne {
+	return u.Update(func(s *ApprovalUpsert) {
+		s.UpdateGrantedAt()
+	})
+}
+
+// Exec executes the query.
+func (u *ApprovalUpsertOne) Exec(ctx context.Context) error {
+	if len(u.create.conflict) == 0 {
+		return errors.New("ent: missing options for ApprovalCreate.OnConflict")
+	}
+	return u.create.Exec(ctx)
+}
+
+// ExecX is like Exec, but panics if an error occurs.
+func (u *ApprovalUpsertOne) ExecX(ctx context.Context) {
+	if err := u.create.Exec(ctx); err != nil {
+		panic(err)
+	}
+}
+
+// Exec executes the UPSERT query and returns the inserted/updated ID.
+func (u *ApprovalUpsertOne) ID(ctx context.Context) (id int, err error) {
+	node, err := u.create.Save(ctx)
+	if err != nil {
+		return id, err
+	}
+	return node.ID, nil
+}
+
+// IDX is like ID, but panics if an error occurs.
+func (u *ApprovalUpsertOne) IDX(ctx context.Context) int {
+	id, err := u.ID(ctx)
+	if err != nil {
+		panic(err)
+	}
+	return id
+}
+
 // ApprovalCreateBulk is the builder for creating many Approval entities in bulk.
 type ApprovalCreateBulk struct {
 	config
 	err      error
 	builders []*ApprovalCreate
+	conflict []sql.ConflictOption
 }
 
 // Save creates the Approval entities in the database.
@@ -312,6 +516,7 @@ func (_c *ApprovalCreateBulk) Save(ctx context.Context) ([]*Approval, error) {
 					_, err = mutators[i+1].Mutate(root, _c.builders[i+1].mutation)
 				} else {
 					spec := &sqlgraph.BatchCreateSpec{Nodes: specs}
+					spec.OnConflict = _c.conflict
 					// Invoke the actual operation on the latest mutation in the chain.
 					if err = sqlgraph.BatchCreate(ctx, _c.driver, spec); err != nil {
 						if sqlgraph.IsConstraintError(err) {
@@ -362,6 +567,152 @@ func (_c *ApprovalCreateBulk) Exec(ctx context.Context) error {
 // ExecX is like Exec, but panics if an error occurs.
 func (_c *ApprovalCreateBulk) ExecX(ctx context.Context) {
 	if err := _c.Exec(ctx); err != nil {
+		panic(err)
+	}
+}
+
+// OnConflict allows configuring the `ON CONFLICT` / `ON DUPLICATE KEY` clause
+// of the `INSERT` statement. For example:
+//
+//	client.Approval.CreateBulk(builders...).
+//		OnConflict(
+//			// Update the row with the new values
+//			// the was proposed for insertion.
+//			sql.ResolveWithNewValues(),
+//		).
+//		// Override some of the fields with custom
+//		// update values.
+//		Update(func(u *ent.ApprovalUpsert) {
+//			SetStatus(v+v).
+//		}).
+//		Exec(ctx)
+func (_c *ApprovalCreateBulk) OnConflict(opts ...sql.ConflictOption) *ApprovalUpsertBulk {
+	_c.conflict = opts
+	return &ApprovalUpsertBulk{
+		create: _c,
+	}
+}
+
+// OnConflictColumns calls `OnConflict` and configures the columns
+// as conflict target. Using this option is equivalent to using:
+//
+//	client.Approval.Create().
+//		OnConflict(sql.ConflictColumns(columns...)).
+//		Exec(ctx)
+func (_c *ApprovalCreateBulk) OnConflictColumns(columns ...string) *ApprovalUpsertBulk {
+	_c.conflict = append(_c.conflict, sql.ConflictColumns(columns...))
+	return &ApprovalUpsertBulk{
+		create: _c,
+	}
+}
+
+// ApprovalUpsertBulk is the builder for "upsert"-ing
+// a bulk of Approval nodes.
+type ApprovalUpsertBulk struct {
+	create *ApprovalCreateBulk
+}
+
+// UpdateNewValues updates the mutable fields using the new values that
+// were set on create. Using this option is equivalent to using:
+//
+//	client.Approval.Create().
+//		OnConflict(
+//			sql.ResolveWithNewValues(),
+//		).
+//		Exec(ctx)
+func (u *ApprovalUpsertBulk) UpdateNewValues() *ApprovalUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
+	return u
+}
+
+// Ignore sets each column to itself in case of conflict.
+// Using this option is equivalent to using:
+//
+//	client.Approval.Create().
+//		OnConflict(sql.ResolveWithIgnore()).
+//		Exec(ctx)
+func (u *ApprovalUpsertBulk) Ignore() *ApprovalUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithIgnore())
+	return u
+}
+
+// DoNothing configures the conflict_action to `DO NOTHING`.
+// Supported only by SQLite and PostgreSQL.
+func (u *ApprovalUpsertBulk) DoNothing() *ApprovalUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.DoNothing())
+	return u
+}
+
+// Update allows overriding fields `UPDATE` values. See the ApprovalCreateBulk.OnConflict
+// documentation for more info.
+func (u *ApprovalUpsertBulk) Update(set func(*ApprovalUpsert)) *ApprovalUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(update *sql.UpdateSet) {
+		set(&ApprovalUpsert{UpdateSet: update})
+	}))
+	return u
+}
+
+// SetStatus sets the "status" field.
+func (u *ApprovalUpsertBulk) SetStatus(v approval.Status) *ApprovalUpsertBulk {
+	return u.Update(func(s *ApprovalUpsert) {
+		s.SetStatus(v)
+	})
+}
+
+// UpdateStatus sets the "status" field to the value that was provided on create.
+func (u *ApprovalUpsertBulk) UpdateStatus() *ApprovalUpsertBulk {
+	return u.Update(func(s *ApprovalUpsert) {
+		s.UpdateStatus()
+	})
+}
+
+// SetSubscriptionType sets the "subscription_type" field.
+func (u *ApprovalUpsertBulk) SetSubscriptionType(v approval.SubscriptionType) *ApprovalUpsertBulk {
+	return u.Update(func(s *ApprovalUpsert) {
+		s.SetSubscriptionType(v)
+	})
+}
+
+// UpdateSubscriptionType sets the "subscription_type" field to the value that was provided on create.
+func (u *ApprovalUpsertBulk) UpdateSubscriptionType() *ApprovalUpsertBulk {
+	return u.Update(func(s *ApprovalUpsert) {
+		s.UpdateSubscriptionType()
+	})
+}
+
+// SetGrantedAt sets the "granted_at" field.
+func (u *ApprovalUpsertBulk) SetGrantedAt(v time.Time) *ApprovalUpsertBulk {
+	return u.Update(func(s *ApprovalUpsert) {
+		s.SetGrantedAt(v)
+	})
+}
+
+// UpdateGrantedAt sets the "granted_at" field to the value that was provided on create.
+func (u *ApprovalUpsertBulk) UpdateGrantedAt() *ApprovalUpsertBulk {
+	return u.Update(func(s *ApprovalUpsert) {
+		s.UpdateGrantedAt()
+	})
+}
+
+// Exec executes the query.
+func (u *ApprovalUpsertBulk) Exec(ctx context.Context) error {
+	if u.create.err != nil {
+		return u.create.err
+	}
+	for i, b := range u.create.builders {
+		if len(b.conflict) != 0 {
+			return fmt.Errorf("ent: OnConflict was set for builder %d. Set it on the ApprovalCreateBulk instead", i)
+		}
+	}
+	if len(u.create.conflict) == 0 {
+		return errors.New("ent: missing options for ApprovalCreateBulk.OnConflict")
+	}
+	return u.create.Exec(ctx)
+}
+
+// ExecX is like Exec, but panics if an error occurs.
+func (u *ApprovalUpsertBulk) ExecX(ctx context.Context) {
+	if err := u.create.Exec(ctx); err != nil {
 		panic(err)
 	}
 }

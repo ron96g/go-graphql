@@ -29,6 +29,7 @@ func (Team) Fields() []ent.Field {
 	return []ent.Field{
 		field.Text("name").
 			NotEmpty().
+			Unique().
 			MinLen(3).
 			MaxLen(15).
 			Annotations(entgql.OrderField("NAME")),
@@ -47,6 +48,12 @@ func (Team) Fields() []ent.Field {
 			Optional().
 			Nillable().
 			Comment("Team contact email address"),
+		field.Text("clientSecret").
+			NotEmpty().
+			Annotations(entgql.Skip(entgql.SkipMutationCreateInput, entgql.SkipMutationUpdateInput, entgql.SkipWhereInput)),
+		field.Text("token").
+			NotEmpty().
+			Annotations(entgql.Skip(entgql.SkipMutationCreateInput, entgql.SkipMutationUpdateInput, entgql.SkipWhereInput)),
 	}
 }
 

@@ -28,10 +28,10 @@ type ApprovalConfig struct {
 
 // HistoryConfig controls approval history generation
 type HistoryConfig struct {
-	WithHistory     bool              // Generate approval history
-	HistoryStatuses []string          // Sequence of past statuses (e.g., ["REJECTED", "GRANTED"])
-	FinalStatus     approval.Status   // Final approval status (GRANTED, PAUSED, REJECTED)
-	Comments        []string          // Comments for each historical request
+	WithHistory     bool            // Generate approval history
+	HistoryStatuses []string        // Sequence of past statuses (e.g., ["REJECTED", "GRANTED"])
+	FinalStatus     approval.Status // Final approval status (GRANTED, PAUSED, REJECTED)
+	Comments        []string        // Comments for each historical request
 }
 
 // Generator handles test data creation
@@ -48,7 +48,8 @@ func New(ctx context.Context, client *ent.Client) *Generator {
 	}
 }
 
-// GenerateAll creates all test data
+// GenerateAll creates all test data. This function is idempotent -- it uses
+// upsert operations so it can be called multiple times without error.
 func (g *Generator) GenerateAll() {
 	// Create platform teams and their applications with exposures
 	hyperion := g.createPlatformTeam("hyperion", "eni")
@@ -100,98 +101,157 @@ func (g *Generator) GenerateAll() {
 	g.createSubscriptionsWithVariedApprovals(enterpriseApp, hyperionAuthExposures)
 }
 
-// createPlatformTeam creates a platform team
+// createPlatformTeam creates or updates a platform team (preserves secrets on conflict).
 func (g *Generator) createPlatformTeam(name, group string) *ent.Team {
-	return g.client.Team.Create().
+	email := fmt.Sprintf("%s-team@%s.com", name, group)
+	id := g.client.Team.Create().
 		SetName(name).
 		SetGroup(group).
 		SetType(team.TypePlatform).
-		SetContactEmail(fmt.Sprintf("%s-team@%s.com", name, group)).
-		SaveX(g.ctx)
+		SetContactEmail(email).
+		SetClientSecret(name + "-secret").
+		SetToken(name + "-token").
+		OnConflictColumns("name").
+		Update(func(u *ent.TeamUpsert) {
+			u.SetGroup(group)
+			u.SetType(team.TypePlatform)
+			u.SetContactEmail(email)
+			// Do NOT update clientSecret or token -- preserve existing values
+		}).
+		IDX(g.ctx)
+	return g.client.Team.GetX(g.ctx, id)
 }
 
-// createCustomerTeam creates a customer team
+// createCustomerTeam creates or updates a customer team (preserves secrets on conflict).
 func (g *Generator) createCustomerTeam(name, group string) *ent.Team {
-	return g.client.Team.Create().
+	email := fmt.Sprintf("support@%s.io", group)
+	id := g.client.Team.Create().
 		SetName(name).
 		SetGroup(group).
-		SetContactEmail(fmt.Sprintf("support@%s.io", group)).
-		SaveX(g.ctx)
+		SetContactEmail(email).
+		SetClientSecret(name + "-secret").
+		SetToken(name + "-token").
+		OnConflictColumns("name").
+		Update(func(u *ent.TeamUpsert) {
+			u.SetGroup(group)
+			u.SetContactEmail(email)
+			// Do NOT update clientSecret or token -- preserve existing values
+		}).
+		IDX(g.ctx)
+	return g.client.Team.GetX(g.ctx, id)
 }
 
-// createApplication creates an application owned by a team
+// createApplication creates or updates an application (preserves clientSecret on conflict).
 func (g *Generator) createApplication(name, zone string, owner *ent.Team) *ent.Application {
-	return g.client.Application.Create().
+	appID := fmt.Sprintf("appid-%s-%06d", name, time.Now().UnixNano()%1000000)
+	id := g.client.Application.Create().
 		SetName(name).
-		SetClientId(name + "-client").
-		SetClientSecret(name + "-secret").
+		SetClientId(name+"-client").
+		SetClientSecret(name+"-secret").
 		SetZone(zone).
 		SetOwner(owner).
-		SetAppID(fmt.Sprintf("appid-%s-%06d", name, time.Now().UnixNano()%1000000)).
-		SaveX(g.ctx)
+		SetAppID(appID).
+		OnConflictColumns("name", "team_applications").
+		Update(func(u *ent.ApplicationUpsert) {
+			u.SetZone(zone)
+			u.SetAppID(appID)
+			// Do NOT update clientSecret -- preserve existing values
+			// clientId is Immutable, cannot be updated
+		}).
+		IDX(g.ctx)
+	return g.client.Application.GetX(g.ctx, id)
 }
 
-// createExposures creates API and Event exposures for an application
+// createExposures creates API and Event exposures for an application (idempotent).
 func (g *Generator) createExposures(app *ent.Application) *ExposureSet {
 	apiPaths := []string{"/api/users/v1", "/api/orders/v1", "/api/products/v1", "/api/inventory/v1"}
-	apis := g.client.ApiExposure.MapCreateBulk(apiPaths, func(c *ent.ApiExposureCreate, i int) {
+	g.client.ApiExposure.MapCreateBulk(apiPaths, func(c *ent.ApiExposureCreate, i int) {
 		c.SetType("rest").SetBasePath(apiPaths[i]).SetOwner(app)
-	}).SaveX(g.ctx)
+	}).OnConflictColumns("base_path", "application_exposed_apis").
+		UpdateNewValues().
+		ExecX(g.ctx)
 
 	eventTypes := []string{"user.created", "order.placed", "product.updated", "inventory.changed"}
-	events := g.client.EventExposure.MapCreateBulk(eventTypes, func(c *ent.EventExposureCreate, i int) {
+	g.client.EventExposure.MapCreateBulk(eventTypes, func(c *ent.EventExposureCreate, i int) {
 		c.SetType("kafka").SetEventType(eventTypes[i]).SetOwner(app)
-	}).SaveX(g.ctx)
+	}).OnConflictColumns("event_type", "application_exposed_events").
+		UpdateNewValues().
+		ExecX(g.ctx)
+
+	// Query back entities from DB to get correct IDs
+	apis := app.QueryExposedApis().AllX(g.ctx)
+	events := app.QueryExposedEvents().AllX(g.ctx)
 
 	return &ExposureSet{API: apis, Event: events}
 }
 
-// createAuthExposures creates authentication-related exposures
+// createAuthExposures creates authentication-related exposures (idempotent).
 func (g *Generator) createAuthExposures(app *ent.Application) *ExposureSet {
 	apiPaths := []string{"/api/auth/v1", "/api/tokens/v1", "/api/sessions/v1"}
-	apis := g.client.ApiExposure.MapCreateBulk(apiPaths, func(c *ent.ApiExposureCreate, i int) {
+	g.client.ApiExposure.MapCreateBulk(apiPaths, func(c *ent.ApiExposureCreate, i int) {
 		c.SetType("rest").SetBasePath(apiPaths[i]).SetOwner(app)
-	}).SaveX(g.ctx)
+	}).OnConflictColumns("base_path", "application_exposed_apis").
+		UpdateNewValues().
+		ExecX(g.ctx)
 
 	eventTypes := []string{"auth.login", "auth.logout", "token.refreshed"}
-	events := g.client.EventExposure.MapCreateBulk(eventTypes, func(c *ent.EventExposureCreate, i int) {
+	g.client.EventExposure.MapCreateBulk(eventTypes, func(c *ent.EventExposureCreate, i int) {
 		c.SetType("kafka").SetEventType(eventTypes[i]).SetOwner(app)
-	}).SaveX(g.ctx)
+	}).OnConflictColumns("event_type", "application_exposed_events").
+		UpdateNewValues().
+		ExecX(g.ctx)
+
+	apis := app.QueryExposedApis().AllX(g.ctx)
+	events := app.QueryExposedEvents().AllX(g.ctx)
 
 	return &ExposureSet{API: apis, Event: events}
 }
 
-// createAnalyticsExposures creates analytics-related exposures
+// createAnalyticsExposures creates analytics-related exposures (idempotent).
 func (g *Generator) createAnalyticsExposures(app *ent.Application) *ExposureSet {
 	apiPaths := []string{"/api/metrics/v1", "/api/reports/v1", "/api/dashboards/v1"}
-	apis := g.client.ApiExposure.MapCreateBulk(apiPaths, func(c *ent.ApiExposureCreate, i int) {
+	g.client.ApiExposure.MapCreateBulk(apiPaths, func(c *ent.ApiExposureCreate, i int) {
 		c.SetType("rest").SetBasePath(apiPaths[i]).SetOwner(app)
-	}).SaveX(g.ctx)
+	}).OnConflictColumns("base_path", "application_exposed_apis").
+		UpdateNewValues().
+		ExecX(g.ctx)
 
 	eventTypes := []string{"metrics.collected", "report.generated", "alert.triggered"}
-	events := g.client.EventExposure.MapCreateBulk(eventTypes, func(c *ent.EventExposureCreate, i int) {
+	g.client.EventExposure.MapCreateBulk(eventTypes, func(c *ent.EventExposureCreate, i int) {
 		c.SetType("kafka").SetEventType(eventTypes[i]).SetOwner(app)
-	}).SaveX(g.ctx)
+	}).OnConflictColumns("event_type", "application_exposed_events").
+		UpdateNewValues().
+		ExecX(g.ctx)
+
+	apis := app.QueryExposedApis().AllX(g.ctx)
+	events := app.QueryExposedEvents().AllX(g.ctx)
 
 	return &ExposureSet{API: apis, Event: events}
 }
 
-// createNotificationExposures creates notification-related exposures
+// createNotificationExposures creates notification-related exposures (idempotent).
 func (g *Generator) createNotificationExposures(app *ent.Application) *ExposureSet {
 	apiPaths := []string{"/api/notifications/v1", "/api/templates/v1"}
-	apis := g.client.ApiExposure.MapCreateBulk(apiPaths, func(c *ent.ApiExposureCreate, i int) {
+	g.client.ApiExposure.MapCreateBulk(apiPaths, func(c *ent.ApiExposureCreate, i int) {
 		c.SetType("rest").SetBasePath(apiPaths[i]).SetOwner(app)
-	}).SaveX(g.ctx)
+	}).OnConflictColumns("base_path", "application_exposed_apis").
+		UpdateNewValues().
+		ExecX(g.ctx)
 
 	eventTypes := []string{"notification.sent", "notification.failed"}
-	events := g.client.EventExposure.MapCreateBulk(eventTypes, func(c *ent.EventExposureCreate, i int) {
+	g.client.EventExposure.MapCreateBulk(eventTypes, func(c *ent.EventExposureCreate, i int) {
 		c.SetType("kafka").SetEventType(eventTypes[i]).SetOwner(app)
-	}).SaveX(g.ctx)
+	}).OnConflictColumns("event_type", "application_exposed_events").
+		UpdateNewValues().
+		ExecX(g.ctx)
+
+	apis := app.QueryExposedApis().AllX(g.ctx)
+	events := app.QueryExposedEvents().AllX(g.ctx)
 
 	return &ExposureSet{API: apis, Event: events}
 }
 
-// createCustomerTeamWithApps creates a customer team with N applications
+// createCustomerTeamWithApps creates a customer team with N applications (idempotent).
 func (g *Generator) createCustomerTeamWithApps(teamName string, appCount int, exposures *ExposureSet) {
 	parts := strings.Split(teamName, "--")
 	team := g.createCustomerTeam(teamName, parts[0])
@@ -204,21 +264,21 @@ func (g *Generator) createCustomerTeamWithApps(teamName string, appCount int, ex
 	}
 }
 
-// createSubscriptions creates both API and Event subscriptions with approvals
+// createSubscriptions creates both API and Event subscriptions with approvals (idempotent).
 func (g *Generator) createSubscriptions(app *ent.Application, exposures *ExposureSet, cfg ApprovalConfig) {
 	g.createAPISubscriptions(app, exposures, cfg)
 	g.createEventSubscriptions(app, exposures, cfg)
 }
 
-// createAPISubscriptions creates API subscriptions with approval requests
+// createAPISubscriptions creates API subscriptions with approval requests (idempotent).
 func (g *Generator) createAPISubscriptions(app *ent.Application, exposures *ExposureSet, cfg ApprovalConfig) {
 	for i, exposure := range exposures.API {
-		sub := g.client.ApiSubscription.Create().
-			SetType("api").
-			SetBasePath(exposure.BasePath).
-			SetOwner(app).
-			SetTarget(exposure).
-			SaveX(g.ctx)
+		sub := g.upsertAPISubscription(app, exposure)
+
+		// Skip approval creation if this subscription already has approval requests
+		if sub.QueryApprovalRequests().CountX(g.ctx) > 0 {
+			continue
+		}
 
 		status := g.determineApprovalStatus(i, cfg)
 		req := g.createAPIApprovalRequest(sub, status)
@@ -229,15 +289,15 @@ func (g *Generator) createAPISubscriptions(app *ent.Application, exposures *Expo
 	}
 }
 
-// createEventSubscriptions creates Event subscriptions with approval requests
+// createEventSubscriptions creates Event subscriptions with approval requests (idempotent).
 func (g *Generator) createEventSubscriptions(app *ent.Application, exposures *ExposureSet, cfg ApprovalConfig) {
 	for i, exposure := range exposures.Event {
-		sub := g.client.EventSubscription.Create().
-			SetType("event").
-			SetEventType(exposure.EventType).
-			SetOwner(app).
-			SetTarget(exposure).
-			SaveX(g.ctx)
+		sub := g.upsertEventSubscription(app, exposure)
+
+		// Skip approval creation if this subscription already has approval requests
+		if sub.QueryApprovalRequests().CountX(g.ctx) > 0 {
+			continue
+		}
 
 		status := g.determineApprovalStatus(i, cfg)
 		req := g.createEventApprovalRequest(sub, status)
@@ -246,6 +306,32 @@ func (g *Generator) createEventSubscriptions(app *ent.Application, exposures *Ex
 			g.createEventApproval(sub, req)
 		}
 	}
+}
+
+// upsertAPISubscription creates or updates an API subscription (idempotent).
+func (g *Generator) upsertAPISubscription(app *ent.Application, exposure *ent.ApiExposure) *ent.ApiSubscription {
+	id := g.client.ApiSubscription.Create().
+		SetType("api").
+		SetBasePath(exposure.BasePath).
+		SetOwner(app).
+		SetTarget(exposure).
+		OnConflictColumns("application_subscribed_apis", "api_subscription_target").
+		UpdateNewValues().
+		IDX(g.ctx)
+	return g.client.ApiSubscription.GetX(g.ctx, id)
+}
+
+// upsertEventSubscription creates or updates an Event subscription (idempotent).
+func (g *Generator) upsertEventSubscription(app *ent.Application, exposure *ent.EventExposure) *ent.EventSubscription {
+	id := g.client.EventSubscription.Create().
+		SetType("event").
+		SetEventType(exposure.EventType).
+		SetOwner(app).
+		SetTarget(exposure).
+		OnConflictColumns("application_subscribed_events", "event_subscription_target").
+		UpdateNewValues().
+		IDX(g.ctx)
+	return g.client.EventSubscription.GetX(g.ctx, id)
 }
 
 // determineApprovalStatus determines the approval status based on config and index
@@ -308,7 +394,7 @@ func (g *Generator) createEventApproval(sub *ent.EventSubscription, req *ent.App
 		SaveX(g.ctx)
 }
 
-// createSubscriptionsWithHistory creates subscriptions with approval request history
+// createSubscriptionsWithHistory creates subscriptions with approval request history (idempotent).
 func (g *Generator) createSubscriptionsWithHistory(app *ent.Application, exposures *ExposureSet) {
 	// Define different history patterns
 	histories := []struct {
@@ -343,12 +429,12 @@ func (g *Generator) createSubscriptionsWithHistory(app *ent.Application, exposur
 	for i, exposure := range exposures.API {
 		history := histories[i%len(histories)]
 
-		sub := g.client.ApiSubscription.Create().
-			SetType("api").
-			SetBasePath(exposure.BasePath).
-			SetOwner(app).
-			SetTarget(exposure).
-			SaveX(g.ctx)
+		sub := g.upsertAPISubscription(app, exposure)
+
+		// Skip approval creation if this subscription already has approval requests
+		if sub.QueryApprovalRequests().CountX(g.ctx) > 0 {
+			continue
+		}
 
 		// Create historical requests (older ones first)
 		baseTime := time.Now().Add(-time.Duration(len(history.pastStatuses)+1) * 24 * time.Hour)
@@ -384,12 +470,12 @@ func (g *Generator) createSubscriptionsWithHistory(app *ent.Application, exposur
 			break // Only add history to first 2 event subscriptions
 		}
 
-		sub := g.client.EventSubscription.Create().
-			SetType("event").
-			SetEventType(exposure.EventType).
-			SetOwner(app).
-			SetTarget(exposure).
-			SaveX(g.ctx)
+		sub := g.upsertEventSubscription(app, exposure)
+
+		// Skip approval creation if this subscription already has approval requests
+		if sub.QueryApprovalRequests().CountX(g.ctx) > 0 {
+			continue
+		}
 
 		// Create a rejection followed by approval
 		rejectedTime := time.Now().Add(-48 * time.Hour)
@@ -415,7 +501,7 @@ func (g *Generator) createSubscriptionsWithHistory(app *ent.Application, exposur
 	}
 }
 
-// createSubscriptionsWithVariedApprovals creates subscriptions with different approval states
+// createSubscriptionsWithVariedApprovals creates subscriptions with different approval states (idempotent).
 func (g *Generator) createSubscriptionsWithVariedApprovals(app *ent.Application, exposures *ExposureSet) {
 	// Create subscriptions with different approval statuses: GRANTED, PAUSED, REJECTED
 	approvalStates := []approval.Status{
@@ -428,12 +514,12 @@ func (g *Generator) createSubscriptionsWithVariedApprovals(app *ent.Application,
 	for i, exposure := range exposures.API {
 		state := approvalStates[i%len(approvalStates)]
 
-		sub := g.client.ApiSubscription.Create().
-			SetType("api").
-			SetBasePath(exposure.BasePath).
-			SetOwner(app).
-			SetTarget(exposure).
-			SaveX(g.ctx)
+		sub := g.upsertAPISubscription(app, exposure)
+
+		// Skip approval creation if this subscription already has approval requests
+		if sub.QueryApprovalRequests().CountX(g.ctx) > 0 {
+			continue
+		}
 
 		// All start as granted requests
 		req := g.client.ApprovalRequest.Create().
@@ -456,12 +542,12 @@ func (g *Generator) createSubscriptionsWithVariedApprovals(app *ent.Application,
 	for i, exposure := range exposures.Event {
 		state := approvalStates[(i+1)%len(approvalStates)] // Offset for variety
 
-		sub := g.client.EventSubscription.Create().
-			SetType("event").
-			SetEventType(exposure.EventType).
-			SetOwner(app).
-			SetTarget(exposure).
-			SaveX(g.ctx)
+		sub := g.upsertEventSubscription(app, exposure)
+
+		// Skip approval creation if this subscription already has approval requests
+		if sub.QueryApprovalRequests().CountX(g.ctx) > 0 {
+			continue
+		}
 
 		req := g.client.ApprovalRequest.Create().
 			SetSubscriptionType(approvalrequest.SubscriptionTypeEvent).

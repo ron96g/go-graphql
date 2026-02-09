@@ -195,6 +195,14 @@ func init() {
 	teamDescCreatedAt := teamFields[2].Descriptor()
 	// team.DefaultCreatedAt holds the default value on creation for the created_at field.
 	team.DefaultCreatedAt = teamDescCreatedAt.Default.(func() time.Time)
+	// teamDescClientSecret is the schema descriptor for clientSecret field.
+	teamDescClientSecret := teamFields[5].Descriptor()
+	// team.ClientSecretValidator is a validator for the "clientSecret" field. It is called by the builders before save.
+	team.ClientSecretValidator = teamDescClientSecret.Validators[0].(func(string) error)
+	// teamDescToken is the schema descriptor for token field.
+	teamDescToken := teamFields[6].Descriptor()
+	// team.TokenValidator is a validator for the "token" field. It is called by the builders before save.
+	team.TokenValidator = teamDescToken.Validators[0].(func(string) error)
 }
 
 const (

@@ -43,9 +43,9 @@ function ApiSubscriptionCard({ subscription, onShowInfo }: { subscription: ApiSu
         <div className="mt-2 text-xs text-secondary">
           <span className="font-medium">Target:</span>{" "}
           <span className="font-mono">{subscription.target.basepath}</span>
-          {subscription.target.owner?.owner && (
+          {subscription.target.owner?.ownerTeam && (
             <span className="ml-2 text-muted">
-              (by {subscription.target.owner.owner.name})
+              (by {subscription.target.owner.ownerTeam.name})
             </span>
           )}
         </div>
@@ -91,9 +91,9 @@ function EventSubscriptionCard({ subscription, onShowInfo }: { subscription: Eve
         <div className="mt-2 text-xs text-secondary">
           <span className="font-medium">Target:</span>{" "}
           <span className="font-mono">{subscription.target.eventtype}</span>
-          {subscription.target.owner?.owner && (
+          {subscription.target.owner?.ownerTeam && (
             <span className="ml-2 text-muted">
-              (by {subscription.target.owner.owner.name})
+              (by {subscription.target.owner.ownerTeam.name})
             </span>
           )}
         </div>

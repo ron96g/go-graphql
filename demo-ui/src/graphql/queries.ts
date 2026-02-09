@@ -38,6 +38,8 @@ export const GET_TEAM = gql`
         group
         type
         createdAt
+        clientsecret
+        token
         applications(first: $appsFirst, after: $appsAfter) {
           edges {
             node {
@@ -166,7 +168,7 @@ export const GET_APPLICATION = gql`
         clientid
         clientsecret
         appID
-        owner {
+        ownerTeam {
           id
           name
           contactEmail
@@ -184,7 +186,7 @@ export const GET_APPLICATION = gql`
                   id
                   name
                   appID
-                  owner {
+                  ownerTeam {
                     id
                     name
                     contactEmail
@@ -225,7 +227,7 @@ export const GET_APPLICATION = gql`
                   id
                   name
                   appID
-                  owner {
+                  ownerTeam {
                     id
                     name
                     contactEmail
@@ -267,7 +269,7 @@ export const GET_APPLICATION = gql`
                       id
                       name
                       appID
-                      owner {
+                      ownerTeam {
                         id
                         name
                         contactEmail
@@ -310,7 +312,7 @@ export const GET_APPLICATION = gql`
                       id
                       name
                       appID
-                      owner {
+                      ownerTeam {
                         id
                         name
                         contactEmail

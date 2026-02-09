@@ -27,6 +27,10 @@ type Team struct {
 	Type team.Type `json:"type,omitempty"`
 	// Team contact email address
 	ContactEmail *string `json:"contact_email,omitempty"`
+	// ClientSecret holds the value of the "clientSecret" field.
+	ClientSecret string `json:"clientSecret,omitempty"`
+	// Token holds the value of the "token" field.
+	Token string `json:"token,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the TeamQuery when eager-loading is set.
 	Edges        TeamEdges `json:"edges"`
@@ -62,7 +66,7 @@ func (*Team) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case team.FieldID:
 			values[i] = new(sql.NullInt64)
-		case team.FieldName, team.FieldGroup, team.FieldType, team.FieldContactEmail:
+		case team.FieldName, team.FieldGroup, team.FieldType, team.FieldContactEmail, team.FieldClientSecret, team.FieldToken:
 			values[i] = new(sql.NullString)
 		case team.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
@@ -117,6 +121,18 @@ func (_m *Team) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.ContactEmail = new(string)
 				*_m.ContactEmail = value.String
+			}
+		case team.FieldClientSecret:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field clientSecret", values[i])
+			} else if value.Valid {
+				_m.ClientSecret = value.String
+			}
+		case team.FieldToken:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field token", values[i])
+			} else if value.Valid {
+				_m.Token = value.String
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -175,6 +191,12 @@ func (_m *Team) String() string {
 		builder.WriteString("contact_email=")
 		builder.WriteString(*v)
 	}
+	builder.WriteString(", ")
+	builder.WriteString("clientSecret=")
+	builder.WriteString(_m.ClientSecret)
+	builder.WriteString(", ")
+	builder.WriteString("token=")
+	builder.WriteString(_m.Token)
 	builder.WriteByte(')')
 	return builder.String()
 }

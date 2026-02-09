@@ -6,6 +6,7 @@ import (
 	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
+	"entgo.io/ent/schema/index"
 
 	privacymixin "github.com/ron96g/go-graphql/ent/schema/mixin"
 )
@@ -37,7 +38,8 @@ func (Application) Fields() []ent.Field {
 			Immutable().
 			NotEmpty(),
 		field.Text("clientSecret").
-			NotEmpty(),
+			NotEmpty().
+			Annotations(entgql.Skip(entgql.SkipMutationCreateInput, entgql.SkipMutationUpdateInput, entgql.SkipWhereInput)),
 		field.String("app_id").
 			Optional().
 			Nillable().
@@ -51,7 +53,8 @@ func (Application) Edges() []ent.Edge {
 		edge.From("owner", Team.Type).
 			Ref("applications").
 			Required().
-			Unique(),
+			Unique().
+			Annotations(entgql.Skip(entgql.SkipType)),
 		edge.To("subscribed_apis", ApiSubscription.Type).
 			Annotations(entgql.RelayConnection()),
 		edge.To("subscribed_events", EventSubscription.Type).
@@ -68,5 +71,13 @@ func (Application) Annotations() []schema.Annotation {
 		entgql.QueryField(),
 		entgql.MultiOrder(),
 		entgql.RelayConnection(),
+	}
+}
+
+// Indexes of the Application.
+func (Application) Indexes() []ent.Index {
+	return []ent.Index{
+		// Application name is unique within a team
+		index.Fields("name").Edges("owner").Unique(),
 	}
 }

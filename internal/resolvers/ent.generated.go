@@ -17,11 +17,15 @@ import (
 	"github.com/ron96g/go-graphql/ent/approval"
 	"github.com/ron96g/go-graphql/ent/approvalrequest"
 	"github.com/ron96g/go-graphql/ent/team"
+	"github.com/ron96g/go-graphql/internal/resolvers/model"
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
 // region    ************************** generated!.gotpl **************************
 
+type ApplicationResolver interface {
+	OwnerTeam(ctx context.Context, obj *ent.Application) (*model.TeamInfo, error)
+}
 type QueryResolver interface {
 	Node(ctx context.Context, id int) (ent.Noder, error)
 	Nodes(ctx context.Context, ids []int) ([]ent.Noder, error)
@@ -765,8 +769,6 @@ func (ec *executionContext) fieldContext_ApiExposure_owner(_ context.Context, fi
 				return ec.fieldContext_Application_clientsecret(ctx, field)
 			case "appID":
 				return ec.fieldContext_Application_appID(ctx, field)
-			case "owner":
-				return ec.fieldContext_Application_owner(ctx, field)
 			case "subscribedApis":
 				return ec.fieldContext_Application_subscribedApis(ctx, field)
 			case "subscribedEvents":
@@ -775,6 +777,8 @@ func (ec *executionContext) fieldContext_ApiExposure_owner(_ context.Context, fi
 				return ec.fieldContext_Application_exposedApis(ctx, field)
 			case "exposedEvents":
 				return ec.fieldContext_Application_exposedEvents(ctx, field)
+			case "ownerTeam":
+				return ec.fieldContext_Application_ownerTeam(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type Application", field.Name)
 		},
@@ -1127,8 +1131,6 @@ func (ec *executionContext) fieldContext_ApiSubscription_owner(_ context.Context
 				return ec.fieldContext_Application_clientsecret(ctx, field)
 			case "appID":
 				return ec.fieldContext_Application_appID(ctx, field)
-			case "owner":
-				return ec.fieldContext_Application_owner(ctx, field)
 			case "subscribedApis":
 				return ec.fieldContext_Application_subscribedApis(ctx, field)
 			case "subscribedEvents":
@@ -1137,6 +1139,8 @@ func (ec *executionContext) fieldContext_ApiSubscription_owner(_ context.Context
 				return ec.fieldContext_Application_exposedApis(ctx, field)
 			case "exposedEvents":
 				return ec.fieldContext_Application_exposedEvents(ctx, field)
+			case "ownerTeam":
+				return ec.fieldContext_Application_ownerTeam(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type Application", field.Name)
 		},
@@ -1630,51 +1634,6 @@ func (ec *executionContext) fieldContext_Application_appID(_ context.Context, fi
 	return fc, nil
 }
 
-func (ec *executionContext) _Application_owner(ctx context.Context, field graphql.CollectedField, obj *ent.Application) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_Application_owner,
-		func(ctx context.Context) (any, error) {
-			return obj.Owner(ctx)
-		},
-		nil,
-		ec.marshalNTeam2ᚖgithubᚗcomᚋron96gᚋgoᚑgraphqlᚋentᚐTeam,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_Application_owner(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "Application",
-		Field:      field,
-		IsMethod:   true,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			switch field.Name {
-			case "id":
-				return ec.fieldContext_Team_id(ctx, field)
-			case "name":
-				return ec.fieldContext_Team_name(ctx, field)
-			case "group":
-				return ec.fieldContext_Team_group(ctx, field)
-			case "createdAt":
-				return ec.fieldContext_Team_createdAt(ctx, field)
-			case "type":
-				return ec.fieldContext_Team_type(ctx, field)
-			case "contactEmail":
-				return ec.fieldContext_Team_contactEmail(ctx, field)
-			case "applications":
-				return ec.fieldContext_Team_applications(ctx, field)
-			}
-			return nil, fmt.Errorf("no field named %q was found under type Team", field.Name)
-		},
-	}
-	return fc, nil
-}
-
 func (ec *executionContext) _Application_subscribedApis(ctx context.Context, field graphql.CollectedField, obj *ent.Application) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -1871,6 +1830,43 @@ func (ec *executionContext) fieldContext_Application_exposedEvents(ctx context.C
 	return fc, nil
 }
 
+func (ec *executionContext) _Application_ownerTeam(ctx context.Context, field graphql.CollectedField, obj *ent.Application) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Application_ownerTeam,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.Application().OwnerTeam(ctx, obj)
+		},
+		nil,
+		ec.marshalNTeamInfo2ᚖgithubᚗcomᚋron96gᚋgoᚑgraphqlᚋinternalᚋresolversᚋmodelᚐTeamInfo,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Application_ownerTeam(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Application",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_TeamInfo_id(ctx, field)
+			case "name":
+				return ec.fieldContext_TeamInfo_name(ctx, field)
+			case "contactEmail":
+				return ec.fieldContext_TeamInfo_contactEmail(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type TeamInfo", field.Name)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _ApplicationConnection_edges(ctx context.Context, field graphql.CollectedField, obj *ent.ApplicationConnection) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -2010,8 +2006,6 @@ func (ec *executionContext) fieldContext_ApplicationEdge_node(_ context.Context,
 				return ec.fieldContext_Application_clientsecret(ctx, field)
 			case "appID":
 				return ec.fieldContext_Application_appID(ctx, field)
-			case "owner":
-				return ec.fieldContext_Application_owner(ctx, field)
 			case "subscribedApis":
 				return ec.fieldContext_Application_subscribedApis(ctx, field)
 			case "subscribedEvents":
@@ -2020,6 +2014,8 @@ func (ec *executionContext) fieldContext_ApplicationEdge_node(_ context.Context,
 				return ec.fieldContext_Application_exposedApis(ctx, field)
 			case "exposedEvents":
 				return ec.fieldContext_Application_exposedEvents(ctx, field)
+			case "ownerTeam":
+				return ec.fieldContext_Application_ownerTeam(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type Application", field.Name)
 		},
@@ -3101,8 +3097,6 @@ func (ec *executionContext) fieldContext_EventExposure_owner(_ context.Context, 
 				return ec.fieldContext_Application_clientsecret(ctx, field)
 			case "appID":
 				return ec.fieldContext_Application_appID(ctx, field)
-			case "owner":
-				return ec.fieldContext_Application_owner(ctx, field)
 			case "subscribedApis":
 				return ec.fieldContext_Application_subscribedApis(ctx, field)
 			case "subscribedEvents":
@@ -3111,6 +3105,8 @@ func (ec *executionContext) fieldContext_EventExposure_owner(_ context.Context, 
 				return ec.fieldContext_Application_exposedApis(ctx, field)
 			case "exposedEvents":
 				return ec.fieldContext_Application_exposedEvents(ctx, field)
+			case "ownerTeam":
+				return ec.fieldContext_Application_ownerTeam(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type Application", field.Name)
 		},
@@ -3463,8 +3459,6 @@ func (ec *executionContext) fieldContext_EventSubscription_owner(_ context.Conte
 				return ec.fieldContext_Application_clientsecret(ctx, field)
 			case "appID":
 				return ec.fieldContext_Application_appID(ctx, field)
-			case "owner":
-				return ec.fieldContext_Application_owner(ctx, field)
 			case "subscribedApis":
 				return ec.fieldContext_Application_subscribedApis(ctx, field)
 			case "subscribedEvents":
@@ -3473,6 +3467,8 @@ func (ec *executionContext) fieldContext_EventSubscription_owner(_ context.Conte
 				return ec.fieldContext_Application_exposedApis(ctx, field)
 			case "exposedEvents":
 				return ec.fieldContext_Application_exposedEvents(ctx, field)
+			case "ownerTeam":
+				return ec.fieldContext_Application_ownerTeam(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type Application", field.Name)
 		},
@@ -4664,6 +4660,64 @@ func (ec *executionContext) fieldContext_Team_contactEmail(_ context.Context, fi
 	return fc, nil
 }
 
+func (ec *executionContext) _Team_clientsecret(ctx context.Context, field graphql.CollectedField, obj *ent.Team) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Team_clientsecret,
+		func(ctx context.Context) (any, error) {
+			return obj.ClientSecret, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Team_clientsecret(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Team",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Team_token(ctx context.Context, field graphql.CollectedField, obj *ent.Team) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Team_token,
+		func(ctx context.Context) (any, error) {
+			return obj.Token, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Team_token(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Team",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Team_applications(ctx context.Context, field graphql.CollectedField, obj *ent.Team) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -4852,6 +4906,10 @@ func (ec *executionContext) fieldContext_TeamEdge_node(_ context.Context, field 
 				return ec.fieldContext_Team_type(ctx, field)
 			case "contactEmail":
 				return ec.fieldContext_Team_contactEmail(ctx, field)
+			case "clientsecret":
+				return ec.fieldContext_Team_clientsecret(ctx, field)
+			case "token":
+				return ec.fieldContext_Team_token(ctx, field)
 			case "applications":
 				return ec.fieldContext_Team_applications(ctx, field)
 			}
@@ -5581,7 +5639,7 @@ func (ec *executionContext) unmarshalInputApplicationWhereInput(ctx context.Cont
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"not", "and", "or", "id", "idNEQ", "idIn", "idNotIn", "idGT", "idGTE", "idLT", "idLTE", "name", "nameNEQ", "nameIn", "nameNotIn", "nameGT", "nameGTE", "nameLT", "nameLTE", "nameContains", "nameHasPrefix", "nameHasSuffix", "nameEqualFold", "nameContainsFold", "zone", "zoneNEQ", "zoneIn", "zoneNotIn", "zoneGT", "zoneGTE", "zoneLT", "zoneLTE", "zoneContains", "zoneHasPrefix", "zoneHasSuffix", "zoneEqualFold", "zoneContainsFold", "clientid", "clientidNEQ", "clientidIn", "clientidNotIn", "clientidGT", "clientidGTE", "clientidLT", "clientidLTE", "clientidContains", "clientidHasPrefix", "clientidHasSuffix", "clientidEqualFold", "clientidContainsFold", "clientsecret", "clientsecretNEQ", "clientsecretIn", "clientsecretNotIn", "clientsecretGT", "clientsecretGTE", "clientsecretLT", "clientsecretLTE", "clientsecretContains", "clientsecretHasPrefix", "clientsecretHasSuffix", "clientsecretEqualFold", "clientsecretContainsFold", "appID", "appIDNEQ", "appIDIn", "appIDNotIn", "appIDGT", "appIDGTE", "appIDLT", "appIDLTE", "appIDContains", "appIDHasPrefix", "appIDHasSuffix", "appIDIsNil", "appIDNotNil", "appIDEqualFold", "appIDContainsFold", "hasOwner", "hasOwnerWith", "hasSubscribedApis", "hasSubscribedApisWith", "hasSubscribedEvents", "hasSubscribedEventsWith", "hasExposedApis", "hasExposedApisWith", "hasExposedEvents", "hasExposedEventsWith"}
+	fieldsInOrder := [...]string{"not", "and", "or", "id", "idNEQ", "idIn", "idNotIn", "idGT", "idGTE", "idLT", "idLTE", "name", "nameNEQ", "nameIn", "nameNotIn", "nameGT", "nameGTE", "nameLT", "nameLTE", "nameContains", "nameHasPrefix", "nameHasSuffix", "nameEqualFold", "nameContainsFold", "zone", "zoneNEQ", "zoneIn", "zoneNotIn", "zoneGT", "zoneGTE", "zoneLT", "zoneLTE", "zoneContains", "zoneHasPrefix", "zoneHasSuffix", "zoneEqualFold", "zoneContainsFold", "clientid", "clientidNEQ", "clientidIn", "clientidNotIn", "clientidGT", "clientidGTE", "clientidLT", "clientidLTE", "clientidContains", "clientidHasPrefix", "clientidHasSuffix", "clientidEqualFold", "clientidContainsFold", "appID", "appIDNEQ", "appIDIn", "appIDNotIn", "appIDGT", "appIDGTE", "appIDLT", "appIDLTE", "appIDContains", "appIDHasPrefix", "appIDHasSuffix", "appIDIsNil", "appIDNotNil", "appIDEqualFold", "appIDContainsFold", "hasOwner", "hasOwnerWith", "hasSubscribedApis", "hasSubscribedApisWith", "hasSubscribedEvents", "hasSubscribedEventsWith", "hasExposedApis", "hasExposedApisWith", "hasExposedEvents", "hasExposedEventsWith"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -5938,97 +5996,6 @@ func (ec *executionContext) unmarshalInputApplicationWhereInput(ctx context.Cont
 				return it, err
 			}
 			it.ClientIdContainsFold = data
-		case "clientsecret":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("clientsecret"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ClientSecret = data
-		case "clientsecretNEQ":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("clientsecretNEQ"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ClientSecretNEQ = data
-		case "clientsecretIn":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("clientsecretIn"))
-			data, err := ec.unmarshalOString2ᚕstringᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ClientSecretIn = data
-		case "clientsecretNotIn":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("clientsecretNotIn"))
-			data, err := ec.unmarshalOString2ᚕstringᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ClientSecretNotIn = data
-		case "clientsecretGT":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("clientsecretGT"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ClientSecretGT = data
-		case "clientsecretGTE":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("clientsecretGTE"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ClientSecretGTE = data
-		case "clientsecretLT":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("clientsecretLT"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ClientSecretLT = data
-		case "clientsecretLTE":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("clientsecretLTE"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ClientSecretLTE = data
-		case "clientsecretContains":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("clientsecretContains"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ClientSecretContains = data
-		case "clientsecretHasPrefix":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("clientsecretHasPrefix"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ClientSecretHasPrefix = data
-		case "clientsecretHasSuffix":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("clientsecretHasSuffix"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ClientSecretHasSuffix = data
-		case "clientsecretEqualFold":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("clientsecretEqualFold"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ClientSecretEqualFold = data
-		case "clientsecretContainsFold":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("clientsecretContainsFold"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ClientSecretContainsFold = data
 		case "appID":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("appID"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
@@ -6957,302 +6924,6 @@ func (ec *executionContext) unmarshalInputApprovalWhereInput(ctx context.Context
 				return it, err
 			}
 			it.HasGrantedByWith = data
-		}
-	}
-
-	return it, nil
-}
-
-func (ec *executionContext) unmarshalInputCreateApiExposureInput(ctx context.Context, obj any) (ent.CreateApiExposureInput, error) {
-	var it ent.CreateApiExposureInput
-	asMap := map[string]any{}
-	for k, v := range obj.(map[string]any) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"type", "basepath", "ownerID", "subscriptionIDs"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "type":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("type"))
-			data, err := ec.unmarshalNString2string(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Type = data
-		case "basepath":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("basepath"))
-			data, err := ec.unmarshalNString2string(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.BasePath = data
-		case "ownerID":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("ownerID"))
-			data, err := ec.unmarshalNID2int(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.OwnerID = data
-		case "subscriptionIDs":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("subscriptionIDs"))
-			data, err := ec.unmarshalOID2ᚕintᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.SubscriptionIDs = data
-		}
-	}
-
-	return it, nil
-}
-
-func (ec *executionContext) unmarshalInputCreateApiSubscriptionInput(ctx context.Context, obj any) (ent.CreateApiSubscriptionInput, error) {
-	var it ent.CreateApiSubscriptionInput
-	asMap := map[string]any{}
-	for k, v := range obj.(map[string]any) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"type", "basepath", "ownerID", "targetID", "approvalRequestIDs", "approvalID"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "type":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("type"))
-			data, err := ec.unmarshalNString2string(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Type = data
-		case "basepath":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("basepath"))
-			data, err := ec.unmarshalNString2string(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.BasePath = data
-		case "ownerID":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("ownerID"))
-			data, err := ec.unmarshalNID2int(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.OwnerID = data
-		case "targetID":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("targetID"))
-			data, err := ec.unmarshalNID2int(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.TargetID = data
-		case "approvalRequestIDs":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("approvalRequestIDs"))
-			data, err := ec.unmarshalOID2ᚕintᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ApprovalRequestIDs = data
-		case "approvalID":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("approvalID"))
-			data, err := ec.unmarshalOID2ᚖint(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ApprovalID = data
-		}
-	}
-
-	return it, nil
-}
-
-func (ec *executionContext) unmarshalInputCreateApprovalRequestInput(ctx context.Context, obj any) (ent.CreateApprovalRequestInput, error) {
-	var it ent.CreateApprovalRequestInput
-	asMap := map[string]any{}
-	for k, v := range obj.(map[string]any) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"status", "subscriptionType", "requestedAt", "resolvedAt", "comment", "apiSubscriptionID", "eventSubscriptionID", "approvalID"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "status":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("status"))
-			data, err := ec.unmarshalOApprovalRequestStatus2ᚖgithubᚗcomᚋron96gᚋgoᚑgraphqlᚋentᚋapprovalrequestᚐStatus(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Status = data
-		case "subscriptionType":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("subscriptionType"))
-			data, err := ec.unmarshalNApprovalRequestSubscriptionType2githubᚗcomᚋron96gᚋgoᚑgraphqlᚋentᚋapprovalrequestᚐSubscriptionType(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.SubscriptionType = data
-		case "requestedAt":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("requestedAt"))
-			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.RequestedAt = data
-		case "resolvedAt":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("resolvedAt"))
-			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ResolvedAt = data
-		case "comment":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("comment"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Comment = data
-		case "apiSubscriptionID":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("apiSubscriptionID"))
-			data, err := ec.unmarshalOID2ᚖint(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.APISubscriptionID = data
-		case "eventSubscriptionID":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("eventSubscriptionID"))
-			data, err := ec.unmarshalOID2ᚖint(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.EventSubscriptionID = data
-		case "approvalID":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("approvalID"))
-			data, err := ec.unmarshalOID2ᚖint(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ApprovalID = data
-		}
-	}
-
-	return it, nil
-}
-
-func (ec *executionContext) unmarshalInputCreateEventExposureInput(ctx context.Context, obj any) (ent.CreateEventExposureInput, error) {
-	var it ent.CreateEventExposureInput
-	asMap := map[string]any{}
-	for k, v := range obj.(map[string]any) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"type", "eventtype", "ownerID", "subscriptionIDs"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "type":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("type"))
-			data, err := ec.unmarshalNString2string(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Type = data
-		case "eventtype":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("eventtype"))
-			data, err := ec.unmarshalNString2string(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.EventType = data
-		case "ownerID":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("ownerID"))
-			data, err := ec.unmarshalNID2int(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.OwnerID = data
-		case "subscriptionIDs":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("subscriptionIDs"))
-			data, err := ec.unmarshalOID2ᚕintᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.SubscriptionIDs = data
-		}
-	}
-
-	return it, nil
-}
-
-func (ec *executionContext) unmarshalInputCreateEventSubscriptionInput(ctx context.Context, obj any) (ent.CreateEventSubscriptionInput, error) {
-	var it ent.CreateEventSubscriptionInput
-	asMap := map[string]any{}
-	for k, v := range obj.(map[string]any) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"type", "eventtype", "ownerID", "targetID", "approvalRequestIDs", "approvalID"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "type":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("type"))
-			data, err := ec.unmarshalNString2string(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Type = data
-		case "eventtype":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("eventtype"))
-			data, err := ec.unmarshalNString2string(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.EventType = data
-		case "ownerID":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("ownerID"))
-			data, err := ec.unmarshalNID2int(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.OwnerID = data
-		case "targetID":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("targetID"))
-			data, err := ec.unmarshalNID2int(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.TargetID = data
-		case "approvalRequestIDs":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("approvalRequestIDs"))
-			data, err := ec.unmarshalOID2ᚕintᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ApprovalRequestIDs = data
-		case "approvalID":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("approvalID"))
-			data, err := ec.unmarshalOID2ᚖint(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ApprovalID = data
 		}
 	}
 
@@ -8483,400 +8154,6 @@ func (ec *executionContext) unmarshalInputTeamWhereInput(ctx context.Context, ob
 	return it, nil
 }
 
-func (ec *executionContext) unmarshalInputUpdateApiExposureInput(ctx context.Context, obj any) (ent.UpdateApiExposureInput, error) {
-	var it ent.UpdateApiExposureInput
-	asMap := map[string]any{}
-	for k, v := range obj.(map[string]any) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"type", "basepath", "ownerID", "addSubscriptionIDs", "removeSubscriptionIDs", "clearSubscriptions"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "type":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("type"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Type = data
-		case "basepath":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("basepath"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.BasePath = data
-		case "ownerID":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("ownerID"))
-			data, err := ec.unmarshalOID2ᚖint(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.OwnerID = data
-		case "addSubscriptionIDs":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("addSubscriptionIDs"))
-			data, err := ec.unmarshalOID2ᚕintᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.AddSubscriptionIDs = data
-		case "removeSubscriptionIDs":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("removeSubscriptionIDs"))
-			data, err := ec.unmarshalOID2ᚕintᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.RemoveSubscriptionIDs = data
-		case "clearSubscriptions":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("clearSubscriptions"))
-			data, err := ec.unmarshalOBoolean2bool(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ClearSubscriptions = data
-		}
-	}
-
-	return it, nil
-}
-
-func (ec *executionContext) unmarshalInputUpdateApiSubscriptionInput(ctx context.Context, obj any) (ent.UpdateApiSubscriptionInput, error) {
-	var it ent.UpdateApiSubscriptionInput
-	asMap := map[string]any{}
-	for k, v := range obj.(map[string]any) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"type", "basepath", "ownerID", "targetID", "addApprovalRequestIDs", "removeApprovalRequestIDs", "clearApprovalRequests", "approvalID", "clearApproval"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "type":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("type"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Type = data
-		case "basepath":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("basepath"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.BasePath = data
-		case "ownerID":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("ownerID"))
-			data, err := ec.unmarshalOID2ᚖint(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.OwnerID = data
-		case "targetID":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("targetID"))
-			data, err := ec.unmarshalOID2ᚖint(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.TargetID = data
-		case "addApprovalRequestIDs":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("addApprovalRequestIDs"))
-			data, err := ec.unmarshalOID2ᚕintᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.AddApprovalRequestIDs = data
-		case "removeApprovalRequestIDs":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("removeApprovalRequestIDs"))
-			data, err := ec.unmarshalOID2ᚕintᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.RemoveApprovalRequestIDs = data
-		case "clearApprovalRequests":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("clearApprovalRequests"))
-			data, err := ec.unmarshalOBoolean2bool(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ClearApprovalRequests = data
-		case "approvalID":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("approvalID"))
-			data, err := ec.unmarshalOID2ᚖint(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ApprovalID = data
-		case "clearApproval":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("clearApproval"))
-			data, err := ec.unmarshalOBoolean2bool(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ClearApproval = data
-		}
-	}
-
-	return it, nil
-}
-
-func (ec *executionContext) unmarshalInputUpdateApprovalRequestInput(ctx context.Context, obj any) (ent.UpdateApprovalRequestInput, error) {
-	var it ent.UpdateApprovalRequestInput
-	asMap := map[string]any{}
-	for k, v := range obj.(map[string]any) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"status", "subscriptionType", "resolvedAt", "clearResolvedAt", "comment", "clearComment", "apiSubscriptionID", "clearAPISubscription", "eventSubscriptionID", "clearEventSubscription", "approvalID", "clearApproval"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "status":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("status"))
-			data, err := ec.unmarshalOApprovalRequestStatus2ᚖgithubᚗcomᚋron96gᚋgoᚑgraphqlᚋentᚋapprovalrequestᚐStatus(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Status = data
-		case "subscriptionType":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("subscriptionType"))
-			data, err := ec.unmarshalOApprovalRequestSubscriptionType2ᚖgithubᚗcomᚋron96gᚋgoᚑgraphqlᚋentᚋapprovalrequestᚐSubscriptionType(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.SubscriptionType = data
-		case "resolvedAt":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("resolvedAt"))
-			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ResolvedAt = data
-		case "clearResolvedAt":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("clearResolvedAt"))
-			data, err := ec.unmarshalOBoolean2bool(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ClearResolvedAt = data
-		case "comment":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("comment"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Comment = data
-		case "clearComment":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("clearComment"))
-			data, err := ec.unmarshalOBoolean2bool(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ClearComment = data
-		case "apiSubscriptionID":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("apiSubscriptionID"))
-			data, err := ec.unmarshalOID2ᚖint(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.APISubscriptionID = data
-		case "clearAPISubscription":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("clearAPISubscription"))
-			data, err := ec.unmarshalOBoolean2bool(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ClearAPISubscription = data
-		case "eventSubscriptionID":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("eventSubscriptionID"))
-			data, err := ec.unmarshalOID2ᚖint(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.EventSubscriptionID = data
-		case "clearEventSubscription":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("clearEventSubscription"))
-			data, err := ec.unmarshalOBoolean2bool(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ClearEventSubscription = data
-		case "approvalID":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("approvalID"))
-			data, err := ec.unmarshalOID2ᚖint(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ApprovalID = data
-		case "clearApproval":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("clearApproval"))
-			data, err := ec.unmarshalOBoolean2bool(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ClearApproval = data
-		}
-	}
-
-	return it, nil
-}
-
-func (ec *executionContext) unmarshalInputUpdateEventExposureInput(ctx context.Context, obj any) (ent.UpdateEventExposureInput, error) {
-	var it ent.UpdateEventExposureInput
-	asMap := map[string]any{}
-	for k, v := range obj.(map[string]any) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"type", "eventtype", "ownerID", "addSubscriptionIDs", "removeSubscriptionIDs", "clearSubscriptions"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "type":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("type"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Type = data
-		case "eventtype":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("eventtype"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.EventType = data
-		case "ownerID":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("ownerID"))
-			data, err := ec.unmarshalOID2ᚖint(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.OwnerID = data
-		case "addSubscriptionIDs":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("addSubscriptionIDs"))
-			data, err := ec.unmarshalOID2ᚕintᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.AddSubscriptionIDs = data
-		case "removeSubscriptionIDs":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("removeSubscriptionIDs"))
-			data, err := ec.unmarshalOID2ᚕintᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.RemoveSubscriptionIDs = data
-		case "clearSubscriptions":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("clearSubscriptions"))
-			data, err := ec.unmarshalOBoolean2bool(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ClearSubscriptions = data
-		}
-	}
-
-	return it, nil
-}
-
-func (ec *executionContext) unmarshalInputUpdateEventSubscriptionInput(ctx context.Context, obj any) (ent.UpdateEventSubscriptionInput, error) {
-	var it ent.UpdateEventSubscriptionInput
-	asMap := map[string]any{}
-	for k, v := range obj.(map[string]any) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"type", "eventtype", "ownerID", "targetID", "addApprovalRequestIDs", "removeApprovalRequestIDs", "clearApprovalRequests", "approvalID", "clearApproval"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "type":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("type"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Type = data
-		case "eventtype":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("eventtype"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.EventType = data
-		case "ownerID":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("ownerID"))
-			data, err := ec.unmarshalOID2ᚖint(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.OwnerID = data
-		case "targetID":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("targetID"))
-			data, err := ec.unmarshalOID2ᚖint(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.TargetID = data
-		case "addApprovalRequestIDs":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("addApprovalRequestIDs"))
-			data, err := ec.unmarshalOID2ᚕintᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.AddApprovalRequestIDs = data
-		case "removeApprovalRequestIDs":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("removeApprovalRequestIDs"))
-			data, err := ec.unmarshalOID2ᚕintᚄ(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.RemoveApprovalRequestIDs = data
-		case "clearApprovalRequests":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("clearApprovalRequests"))
-			data, err := ec.unmarshalOBoolean2bool(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ClearApprovalRequests = data
-		case "approvalID":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("approvalID"))
-			data, err := ec.unmarshalOID2ᚖint(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ApprovalID = data
-		case "clearApproval":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("clearApproval"))
-			data, err := ec.unmarshalOBoolean2bool(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ClearApproval = data
-		}
-	}
-
-	return it, nil
-}
-
 // endregion **************************** input.gotpl *****************************
 
 // region    ************************** interface.gotpl ***************************
@@ -9457,42 +8734,6 @@ func (ec *executionContext) _Application(ctx context.Context, sel ast.SelectionS
 			}
 		case "appID":
 			out.Values[i] = ec._Application_appID(ctx, field, obj)
-		case "owner":
-			field := field
-
-			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
-				defer func() {
-					if r := recover(); r != nil {
-						ec.Error(ctx, ec.Recover(ctx, r))
-					}
-				}()
-				res = ec._Application_owner(ctx, field, obj)
-				if res == graphql.Null {
-					atomic.AddUint32(&fs.Invalids, 1)
-				}
-				return res
-			}
-
-			if field.Deferrable != nil {
-				dfs, ok := deferred[field.Deferrable.Label]
-				di := 0
-				if ok {
-					dfs.AddField(field)
-					di = len(dfs.Values) - 1
-				} else {
-					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
-					deferred[field.Deferrable.Label] = dfs
-				}
-				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
-					return innerFunc(ctx, dfs)
-				})
-
-				// don't run the out.Concurrently() call below
-				out.Values[i] = graphql.Null
-				continue
-			}
-
-			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
 		case "subscribedApis":
 			field := field
 
@@ -9611,6 +8852,42 @@ func (ec *executionContext) _Application(ctx context.Context, sel ast.SelectionS
 					}
 				}()
 				res = ec._Application_exposedEvents(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "ownerTeam":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Application_ownerTeam(ctx, field, obj)
 				if res == graphql.Null {
 					atomic.AddUint32(&fs.Invalids, 1)
 				}
@@ -11069,6 +10346,16 @@ func (ec *executionContext) _Team(ctx context.Context, sel ast.SelectionSet, obj
 			}
 		case "contactEmail":
 			out.Values[i] = ec._Team_contactEmail(ctx, field, obj)
+		case "clientsecret":
+			out.Values[i] = ec._Team_clientsecret(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "token":
+			out.Values[i] = ec._Team_token(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
 		case "applications":
 			field := field
 
@@ -11265,6 +10552,10 @@ func (ec *executionContext) marshalNApiSubscriptionConnection2ᚖgithubᚗcomᚋ
 func (ec *executionContext) unmarshalNApiSubscriptionWhereInput2ᚖgithubᚗcomᚋron96gᚋgoᚑgraphqlᚋentᚐApiSubscriptionWhereInput(ctx context.Context, v any) (*ent.ApiSubscriptionWhereInput, error) {
 	res, err := ec.unmarshalInputApiSubscriptionWhereInput(ctx, v)
 	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNApplication2githubᚗcomᚋron96gᚋgoᚑgraphqlᚋentᚐApplication(ctx context.Context, sel ast.SelectionSet, v ent.Application) graphql.Marshaler {
+	return ec._Application(ctx, sel, &v)
 }
 
 func (ec *executionContext) marshalNApplication2ᚖgithubᚗcomᚋron96gᚋgoᚑgraphqlᚋentᚐApplication(ctx context.Context, sel ast.SelectionSet, v *ent.Application) graphql.Marshaler {

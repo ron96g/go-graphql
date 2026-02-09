@@ -18,17 +18,16 @@ func ViewerMiddleware(teamAccess access.UserTeamAccess) func(http.Handler) http.
 			// Examples: JWT claims, session, header, etc.
 			identity := extractUserIdentity(r)
 			if identity == "" {
-				// No authenticated user - continue without viewer
-				// Privacy rules will deny access
-				next.ServeHTTP(w, r)
+				// No authenticated user - reject the request
+				http.Error(w, `{"errors":[{"message":"unauthorized: missing authentication"}]}`, http.StatusUnauthorized)
 				return
 			}
 
 			// Get user's teams from your access service
 			teams, err := teamAccess.GetAllUserTeams(ctx, identity)
 			if err != nil {
-				// Log error but continue - privacy rules will handle access
-				next.ServeHTTP(w, r)
+				// Failed to resolve teams - reject the request
+				http.Error(w, `{"errors":[{"message":"unauthorized: failed to resolve team access"}]}`, http.StatusUnauthorized)
 				return
 			}
 

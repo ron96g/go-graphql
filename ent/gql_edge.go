@@ -81,14 +81,6 @@ func (_m *ApiSubscription) Approval(ctx context.Context) (*Approval, error) {
 	return result, MaskNotFound(err)
 }
 
-func (_m *Application) Owner(ctx context.Context) (*Team, error) {
-	result, err := _m.Edges.OwnerOrErr()
-	if IsNotLoaded(err) {
-		result, err = _m.QueryOwner().Only(ctx)
-	}
-	return result, err
-}
-
 func (_m *Application) SubscribedApis(
 	ctx context.Context, after *Cursor, first *int, before *Cursor, last *int, where *ApiSubscriptionWhereInput,
 ) (*ApiSubscriptionConnection, error) {
@@ -96,7 +88,7 @@ func (_m *Application) SubscribedApis(
 		WithApiSubscriptionFilter(where.Filter),
 	}
 	alias := graphql.GetFieldContext(ctx).Field.Alias
-	totalCount, hasTotalCount := _m.Edges.totalCount[1][alias]
+	totalCount, hasTotalCount := _m.Edges.totalCount[0][alias]
 	if nodes, err := _m.NamedSubscribedApis(alias); err == nil || hasTotalCount {
 		pager, err := newApiSubscriptionPager(opts, last != nil)
 		if err != nil {
@@ -116,7 +108,7 @@ func (_m *Application) SubscribedEvents(
 		WithEventSubscriptionFilter(where.Filter),
 	}
 	alias := graphql.GetFieldContext(ctx).Field.Alias
-	totalCount, hasTotalCount := _m.Edges.totalCount[2][alias]
+	totalCount, hasTotalCount := _m.Edges.totalCount[1][alias]
 	if nodes, err := _m.NamedSubscribedEvents(alias); err == nil || hasTotalCount {
 		pager, err := newEventSubscriptionPager(opts, last != nil)
 		if err != nil {
@@ -136,7 +128,7 @@ func (_m *Application) ExposedApis(
 		WithApiExposureFilter(where.Filter),
 	}
 	alias := graphql.GetFieldContext(ctx).Field.Alias
-	totalCount, hasTotalCount := _m.Edges.totalCount[3][alias]
+	totalCount, hasTotalCount := _m.Edges.totalCount[2][alias]
 	if nodes, err := _m.NamedExposedApis(alias); err == nil || hasTotalCount {
 		pager, err := newApiExposurePager(opts, last != nil)
 		if err != nil {
@@ -156,7 +148,7 @@ func (_m *Application) ExposedEvents(
 		WithEventExposureFilter(where.Filter),
 	}
 	alias := graphql.GetFieldContext(ctx).Field.Alias
-	totalCount, hasTotalCount := _m.Edges.totalCount[4][alias]
+	totalCount, hasTotalCount := _m.Edges.totalCount[3][alias]
 	if nodes, err := _m.NamedExposedEvents(alias); err == nil || hasTotalCount {
 		pager, err := newEventExposurePager(opts, last != nil)
 		if err != nil {

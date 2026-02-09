@@ -90,6 +90,34 @@ func (_u *TeamUpdate) ClearContactEmail() *TeamUpdate {
 	return _u
 }
 
+// SetClientSecret sets the "clientSecret" field.
+func (_u *TeamUpdate) SetClientSecret(v string) *TeamUpdate {
+	_u.mutation.SetClientSecret(v)
+	return _u
+}
+
+// SetNillableClientSecret sets the "clientSecret" field if the given value is not nil.
+func (_u *TeamUpdate) SetNillableClientSecret(v *string) *TeamUpdate {
+	if v != nil {
+		_u.SetClientSecret(*v)
+	}
+	return _u
+}
+
+// SetToken sets the "token" field.
+func (_u *TeamUpdate) SetToken(v string) *TeamUpdate {
+	_u.mutation.SetToken(v)
+	return _u
+}
+
+// SetNillableToken sets the "token" field if the given value is not nil.
+func (_u *TeamUpdate) SetNillableToken(v *string) *TeamUpdate {
+	if v != nil {
+		_u.SetToken(*v)
+	}
+	return _u
+}
+
 // AddApplicationIDs adds the "applications" edge to the Application entity by IDs.
 func (_u *TeamUpdate) AddApplicationIDs(ids ...int) *TeamUpdate {
 	_u.mutation.AddApplicationIDs(ids...)
@@ -175,6 +203,16 @@ func (_u *TeamUpdate) check() error {
 			return &ValidationError{Name: "type", err: fmt.Errorf(`ent: validator failed for field "Team.type": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ClientSecret(); ok {
+		if err := team.ClientSecretValidator(v); err != nil {
+			return &ValidationError{Name: "clientSecret", err: fmt.Errorf(`ent: validator failed for field "Team.clientSecret": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Token(); ok {
+		if err := team.TokenValidator(v); err != nil {
+			return &ValidationError{Name: "token", err: fmt.Errorf(`ent: validator failed for field "Team.token": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -204,6 +242,12 @@ func (_u *TeamUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.ContactEmailCleared() {
 		_spec.ClearField(team.FieldContactEmail, field.TypeString)
+	}
+	if value, ok := _u.mutation.ClientSecret(); ok {
+		_spec.SetField(team.FieldClientSecret, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Token(); ok {
+		_spec.SetField(team.FieldToken, field.TypeString, value)
 	}
 	if _u.mutation.ApplicationsCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -332,6 +376,34 @@ func (_u *TeamUpdateOne) ClearContactEmail() *TeamUpdateOne {
 	return _u
 }
 
+// SetClientSecret sets the "clientSecret" field.
+func (_u *TeamUpdateOne) SetClientSecret(v string) *TeamUpdateOne {
+	_u.mutation.SetClientSecret(v)
+	return _u
+}
+
+// SetNillableClientSecret sets the "clientSecret" field if the given value is not nil.
+func (_u *TeamUpdateOne) SetNillableClientSecret(v *string) *TeamUpdateOne {
+	if v != nil {
+		_u.SetClientSecret(*v)
+	}
+	return _u
+}
+
+// SetToken sets the "token" field.
+func (_u *TeamUpdateOne) SetToken(v string) *TeamUpdateOne {
+	_u.mutation.SetToken(v)
+	return _u
+}
+
+// SetNillableToken sets the "token" field if the given value is not nil.
+func (_u *TeamUpdateOne) SetNillableToken(v *string) *TeamUpdateOne {
+	if v != nil {
+		_u.SetToken(*v)
+	}
+	return _u
+}
+
 // AddApplicationIDs adds the "applications" edge to the Application entity by IDs.
 func (_u *TeamUpdateOne) AddApplicationIDs(ids ...int) *TeamUpdateOne {
 	_u.mutation.AddApplicationIDs(ids...)
@@ -430,6 +502,16 @@ func (_u *TeamUpdateOne) check() error {
 			return &ValidationError{Name: "type", err: fmt.Errorf(`ent: validator failed for field "Team.type": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ClientSecret(); ok {
+		if err := team.ClientSecretValidator(v); err != nil {
+			return &ValidationError{Name: "clientSecret", err: fmt.Errorf(`ent: validator failed for field "Team.clientSecret": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Token(); ok {
+		if err := team.TokenValidator(v); err != nil {
+			return &ValidationError{Name: "token", err: fmt.Errorf(`ent: validator failed for field "Team.token": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -476,6 +558,12 @@ func (_u *TeamUpdateOne) sqlSave(ctx context.Context) (_node *Team, err error) {
 	}
 	if _u.mutation.ContactEmailCleared() {
 		_spec.ClearField(team.FieldContactEmail, field.TypeString)
+	}
+	if value, ok := _u.mutation.ClientSecret(); ok {
+		_spec.SetField(team.FieldClientSecret, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Token(); ok {
+		_spec.SetField(team.FieldToken, field.TypeString, value)
 	}
 	if _u.mutation.ApplicationsCleared() {
 		edge := &sqlgraph.EdgeSpec{

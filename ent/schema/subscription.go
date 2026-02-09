@@ -6,6 +6,7 @@ import (
 	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
+	"entgo.io/ent/schema/index"
 
 	privacymixin "github.com/ron96g/go-graphql/ent/schema/mixin"
 )
@@ -47,8 +48,15 @@ func (ApiSubscription) Edges() []ent.Edge {
 func (ApiSubscription) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entgql.QueryField(),
-		entgql.Mutations(entgql.MutationCreate(), entgql.MutationUpdate()),
 		entgql.RelayConnection(),
+	}
+}
+
+// Indexes of the ApiSubscription.
+func (ApiSubscription) Indexes() []ent.Index {
+	return []ent.Index{
+		// An application can subscribe to a given API exposure at most once
+		index.Edges("owner", "target").Unique(),
 	}
 }
 
@@ -89,7 +97,14 @@ func (EventSubscription) Edges() []ent.Edge {
 func (EventSubscription) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entgql.QueryField(),
-		entgql.Mutations(entgql.MutationCreate(), entgql.MutationUpdate()),
 		entgql.RelayConnection(),
+	}
+}
+
+// Indexes of the EventSubscription.
+func (EventSubscription) Indexes() []ent.Index {
+	return []ent.Index{
+		// An application can subscribe to a given event exposure at most once
+		index.Edges("owner", "target").Unique(),
 	}
 }

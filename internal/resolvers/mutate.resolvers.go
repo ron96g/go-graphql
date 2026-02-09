@@ -17,19 +17,71 @@ import (
 	"github.com/ron96g/go-graphql/internal/resolvers/model"
 )
 
+// OwnerTeam is the resolver for the ownerTeam field.
+func (r *applicationResolver) OwnerTeam(ctx context.Context, obj *ent.Application) (*model.TeamInfo, error) {
+	ownerTeam, err := obj.QueryOwner().Only(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to resolve owner team: %w", err)
+	}
+	return &model.TeamInfo{
+		ID:           ownerTeam.ID,
+		Name:         ownerTeam.Name,
+		ContactEmail: ownerTeam.ContactEmail,
+	}, nil
+}
+
 // CreateTeam is the resolver for the createTeam field.
+// TODO: this will be replace by a call to the actual k8s API to create the CR in cluster
 func (r *mutationResolver) CreateTeam(ctx context.Context, input ent.CreateTeamInput) (*ent.Team, error) {
-	return r.client.Debug().Team.Create().SetInput(input).Save(ctx)
+	if _, err := requireViewer(ctx); err != nil {
+		return nil, err
+	}
+
+	// Generate initial clientSecret and token since they are not part of the input
+	secret, err := generateSecret(32)
+	if err != nil {
+		return nil, err
+	}
+	token, err := generateSecret(32)
+	if err != nil {
+		return nil, err
+	}
+
+	return r.client.Team.Create().
+		SetInput(input).
+		SetClientSecret(secret).
+		SetToken(token).
+		Save(ctx)
 }
 
 // DeleteTeam is the resolver for the deleteTeam field.
+// TODO: this will be replace by a call to the actual k8s API to create the CR in cluster
 func (r *mutationResolver) DeleteTeam(ctx context.Context, id int) (int, error) {
+	v, err := requireViewer(ctx)
+	if err != nil {
+		return 0, err
+	}
+
+	// Verify the team belongs to the viewer's teams before deleting
+	t, err := r.client.Team.Get(ctx, id)
+	if err != nil {
+		return 0, fmt.Errorf("failed to fetch team: %w", err)
+	}
+	if !v.HasTeam(t.Name) {
+		return 0, fmt.Errorf("forbidden: you are not a member of team %q", t.Name)
+	}
+
 	return r.client.Debug().Team.Delete().Where(team.ID(id)).Exec(ctx)
 }
 
 // TransitionApprovalRequest is the resolver for the transitionApprovalRequest field.
 // TODO: in the actual implementation this would update the internal Kubernetes Custom Resource.
 func (r *mutationResolver) TransitionApprovalRequest(ctx context.Context, id int, action model.ApprovalAction, comment *string) (*ent.ApprovalRequest, error) {
+	v, err := requireViewer(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	// Fetch the approval request with its subscription edges
 	request, err := r.client.ApprovalRequest.Query().
 		Where(approvalrequest.ID(id)).
@@ -38,6 +90,47 @@ func (r *mutationResolver) TransitionApprovalRequest(ctx context.Context, id int
 		Only(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed to fetch approval request: %w", err)
+	}
+
+	// Authorization: only the exposure-owning team can approve/reject.
+	// Resolve the exposure owner's team through: subscription -> target exposure -> owner app -> owner team.
+	var exposureOwnerTeamName string
+	if request.Edges.APISubscription != nil {
+		sub := request.Edges.APISubscription
+		target, err := sub.QueryTarget().Only(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("failed to resolve target exposure: %w", err)
+		}
+		app, err := target.QueryOwner().Only(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("failed to resolve exposure owner application: %w", err)
+		}
+		ownerTeam, err := app.QueryOwner().Only(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("failed to resolve exposure owner team: %w", err)
+		}
+		exposureOwnerTeamName = ownerTeam.Name
+	} else if request.Edges.EventSubscription != nil {
+		sub := request.Edges.EventSubscription
+		target, err := sub.QueryTarget().Only(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("failed to resolve target exposure: %w", err)
+		}
+		app, err := target.QueryOwner().Only(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("failed to resolve exposure owner application: %w", err)
+		}
+		ownerTeam, err := app.QueryOwner().Only(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("failed to resolve exposure owner team: %w", err)
+		}
+		exposureOwnerTeamName = ownerTeam.Name
+	} else {
+		return nil, fmt.Errorf("approval request has no associated subscription")
+	}
+
+	if !v.HasTeam(exposureOwnerTeamName) {
+		return nil, fmt.Errorf("forbidden: only the exposure-owning team can approve/reject requests")
 	}
 
 	// Verify the request is still pending
@@ -128,10 +221,59 @@ func (r *mutationResolver) TransitionApprovalRequest(ctx context.Context, id int
 // - GRANTED -> PAUSED (action: PAUSE)
 // - PAUSED -> GRANTED (action: RESUME)
 func (r *mutationResolver) TransitionApproval(ctx context.Context, id int, action model.ApprovalTransitionAction) (*ent.Approval, error) {
-	// Fetch the current approval
-	currentApproval, err := r.client.Approval.Get(ctx, id)
+	v, err := requireViewer(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	// Fetch the current approval with subscription edges
+	currentApproval, err := r.client.Approval.Query().
+		Where(approval.ID(id)).
+		WithAPISubscription().
+		WithEventSubscription().
+		Only(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed to fetch approval: %w", err)
+	}
+
+	// Authorization: only the exposure-owning team can transition approvals.
+	var exposureOwnerTeamName string
+	if currentApproval.Edges.APISubscription != nil {
+		sub := currentApproval.Edges.APISubscription
+		target, err := sub.QueryTarget().Only(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("failed to resolve target exposure: %w", err)
+		}
+		app, err := target.QueryOwner().Only(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("failed to resolve exposure owner application: %w", err)
+		}
+		ownerTeam, err := app.QueryOwner().Only(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("failed to resolve exposure owner team: %w", err)
+		}
+		exposureOwnerTeamName = ownerTeam.Name
+	} else if currentApproval.Edges.EventSubscription != nil {
+		sub := currentApproval.Edges.EventSubscription
+		target, err := sub.QueryTarget().Only(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("failed to resolve target exposure: %w", err)
+		}
+		app, err := target.QueryOwner().Only(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("failed to resolve exposure owner application: %w", err)
+		}
+		ownerTeam, err := app.QueryOwner().Only(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("failed to resolve exposure owner team: %w", err)
+		}
+		exposureOwnerTeamName = ownerTeam.Name
+	} else {
+		return nil, fmt.Errorf("approval has no associated subscription")
+	}
+
+	if !v.HasTeam(exposureOwnerTeamName) {
+		return nil, fmt.Errorf("forbidden: only the exposure-owning team can transition approvals")
 	}
 
 	// Validate and determine new status based on current status and action
@@ -179,6 +321,88 @@ func (r *mutationResolver) TransitionApproval(ctx context.Context, id int, actio
 	}
 
 	return updatedApproval, nil
+}
+
+// RotateApplicationSecret is the resolver for the rotateApplicationSecret field.
+func (r *mutationResolver) RotateApplicationSecret(ctx context.Context, id int) (*ent.Application, error) {
+	v, err := requireViewer(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	// Fetch the application and verify the viewer owns the application's team
+	app, err := r.client.Application.Get(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch application: %w", err)
+	}
+	ownerTeam, err := app.QueryOwner().Only(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to resolve owner team: %w", err)
+	}
+	if !v.HasTeam(ownerTeam.Name) {
+		return nil, fmt.Errorf("forbidden: you are not a member of the application's owning team")
+	}
+
+	// Generate a new secret and update the application
+	newSecret, err := generateSecret(32)
+	if err != nil {
+		return nil, err
+	}
+	return r.client.Application.UpdateOneID(id).
+		SetClientSecret(newSecret).
+		Save(ctx)
+}
+
+// RotateTeamSecret is the resolver for the rotateTeamSecret field.
+func (r *mutationResolver) RotateTeamSecret(ctx context.Context, id int) (*ent.Team, error) {
+	v, err := requireViewer(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	// Verify the viewer is a member of the team
+	t, err := r.client.Team.Get(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch team: %w", err)
+	}
+	if !v.HasTeam(t.Name) {
+		return nil, fmt.Errorf("forbidden: you are not a member of team %q", t.Name)
+	}
+
+	// Generate a new secret and update the team
+	newSecret, err := generateSecret(32)
+	if err != nil {
+		return nil, err
+	}
+	return r.client.Team.UpdateOneID(id).
+		SetClientSecret(newSecret).
+		Save(ctx)
+}
+
+// RotateTeamToken is the resolver for the rotateTeamToken field.
+func (r *mutationResolver) RotateTeamToken(ctx context.Context, id int) (*ent.Team, error) {
+	v, err := requireViewer(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	// Verify the viewer is a member of the team
+	t, err := r.client.Team.Get(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch team: %w", err)
+	}
+	if !v.HasTeam(t.Name) {
+		return nil, fmt.Errorf("forbidden: you are not a member of team %q", t.Name)
+	}
+
+	// Generate a new token and update the team
+	newToken, err := generateSecret(32)
+	if err != nil {
+		return nil, err
+	}
+	return r.client.Team.UpdateOneID(id).
+		SetToken(newToken).
+		Save(ctx)
 }
 
 // Mutation returns MutationResolver implementation.

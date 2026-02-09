@@ -4768,6 +4768,8 @@ type TeamMutation struct {
 	created_at          *time.Time
 	_type               *team.Type
 	contact_email       *string
+	clientSecret        *string
+	token               *string
 	clearedFields       map[string]struct{}
 	applications        map[int]struct{}
 	removedapplications map[int]struct{}
@@ -5068,6 +5070,78 @@ func (m *TeamMutation) ResetContactEmail() {
 	delete(m.clearedFields, team.FieldContactEmail)
 }
 
+// SetClientSecret sets the "clientSecret" field.
+func (m *TeamMutation) SetClientSecret(s string) {
+	m.clientSecret = &s
+}
+
+// ClientSecret returns the value of the "clientSecret" field in the mutation.
+func (m *TeamMutation) ClientSecret() (r string, exists bool) {
+	v := m.clientSecret
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldClientSecret returns the old "clientSecret" field's value of the Team entity.
+// If the Team object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeamMutation) OldClientSecret(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldClientSecret is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldClientSecret requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldClientSecret: %w", err)
+	}
+	return oldValue.ClientSecret, nil
+}
+
+// ResetClientSecret resets all changes to the "clientSecret" field.
+func (m *TeamMutation) ResetClientSecret() {
+	m.clientSecret = nil
+}
+
+// SetToken sets the "token" field.
+func (m *TeamMutation) SetToken(s string) {
+	m.token = &s
+}
+
+// Token returns the value of the "token" field in the mutation.
+func (m *TeamMutation) Token() (r string, exists bool) {
+	v := m.token
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldToken returns the old "token" field's value of the Team entity.
+// If the Team object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeamMutation) OldToken(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldToken is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldToken requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldToken: %w", err)
+	}
+	return oldValue.Token, nil
+}
+
+// ResetToken resets all changes to the "token" field.
+func (m *TeamMutation) ResetToken() {
+	m.token = nil
+}
+
 // AddApplicationIDs adds the "applications" edge to the Application entity by ids.
 func (m *TeamMutation) AddApplicationIDs(ids ...int) {
 	if m.applications == nil {
@@ -5156,7 +5230,7 @@ func (m *TeamMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *TeamMutation) Fields() []string {
-	fields := make([]string, 0, 5)
+	fields := make([]string, 0, 7)
 	if m.name != nil {
 		fields = append(fields, team.FieldName)
 	}
@@ -5171,6 +5245,12 @@ func (m *TeamMutation) Fields() []string {
 	}
 	if m.contact_email != nil {
 		fields = append(fields, team.FieldContactEmail)
+	}
+	if m.clientSecret != nil {
+		fields = append(fields, team.FieldClientSecret)
+	}
+	if m.token != nil {
+		fields = append(fields, team.FieldToken)
 	}
 	return fields
 }
@@ -5190,6 +5270,10 @@ func (m *TeamMutation) Field(name string) (ent.Value, bool) {
 		return m.GetType()
 	case team.FieldContactEmail:
 		return m.ContactEmail()
+	case team.FieldClientSecret:
+		return m.ClientSecret()
+	case team.FieldToken:
+		return m.Token()
 	}
 	return nil, false
 }
@@ -5209,6 +5293,10 @@ func (m *TeamMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldType(ctx)
 	case team.FieldContactEmail:
 		return m.OldContactEmail(ctx)
+	case team.FieldClientSecret:
+		return m.OldClientSecret(ctx)
+	case team.FieldToken:
+		return m.OldToken(ctx)
 	}
 	return nil, fmt.Errorf("unknown Team field %s", name)
 }
@@ -5252,6 +5340,20 @@ func (m *TeamMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetContactEmail(v)
+		return nil
+	case team.FieldClientSecret:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetClientSecret(v)
+		return nil
+	case team.FieldToken:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetToken(v)
 		return nil
 	}
 	return fmt.Errorf("unknown Team field %s", name)
@@ -5325,6 +5427,12 @@ func (m *TeamMutation) ResetField(name string) error {
 		return nil
 	case team.FieldContactEmail:
 		m.ResetContactEmail()
+		return nil
+	case team.FieldClientSecret:
+		m.ResetClientSecret()
+		return nil
+	case team.FieldToken:
+		m.ResetToken()
 		return nil
 	}
 	return fmt.Errorf("unknown Team field %s", name)

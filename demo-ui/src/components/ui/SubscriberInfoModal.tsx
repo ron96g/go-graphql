@@ -11,7 +11,7 @@ export function SubscriberInfoModal({ isOpen, onClose, subscriber }: SubscriberI
   if (!subscriber) return null;
 
   const subscriberApp = subscriber.owner;
-  const subscriberTeam = subscriberApp.owner;
+  const subscriberTeam = subscriberApp.ownerTeam;
 
   const icon = (
     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

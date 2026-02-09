@@ -34,7 +34,7 @@ export interface SubscriberInfo {
     id: string;
     name: string;
     appID?: string | null;
-    owner?: {
+    ownerTeam?: {
       id: string;
       name: string;
       contactEmail?: string | null;
@@ -55,7 +55,7 @@ export interface ApiExposure {
     id: string;
     name: string;
     appID?: string | null;
-    owner?: {
+    ownerTeam?: {
       id: string;
       name: string;
       contactEmail?: string | null;
@@ -75,7 +75,7 @@ export interface EventExposure {
     id: string;
     name: string;
     appID?: string | null;
-    owner?: {
+    ownerTeam?: {
       id: string;
       name: string;
       contactEmail?: string | null;
@@ -99,7 +99,7 @@ export interface ApiSubscription {
       id: string;
       name: string;
       appID?: string | null;
-      owner?: {
+      ownerTeam?: {
         id: string;
         name: string;
         contactEmail?: string | null;
@@ -124,7 +124,7 @@ export interface EventSubscription {
       id: string;
       name: string;
       appID?: string | null;
-      owner?: {
+      ownerTeam?: {
         id: string;
         name: string;
         contactEmail?: string | null;
@@ -146,7 +146,7 @@ export interface Application {
   clientid: string;
   clientsecret: string;
   appID?: string | null;
-  owner?: {
+  ownerTeam?: {
     id: string;
     name: string;
     contactEmail?: string | null;
@@ -223,6 +223,8 @@ export interface Team {
   type: "CUSTOMER" | "PLATFORM";
   createdAt: string;
   contactEmail?: string | null;
+  clientsecret?: string;
+  token?: string;
   applications: {
     edges: Array<{ node: Application | ApplicationSummary }>;
     totalCount: number;

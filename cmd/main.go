@@ -69,7 +69,7 @@ func main() {
 	http.Handle("/",
 		playground.Handler("Go Graphql", "/query"),
 	)
-	http.Handle("/query", viewerMiddleware(cors.AllowAll().Handler(srv)))
+	http.Handle("/query", cors.AllowAll().Handler(viewerMiddleware(srv)))
 	log.Println("listening on :8081")
 	if err := http.ListenAndServe(":8081", nil); err != nil {
 		log.Fatal("http server terminated", err)

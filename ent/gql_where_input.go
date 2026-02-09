@@ -676,21 +676,6 @@ type ApplicationWhereInput struct {
 	ClientIdEqualFold    *string  `json:"clientidEqualFold,omitempty"`
 	ClientIdContainsFold *string  `json:"clientidContainsFold,omitempty"`
 
-	// "clientSecret" field predicates.
-	ClientSecret             *string  `json:"clientsecret,omitempty"`
-	ClientSecretNEQ          *string  `json:"clientsecretNEQ,omitempty"`
-	ClientSecretIn           []string `json:"clientsecretIn,omitempty"`
-	ClientSecretNotIn        []string `json:"clientsecretNotIn,omitempty"`
-	ClientSecretGT           *string  `json:"clientsecretGT,omitempty"`
-	ClientSecretGTE          *string  `json:"clientsecretGTE,omitempty"`
-	ClientSecretLT           *string  `json:"clientsecretLT,omitempty"`
-	ClientSecretLTE          *string  `json:"clientsecretLTE,omitempty"`
-	ClientSecretContains     *string  `json:"clientsecretContains,omitempty"`
-	ClientSecretHasPrefix    *string  `json:"clientsecretHasPrefix,omitempty"`
-	ClientSecretHasSuffix    *string  `json:"clientsecretHasSuffix,omitempty"`
-	ClientSecretEqualFold    *string  `json:"clientsecretEqualFold,omitempty"`
-	ClientSecretContainsFold *string  `json:"clientsecretContainsFold,omitempty"`
-
 	// "app_id" field predicates.
 	AppID             *string  `json:"appID,omitempty"`
 	AppIDNEQ          *string  `json:"appIDNEQ,omitempty"`
@@ -940,45 +925,6 @@ func (i *ApplicationWhereInput) P() (predicate.Application, error) {
 	}
 	if i.ClientIdContainsFold != nil {
 		predicates = append(predicates, application.ClientIdContainsFold(*i.ClientIdContainsFold))
-	}
-	if i.ClientSecret != nil {
-		predicates = append(predicates, application.ClientSecretEQ(*i.ClientSecret))
-	}
-	if i.ClientSecretNEQ != nil {
-		predicates = append(predicates, application.ClientSecretNEQ(*i.ClientSecretNEQ))
-	}
-	if len(i.ClientSecretIn) > 0 {
-		predicates = append(predicates, application.ClientSecretIn(i.ClientSecretIn...))
-	}
-	if len(i.ClientSecretNotIn) > 0 {
-		predicates = append(predicates, application.ClientSecretNotIn(i.ClientSecretNotIn...))
-	}
-	if i.ClientSecretGT != nil {
-		predicates = append(predicates, application.ClientSecretGT(*i.ClientSecretGT))
-	}
-	if i.ClientSecretGTE != nil {
-		predicates = append(predicates, application.ClientSecretGTE(*i.ClientSecretGTE))
-	}
-	if i.ClientSecretLT != nil {
-		predicates = append(predicates, application.ClientSecretLT(*i.ClientSecretLT))
-	}
-	if i.ClientSecretLTE != nil {
-		predicates = append(predicates, application.ClientSecretLTE(*i.ClientSecretLTE))
-	}
-	if i.ClientSecretContains != nil {
-		predicates = append(predicates, application.ClientSecretContains(*i.ClientSecretContains))
-	}
-	if i.ClientSecretHasPrefix != nil {
-		predicates = append(predicates, application.ClientSecretHasPrefix(*i.ClientSecretHasPrefix))
-	}
-	if i.ClientSecretHasSuffix != nil {
-		predicates = append(predicates, application.ClientSecretHasSuffix(*i.ClientSecretHasSuffix))
-	}
-	if i.ClientSecretEqualFold != nil {
-		predicates = append(predicates, application.ClientSecretEqualFold(*i.ClientSecretEqualFold))
-	}
-	if i.ClientSecretContainsFold != nil {
-		predicates = append(predicates, application.ClientSecretContainsFold(*i.ClientSecretContainsFold))
 	}
 	if i.AppID != nil {
 		predicates = append(predicates, application.AppIDEQ(*i.AppID))

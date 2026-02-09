@@ -7,7 +7,6 @@ package resolvers
 
 import (
 	"context"
-	"fmt"
 
 	"entgo.io/contrib/entgql"
 	"github.com/ron96g/go-graphql/ent"
@@ -25,7 +24,10 @@ func (r *queryResolver) Nodes(ctx context.Context, ids []int) ([]ent.Noder, erro
 
 // APIExposures is the resolver for the apiExposures field.
 func (r *queryResolver) APIExposures(ctx context.Context, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.ApiExposureWhereInput) (*ent.ApiExposureConnection, error) {
-	panic(fmt.Errorf("not implemented: APIExposures - apiExposures"))
+	return r.client.Debug().ApiExposure.Query().
+		Paginate(ctx, after, first, before, last,
+			ent.WithApiExposureFilter(where.Filter),
+		)
 }
 
 // APISubscriptions is the resolver for the apiSubscriptions field.
@@ -47,17 +49,28 @@ func (r *queryResolver) Applications(ctx context.Context, after *entgql.Cursor[i
 
 // Approvals is the resolver for the approvals field.
 func (r *queryResolver) Approvals(ctx context.Context, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy *ent.ApprovalOrder, where *ent.ApprovalWhereInput) (*ent.ApprovalConnection, error) {
-	panic(fmt.Errorf("not implemented: Approvals - approvals"))
+	return r.client.Debug().Approval.Query().
+		Paginate(ctx, after, first, before, last,
+			ent.WithApprovalOrder(orderBy),
+			ent.WithApprovalFilter(where.Filter),
+		)
 }
 
 // ApprovalRequests is the resolver for the approvalRequests field.
 func (r *queryResolver) ApprovalRequests(ctx context.Context, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy []*ent.ApprovalRequestOrder, where *ent.ApprovalRequestWhereInput) (*ent.ApprovalRequestConnection, error) {
-	panic(fmt.Errorf("not implemented: ApprovalRequests - approvalRequests"))
+	return r.client.Debug().ApprovalRequest.Query().
+		Paginate(ctx, after, first, before, last,
+			ent.WithApprovalRequestOrder(orderBy),
+			ent.WithApprovalRequestFilter(where.Filter),
+		)
 }
 
 // EventExposures is the resolver for the eventExposures field.
 func (r *queryResolver) EventExposures(ctx context.Context, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.EventExposureWhereInput) (*ent.EventExposureConnection, error) {
-	panic(fmt.Errorf("not implemented: EventExposures - eventExposures"))
+	return r.client.Debug().EventExposure.Query().
+		Paginate(ctx, after, first, before, last,
+			ent.WithEventExposureFilter(where.Filter),
+		)
 }
 
 // EventSubscriptions is the resolver for the eventSubscriptions field.
@@ -77,7 +90,11 @@ func (r *queryResolver) Teams(ctx context.Context, after *entgql.Cursor[int], fi
 		)
 }
 
+// Application returns ApplicationResolver implementation.
+func (r *Resolver) Application() ApplicationResolver { return &applicationResolver{r} }
+
 // Query returns QueryResolver implementation.
 func (r *Resolver) Query() QueryResolver { return &queryResolver{r} }
 
+type applicationResolver struct{ *Resolver }
 type queryResolver struct{ *Resolver }

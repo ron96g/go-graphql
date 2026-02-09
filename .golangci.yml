@@ -1,0 +1,127 @@
+# Copyright 2026 Deutsche Telekom IT GmbH
+# SPDX-License-Identifier: Apache-2.0
+
+# golangci-lint configuration for cr-auditer
+# Run with: golangci-lint run ./...
+
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  default: none
+  enable:
+    # Default linters
+    - errcheck      # Check for unchecked errors
+    - govet         # Go vet checks
+    - ineffassign   # Detect ineffective assignments
+    - staticcheck   # Static analysis (includes gosimple)
+    - unused        # Check for unused code
+
+    # Additional linters
+    - misspell      # Spelling mistakes in comments
+    - unconvert     # Remove unnecessary type conversions
+    - unparam       # Report unused function parameters
+    - gocritic      # Comprehensive linting
+    - revive        # Fast, configurable linter (golint replacement)
+    - nilerr        # Check for returning nil when err is not nil
+    - errorlint     # Check for error wrapping issues
+
+  settings:
+    errcheck:
+      # Check for ignored errors in type assertions
+      check-type-assertions: true
+      # Check for ignored errors from blank identifiers
+      check-blank: false
+
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment  # Too noisy for minimal benefit
+
+    misspell:
+      locale: US
+
+    gocritic:
+      enabled-tags:
+        - diagnostic
+        - style
+        - performance
+      disabled-checks:
+        - hugeParam      # Not relevant for this project
+        - rangeValCopy   # Can be noisy
+
+    revive:
+      rules:
+        - name: blank-imports
+        - name: context-as-argument
+        - name: context-keys-type
+        - name: dot-imports
+        - name: error-return
+        - name: error-strings
+        - name: error-naming
+        - name: exported
+        - name: increment-decrement
+        - name: indent-error-flow
+        - name: package-comments
+        - name: range
+        - name: receiver-naming
+        - name: time-naming
+        - name: unexported-return
+        - name: var-declaration
+        - name: var-naming
+
+    staticcheck:
+      checks:
+        - all
+
+  exclusions:
+    # Skip generated files
+    paths: []
+    
+    rules:
+      # Exclude some linters from running on tests files
+      - path: _test\.go
+        linters:
+          - errcheck
+          - gocritic
+          - revive
+
+      # Exclude linters on generated files
+      - path: mocks/
+        linters:
+          - all
+
+      # Allow dot imports in test files for Ginkgo/Gomega
+      - path: _test\.go
+        text: "should not use dot imports"
+
+      # Allow package comments to be missing in internal packages
+      - path: internal/
+        linters:
+          - revive
+        text: "package-comments"
+
+      # Allow 'api' package name in internal/api (common convention for REST API)
+      - path: internal/api/
+        linters:
+          - revive
+        text: "var-naming: avoid meaningless package names"
+
+formatters:
+  enable:
+    - gofmt         # Check formatting
+    - goimports     # Check import ordering
+
+  settings:
+    goimports:
+      # Put imports beginning with prefix after 3rd-party packages
+      local-prefixes:
+        - go-graphql
+
+issues:
+  # Maximum issues count per one linter
+  max-issues-per-linter: 50
+  # Maximum count of issues with the same text
+  max-same-issues: 10

@@ -75,6 +75,16 @@ func ContactEmail(v string) predicate.Team {
 	return predicate.Team(sql.FieldEQ(FieldContactEmail, v))
 }
 
+// ClientSecret applies equality check predicate on the "clientSecret" field. It's identical to ClientSecretEQ.
+func ClientSecret(v string) predicate.Team {
+	return predicate.Team(sql.FieldEQ(FieldClientSecret, v))
+}
+
+// Token applies equality check predicate on the "token" field. It's identical to TokenEQ.
+func Token(v string) predicate.Team {
+	return predicate.Team(sql.FieldEQ(FieldToken, v))
+}
+
 // NameEQ applies the EQ predicate on the "name" field.
 func NameEQ(v string) predicate.Team {
 	return predicate.Team(sql.FieldEQ(FieldName, v))
@@ -338,6 +348,136 @@ func ContactEmailEqualFold(v string) predicate.Team {
 // ContactEmailContainsFold applies the ContainsFold predicate on the "contact_email" field.
 func ContactEmailContainsFold(v string) predicate.Team {
 	return predicate.Team(sql.FieldContainsFold(FieldContactEmail, v))
+}
+
+// ClientSecretEQ applies the EQ predicate on the "clientSecret" field.
+func ClientSecretEQ(v string) predicate.Team {
+	return predicate.Team(sql.FieldEQ(FieldClientSecret, v))
+}
+
+// ClientSecretNEQ applies the NEQ predicate on the "clientSecret" field.
+func ClientSecretNEQ(v string) predicate.Team {
+	return predicate.Team(sql.FieldNEQ(FieldClientSecret, v))
+}
+
+// ClientSecretIn applies the In predicate on the "clientSecret" field.
+func ClientSecretIn(vs ...string) predicate.Team {
+	return predicate.Team(sql.FieldIn(FieldClientSecret, vs...))
+}
+
+// ClientSecretNotIn applies the NotIn predicate on the "clientSecret" field.
+func ClientSecretNotIn(vs ...string) predicate.Team {
+	return predicate.Team(sql.FieldNotIn(FieldClientSecret, vs...))
+}
+
+// ClientSecretGT applies the GT predicate on the "clientSecret" field.
+func ClientSecretGT(v string) predicate.Team {
+	return predicate.Team(sql.FieldGT(FieldClientSecret, v))
+}
+
+// ClientSecretGTE applies the GTE predicate on the "clientSecret" field.
+func ClientSecretGTE(v string) predicate.Team {
+	return predicate.Team(sql.FieldGTE(FieldClientSecret, v))
+}
+
+// ClientSecretLT applies the LT predicate on the "clientSecret" field.
+func ClientSecretLT(v string) predicate.Team {
+	return predicate.Team(sql.FieldLT(FieldClientSecret, v))
+}
+
+// ClientSecretLTE applies the LTE predicate on the "clientSecret" field.
+func ClientSecretLTE(v string) predicate.Team {
+	return predicate.Team(sql.FieldLTE(FieldClientSecret, v))
+}
+
+// ClientSecretContains applies the Contains predicate on the "clientSecret" field.
+func ClientSecretContains(v string) predicate.Team {
+	return predicate.Team(sql.FieldContains(FieldClientSecret, v))
+}
+
+// ClientSecretHasPrefix applies the HasPrefix predicate on the "clientSecret" field.
+func ClientSecretHasPrefix(v string) predicate.Team {
+	return predicate.Team(sql.FieldHasPrefix(FieldClientSecret, v))
+}
+
+// ClientSecretHasSuffix applies the HasSuffix predicate on the "clientSecret" field.
+func ClientSecretHasSuffix(v string) predicate.Team {
+	return predicate.Team(sql.FieldHasSuffix(FieldClientSecret, v))
+}
+
+// ClientSecretEqualFold applies the EqualFold predicate on the "clientSecret" field.
+func ClientSecretEqualFold(v string) predicate.Team {
+	return predicate.Team(sql.FieldEqualFold(FieldClientSecret, v))
+}
+
+// ClientSecretContainsFold applies the ContainsFold predicate on the "clientSecret" field.
+func ClientSecretContainsFold(v string) predicate.Team {
+	return predicate.Team(sql.FieldContainsFold(FieldClientSecret, v))
+}
+
+// TokenEQ applies the EQ predicate on the "token" field.
+func TokenEQ(v string) predicate.Team {
+	return predicate.Team(sql.FieldEQ(FieldToken, v))
+}
+
+// TokenNEQ applies the NEQ predicate on the "token" field.
+func TokenNEQ(v string) predicate.Team {
+	return predicate.Team(sql.FieldNEQ(FieldToken, v))
+}
+
+// TokenIn applies the In predicate on the "token" field.
+func TokenIn(vs ...string) predicate.Team {
+	return predicate.Team(sql.FieldIn(FieldToken, vs...))
+}
+
+// TokenNotIn applies the NotIn predicate on the "token" field.
+func TokenNotIn(vs ...string) predicate.Team {
+	return predicate.Team(sql.FieldNotIn(FieldToken, vs...))
+}
+
+// TokenGT applies the GT predicate on the "token" field.
+func TokenGT(v string) predicate.Team {
+	return predicate.Team(sql.FieldGT(FieldToken, v))
+}
+
+// TokenGTE applies the GTE predicate on the "token" field.
+func TokenGTE(v string) predicate.Team {
+	return predicate.Team(sql.FieldGTE(FieldToken, v))
+}
+
+// TokenLT applies the LT predicate on the "token" field.
+func TokenLT(v string) predicate.Team {
+	return predicate.Team(sql.FieldLT(FieldToken, v))
+}
+
+// TokenLTE applies the LTE predicate on the "token" field.
+func TokenLTE(v string) predicate.Team {
+	return predicate.Team(sql.FieldLTE(FieldToken, v))
+}
+
+// TokenContains applies the Contains predicate on the "token" field.
+func TokenContains(v string) predicate.Team {
+	return predicate.Team(sql.FieldContains(FieldToken, v))
+}
+
+// TokenHasPrefix applies the HasPrefix predicate on the "token" field.
+func TokenHasPrefix(v string) predicate.Team {
+	return predicate.Team(sql.FieldHasPrefix(FieldToken, v))
+}
+
+// TokenHasSuffix applies the HasSuffix predicate on the "token" field.
+func TokenHasSuffix(v string) predicate.Team {
+	return predicate.Team(sql.FieldHasSuffix(FieldToken, v))
+}
+
+// TokenEqualFold applies the EqualFold predicate on the "token" field.
+func TokenEqualFold(v string) predicate.Team {
+	return predicate.Team(sql.FieldEqualFold(FieldToken, v))
+}
+
+// TokenContainsFold applies the ContainsFold predicate on the "token" field.
+func TokenContainsFold(v string) predicate.Team {
+	return predicate.Team(sql.FieldContainsFold(FieldToken, v))
 }
 
 // HasApplications applies the HasEdge predicate on the "applications" edge.

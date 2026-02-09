@@ -1,7 +1,8 @@
-import { useQuery } from "@apollo/client/react";
+import { useQuery, useMutation } from "@apollo/client/react";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { GET_APPLICATION } from "../../graphql/queries";
+import { ROTATE_APPLICATION_SECRET } from "../../graphql/mutations";
 import type { ApplicationQueryResult, ApplicationQueryVariables } from "../../graphql/types";
 import { useDeepLinkHighlight } from "../../hooks/useDeepLinkHighlight";
 import { useBreadcrumb } from "../Layout";
@@ -102,6 +103,11 @@ export function ApplicationDetail() {
     }
   );
 
+  const [rotateSecret, { loading: rotatingSecret }] = useMutation(ROTATE_APPLICATION_SECRET, {
+    onCompleted: () => refetch(),
+    onError: (err) => alert(`Failed to rotate secret: ${err.message}`),
+  });
+
   const application = data?.node;
 
   // Update breadcrumb context when application data loads
@@ -109,8 +115,8 @@ export function ApplicationDetail() {
   useEffect(() => {
     if (application) {
       setAppInfo({ name: application.name });
-      if (application.owner) {
-        setTeamInfo({ id: application.owner.id, name: application.owner.name });
+      if (application.ownerTeam) {
+        setTeamInfo({ id: application.ownerTeam.id, name: application.ownerTeam.name });
       }
     }
     return () => {
@@ -156,12 +162,12 @@ export function ApplicationDetail() {
               <h2 className="text-2xl font-bold text-primary">{application.name}</h2>
               <CopyLinkButton elementId={appElementId} />
             </div>
-            {application.owner && (
+            {application.ownerTeam && (
               <Link
-                to={`/teams/${application.owner.id}`}
+                to={`/teams/${application.ownerTeam.id}`}
                 className="text-sm text-magenta hover:opacity-80"
               >
-                {application.owner.name}
+                {application.ownerTeam.name}
               </Link>
             )}
           </div>
@@ -172,7 +178,20 @@ export function ApplicationDetail() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <CopyableField label="Client ID" value={application.clientid} />
-          <CopyableField label="Client Secret" value={application.clientsecret} isSecret />
+          <div>
+            <CopyableField label="Client Secret" value={application.clientsecret} isSecret />
+            <button
+              onClick={() => rotateSecret({ variables: { id: application.id } })}
+              disabled={rotatingSecret}
+              className="mt-2 inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded bg-[var(--color-magenta)] text-white hover:opacity-80 disabled:opacity-50 transition-opacity"
+              title="Rotate client secret"
+            >
+              <svg className={`w-3 h-3 ${rotatingSecret ? "animate-spin" : ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              {rotatingSecret ? "Rotating..." : "Rotate"}
+            </button>
+          </div>
         </div>
 
         {/* Stats */}

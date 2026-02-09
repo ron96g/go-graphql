@@ -17,6 +17,24 @@ enum ApprovalTransitionAction {
     RESUME
 }
 
+"""
+TeamInfo provides a reduced view of a Team for cross-tenant contexts.
+Only safe, non-sensitive fields are exposed.
+"""
+type TeamInfo {
+    id: ID!
+    name: String!
+    contactEmail: String
+}
+
+extend type Application {
+    """
+    The team that owns this application, returned as a reduced TeamInfo view.
+    Full Team details are only available through the root teams query for your own teams.
+    """
+    ownerTeam: TeamInfo!
+}
+
 type Mutation {
     createTeam(input: CreateTeamInput!): Team!
     deleteTeam(id: ID!): ID!
@@ -39,4 +57,25 @@ type Mutation {
     - PAUSED -> GRANTED (action: RESUME)
     """
     transitionApproval(id: ID!, action: ApprovalTransitionAction!): Approval!
+
+    """
+    Rotate the clientSecret of an Application. Generates a new random secret.
+    Only members of the application's owning team can perform this action.
+    Returns the updated Application (including the new clientSecret).
+    """
+    rotateApplicationSecret(id: ID!): Application!
+
+    """
+    Rotate the clientSecret of a Team. Generates a new random secret.
+    Only members of the team can perform this action.
+    Returns the updated Team (including the new clientSecret).
+    """
+    rotateTeamSecret(id: ID!): Team!
+
+    """
+    Rotate the token of a Team. Generates a new random token.
+    Only members of the team can perform this action.
+    Returns the updated Team (including the new token).
+    """
+    rotateTeamToken(id: ID!): Team!
 }

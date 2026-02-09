@@ -28,6 +28,13 @@ var (
 				OnDelete:   schema.NoAction,
 			},
 		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "apiexposure_base_path_application_exposed_apis",
+				Unique:  true,
+				Columns: []*schema.Column{APIExposuresColumns[2], APIExposuresColumns[3]},
+			},
+		},
 	}
 	// APISubscriptionsColumns holds the columns for the "api_subscriptions" table.
 	APISubscriptionsColumns = []*schema.Column{
@@ -56,6 +63,13 @@ var (
 				OnDelete:   schema.NoAction,
 			},
 		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "apisubscription_application_subscribed_apis_api_subscription_target",
+				Unique:  true,
+				Columns: []*schema.Column{APISubscriptionsColumns[4], APISubscriptionsColumns[3]},
+			},
+		},
 	}
 	// ApplicationsColumns holds the columns for the "applications" table.
 	ApplicationsColumns = []*schema.Column{
@@ -78,6 +92,13 @@ var (
 				Columns:    []*schema.Column{ApplicationsColumns[6]},
 				RefColumns: []*schema.Column{TeamsColumns[0]},
 				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "application_name_team_applications",
+				Unique:  true,
+				Columns: []*schema.Column{ApplicationsColumns[1], ApplicationsColumns[6]},
 			},
 		},
 	}
@@ -168,6 +189,13 @@ var (
 				OnDelete:   schema.NoAction,
 			},
 		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "eventexposure_event_type_application_exposed_events",
+				Unique:  true,
+				Columns: []*schema.Column{EventExposuresColumns[2], EventExposuresColumns[3]},
+			},
+		},
 	}
 	// EventSubscriptionsColumns holds the columns for the "event_subscriptions" table.
 	EventSubscriptionsColumns = []*schema.Column{
@@ -196,15 +224,24 @@ var (
 				OnDelete:   schema.NoAction,
 			},
 		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "eventsubscription_application_subscribed_events_event_subscription_target",
+				Unique:  true,
+				Columns: []*schema.Column{EventSubscriptionsColumns[3], EventSubscriptionsColumns[4]},
+			},
+		},
 	}
 	// TeamsColumns holds the columns for the "teams" table.
 	TeamsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "name", Type: field.TypeString, Size: 15},
+		{Name: "name", Type: field.TypeString, Unique: true, Size: 15},
 		{Name: "group", Type: field.TypeString, Size: 15},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "type", Type: field.TypeEnum, Enums: []string{"CUSTOMER", "PLATFORM"}, Default: "CUSTOMER"},
 		{Name: "contact_email", Type: field.TypeString, Nullable: true},
+		{Name: "client_secret", Type: field.TypeString, Size: 2147483647},
+		{Name: "token", Type: field.TypeString, Size: 2147483647},
 	}
 	// TeamsTable holds the schema information for the "teams" table.
 	TeamsTable = &schema.Table{

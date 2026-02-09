@@ -28,6 +28,10 @@ const (
 	FieldType = "type"
 	// FieldContactEmail holds the string denoting the contact_email field in the database.
 	FieldContactEmail = "contact_email"
+	// FieldClientSecret holds the string denoting the clientsecret field in the database.
+	FieldClientSecret = "client_secret"
+	// FieldToken holds the string denoting the token field in the database.
+	FieldToken = "token"
 	// EdgeApplications holds the string denoting the applications edge name in mutations.
 	EdgeApplications = "applications"
 	// Table holds the table name of the team in the database.
@@ -49,6 +53,8 @@ var Columns = []string{
 	FieldCreatedAt,
 	FieldType,
 	FieldContactEmail,
+	FieldClientSecret,
+	FieldToken,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -75,6 +81,10 @@ var (
 	GroupValidator func(string) error
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
+	// ClientSecretValidator is a validator for the "clientSecret" field. It is called by the builders before save.
+	ClientSecretValidator func(string) error
+	// TokenValidator is a validator for the "token" field. It is called by the builders before save.
+	TokenValidator func(string) error
 )
 
 // Type defines the type for the "type" enum field.
@@ -134,6 +144,16 @@ func ByType(opts ...sql.OrderTermOption) OrderOption {
 // ByContactEmail orders the results by the contact_email field.
 func ByContactEmail(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldContactEmail, opts...).ToFunc()
+}
+
+// ByClientSecret orders the results by the clientSecret field.
+func ByClientSecret(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldClientSecret, opts...).ToFunc()
+}
+
+// ByToken orders the results by the token field.
+func ByToken(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldToken, opts...).ToFunc()
 }
 
 // ByApplicationsCount orders the results by applications count.

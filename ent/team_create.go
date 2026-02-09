@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"time"
 
+	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/ron96g/go-graphql/ent/application"
@@ -19,6 +20,7 @@ type TeamCreate struct {
 	config
 	mutation *TeamMutation
 	hooks    []Hook
+	conflict []sql.ConflictOption
 }
 
 // SetName sets the "name" field.
@@ -72,6 +74,18 @@ func (_c *TeamCreate) SetNillableContactEmail(v *string) *TeamCreate {
 	if v != nil {
 		_c.SetContactEmail(*v)
 	}
+	return _c
+}
+
+// SetClientSecret sets the "clientSecret" field.
+func (_c *TeamCreate) SetClientSecret(v string) *TeamCreate {
+	_c.mutation.SetClientSecret(v)
+	return _c
+}
+
+// SetToken sets the "token" field.
+func (_c *TeamCreate) SetToken(v string) *TeamCreate {
+	_c.mutation.SetToken(v)
 	return _c
 }
 
@@ -170,6 +184,22 @@ func (_c *TeamCreate) check() error {
 			return &ValidationError{Name: "type", err: fmt.Errorf(`ent: validator failed for field "Team.type": %w`, err)}
 		}
 	}
+	if _, ok := _c.mutation.ClientSecret(); !ok {
+		return &ValidationError{Name: "clientSecret", err: errors.New(`ent: missing required field "Team.clientSecret"`)}
+	}
+	if v, ok := _c.mutation.ClientSecret(); ok {
+		if err := team.ClientSecretValidator(v); err != nil {
+			return &ValidationError{Name: "clientSecret", err: fmt.Errorf(`ent: validator failed for field "Team.clientSecret": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Token(); !ok {
+		return &ValidationError{Name: "token", err: errors.New(`ent: missing required field "Team.token"`)}
+	}
+	if v, ok := _c.mutation.Token(); ok {
+		if err := team.TokenValidator(v); err != nil {
+			return &ValidationError{Name: "token", err: fmt.Errorf(`ent: validator failed for field "Team.token": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -196,6 +226,7 @@ func (_c *TeamCreate) createSpec() (*Team, *sqlgraph.CreateSpec) {
 		_node = &Team{config: _c.config}
 		_spec = sqlgraph.NewCreateSpec(team.Table, sqlgraph.NewFieldSpec(team.FieldID, field.TypeInt))
 	)
+	_spec.OnConflict = _c.conflict
 	if value, ok := _c.mutation.Name(); ok {
 		_spec.SetField(team.FieldName, field.TypeString, value)
 		_node.Name = value
@@ -216,6 +247,14 @@ func (_c *TeamCreate) createSpec() (*Team, *sqlgraph.CreateSpec) {
 		_spec.SetField(team.FieldContactEmail, field.TypeString, value)
 		_node.ContactEmail = &value
 	}
+	if value, ok := _c.mutation.ClientSecret(); ok {
+		_spec.SetField(team.FieldClientSecret, field.TypeString, value)
+		_node.ClientSecret = value
+	}
+	if value, ok := _c.mutation.Token(); ok {
+		_spec.SetField(team.FieldToken, field.TypeString, value)
+		_node.Token = value
+	}
 	if nodes := _c.mutation.ApplicationsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
@@ -235,11 +274,308 @@ func (_c *TeamCreate) createSpec() (*Team, *sqlgraph.CreateSpec) {
 	return _node, _spec
 }
 
+// OnConflict allows configuring the `ON CONFLICT` / `ON DUPLICATE KEY` clause
+// of the `INSERT` statement. For example:
+//
+//	client.Team.Create().
+//		SetName(v).
+//		OnConflict(
+//			// Update the row with the new values
+//			// the was proposed for insertion.
+//			sql.ResolveWithNewValues(),
+//		).
+//		// Override some of the fields with custom
+//		// update values.
+//		Update(func(u *ent.TeamUpsert) {
+//			SetName(v+v).
+//		}).
+//		Exec(ctx)
+func (_c *TeamCreate) OnConflict(opts ...sql.ConflictOption) *TeamUpsertOne {
+	_c.conflict = opts
+	return &TeamUpsertOne{
+		create: _c,
+	}
+}
+
+// OnConflictColumns calls `OnConflict` and configures the columns
+// as conflict target. Using this option is equivalent to using:
+//
+//	client.Team.Create().
+//		OnConflict(sql.ConflictColumns(columns...)).
+//		Exec(ctx)
+func (_c *TeamCreate) OnConflictColumns(columns ...string) *TeamUpsertOne {
+	_c.conflict = append(_c.conflict, sql.ConflictColumns(columns...))
+	return &TeamUpsertOne{
+		create: _c,
+	}
+}
+
+type (
+	// TeamUpsertOne is the builder for "upsert"-ing
+	//  one Team node.
+	TeamUpsertOne struct {
+		create *TeamCreate
+	}
+
+	// TeamUpsert is the "OnConflict" setter.
+	TeamUpsert struct {
+		*sql.UpdateSet
+	}
+)
+
+// SetName sets the "name" field.
+func (u *TeamUpsert) SetName(v string) *TeamUpsert {
+	u.Set(team.FieldName, v)
+	return u
+}
+
+// UpdateName sets the "name" field to the value that was provided on create.
+func (u *TeamUpsert) UpdateName() *TeamUpsert {
+	u.SetExcluded(team.FieldName)
+	return u
+}
+
+// SetGroup sets the "group" field.
+func (u *TeamUpsert) SetGroup(v string) *TeamUpsert {
+	u.Set(team.FieldGroup, v)
+	return u
+}
+
+// UpdateGroup sets the "group" field to the value that was provided on create.
+func (u *TeamUpsert) UpdateGroup() *TeamUpsert {
+	u.SetExcluded(team.FieldGroup)
+	return u
+}
+
+// SetType sets the "type" field.
+func (u *TeamUpsert) SetType(v team.Type) *TeamUpsert {
+	u.Set(team.FieldType, v)
+	return u
+}
+
+// UpdateType sets the "type" field to the value that was provided on create.
+func (u *TeamUpsert) UpdateType() *TeamUpsert {
+	u.SetExcluded(team.FieldType)
+	return u
+}
+
+// SetContactEmail sets the "contact_email" field.
+func (u *TeamUpsert) SetContactEmail(v string) *TeamUpsert {
+	u.Set(team.FieldContactEmail, v)
+	return u
+}
+
+// UpdateContactEmail sets the "contact_email" field to the value that was provided on create.
+func (u *TeamUpsert) UpdateContactEmail() *TeamUpsert {
+	u.SetExcluded(team.FieldContactEmail)
+	return u
+}
+
+// ClearContactEmail clears the value of the "contact_email" field.
+func (u *TeamUpsert) ClearContactEmail() *TeamUpsert {
+	u.SetNull(team.FieldContactEmail)
+	return u
+}
+
+// SetClientSecret sets the "clientSecret" field.
+func (u *TeamUpsert) SetClientSecret(v string) *TeamUpsert {
+	u.Set(team.FieldClientSecret, v)
+	return u
+}
+
+// UpdateClientSecret sets the "clientSecret" field to the value that was provided on create.
+func (u *TeamUpsert) UpdateClientSecret() *TeamUpsert {
+	u.SetExcluded(team.FieldClientSecret)
+	return u
+}
+
+// SetToken sets the "token" field.
+func (u *TeamUpsert) SetToken(v string) *TeamUpsert {
+	u.Set(team.FieldToken, v)
+	return u
+}
+
+// UpdateToken sets the "token" field to the value that was provided on create.
+func (u *TeamUpsert) UpdateToken() *TeamUpsert {
+	u.SetExcluded(team.FieldToken)
+	return u
+}
+
+// UpdateNewValues updates the mutable fields using the new values that were set on create.
+// Using this option is equivalent to using:
+//
+//	client.Team.Create().
+//		OnConflict(
+//			sql.ResolveWithNewValues(),
+//		).
+//		Exec(ctx)
+func (u *TeamUpsertOne) UpdateNewValues() *TeamUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
+		if _, exists := u.create.mutation.CreatedAt(); exists {
+			s.SetIgnore(team.FieldCreatedAt)
+		}
+	}))
+	return u
+}
+
+// Ignore sets each column to itself in case of conflict.
+// Using this option is equivalent to using:
+//
+//	client.Team.Create().
+//	    OnConflict(sql.ResolveWithIgnore()).
+//	    Exec(ctx)
+func (u *TeamUpsertOne) Ignore() *TeamUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithIgnore())
+	return u
+}
+
+// DoNothing configures the conflict_action to `DO NOTHING`.
+// Supported only by SQLite and PostgreSQL.
+func (u *TeamUpsertOne) DoNothing() *TeamUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.DoNothing())
+	return u
+}
+
+// Update allows overriding fields `UPDATE` values. See the TeamCreate.OnConflict
+// documentation for more info.
+func (u *TeamUpsertOne) Update(set func(*TeamUpsert)) *TeamUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(update *sql.UpdateSet) {
+		set(&TeamUpsert{UpdateSet: update})
+	}))
+	return u
+}
+
+// SetName sets the "name" field.
+func (u *TeamUpsertOne) SetName(v string) *TeamUpsertOne {
+	return u.Update(func(s *TeamUpsert) {
+		s.SetName(v)
+	})
+}
+
+// UpdateName sets the "name" field to the value that was provided on create.
+func (u *TeamUpsertOne) UpdateName() *TeamUpsertOne {
+	return u.Update(func(s *TeamUpsert) {
+		s.UpdateName()
+	})
+}
+
+// SetGroup sets the "group" field.
+func (u *TeamUpsertOne) SetGroup(v string) *TeamUpsertOne {
+	return u.Update(func(s *TeamUpsert) {
+		s.SetGroup(v)
+	})
+}
+
+// UpdateGroup sets the "group" field to the value that was provided on create.
+func (u *TeamUpsertOne) UpdateGroup() *TeamUpsertOne {
+	return u.Update(func(s *TeamUpsert) {
+		s.UpdateGroup()
+	})
+}
+
+// SetType sets the "type" field.
+func (u *TeamUpsertOne) SetType(v team.Type) *TeamUpsertOne {
+	return u.Update(func(s *TeamUpsert) {
+		s.SetType(v)
+	})
+}
+
+// UpdateType sets the "type" field to the value that was provided on create.
+func (u *TeamUpsertOne) UpdateType() *TeamUpsertOne {
+	return u.Update(func(s *TeamUpsert) {
+		s.UpdateType()
+	})
+}
+
+// SetContactEmail sets the "contact_email" field.
+func (u *TeamUpsertOne) SetContactEmail(v string) *TeamUpsertOne {
+	return u.Update(func(s *TeamUpsert) {
+		s.SetContactEmail(v)
+	})
+}
+
+// UpdateContactEmail sets the "contact_email" field to the value that was provided on create.
+func (u *TeamUpsertOne) UpdateContactEmail() *TeamUpsertOne {
+	return u.Update(func(s *TeamUpsert) {
+		s.UpdateContactEmail()
+	})
+}
+
+// ClearContactEmail clears the value of the "contact_email" field.
+func (u *TeamUpsertOne) ClearContactEmail() *TeamUpsertOne {
+	return u.Update(func(s *TeamUpsert) {
+		s.ClearContactEmail()
+	})
+}
+
+// SetClientSecret sets the "clientSecret" field.
+func (u *TeamUpsertOne) SetClientSecret(v string) *TeamUpsertOne {
+	return u.Update(func(s *TeamUpsert) {
+		s.SetClientSecret(v)
+	})
+}
+
+// UpdateClientSecret sets the "clientSecret" field to the value that was provided on create.
+func (u *TeamUpsertOne) UpdateClientSecret() *TeamUpsertOne {
+	return u.Update(func(s *TeamUpsert) {
+		s.UpdateClientSecret()
+	})
+}
+
+// SetToken sets the "token" field.
+func (u *TeamUpsertOne) SetToken(v string) *TeamUpsertOne {
+	return u.Update(func(s *TeamUpsert) {
+		s.SetToken(v)
+	})
+}
+
+// UpdateToken sets the "token" field to the value that was provided on create.
+func (u *TeamUpsertOne) UpdateToken() *TeamUpsertOne {
+	return u.Update(func(s *TeamUpsert) {
+		s.UpdateToken()
+	})
+}
+
+// Exec executes the query.
+func (u *TeamUpsertOne) Exec(ctx context.Context) error {
+	if len(u.create.conflict) == 0 {
+		return errors.New("ent: missing options for TeamCreate.OnConflict")
+	}
+	return u.create.Exec(ctx)
+}
+
+// ExecX is like Exec, but panics if an error occurs.
+func (u *TeamUpsertOne) ExecX(ctx context.Context) {
+	if err := u.create.Exec(ctx); err != nil {
+		panic(err)
+	}
+}
+
+// Exec executes the UPSERT query and returns the inserted/updated ID.
+func (u *TeamUpsertOne) ID(ctx context.Context) (id int, err error) {
+	node, err := u.create.Save(ctx)
+	if err != nil {
+		return id, err
+	}
+	return node.ID, nil
+}
+
+// IDX is like ID, but panics if an error occurs.
+func (u *TeamUpsertOne) IDX(ctx context.Context) int {
+	id, err := u.ID(ctx)
+	if err != nil {
+		panic(err)
+	}
+	return id
+}
+
 // TeamCreateBulk is the builder for creating many Team entities in bulk.
 type TeamCreateBulk struct {
 	config
 	err      error
 	builders []*TeamCreate
+	conflict []sql.ConflictOption
 }
 
 // Save creates the Team entities in the database.
@@ -269,6 +605,7 @@ func (_c *TeamCreateBulk) Save(ctx context.Context) ([]*Team, error) {
 					_, err = mutators[i+1].Mutate(root, _c.builders[i+1].mutation)
 				} else {
 					spec := &sqlgraph.BatchCreateSpec{Nodes: specs}
+					spec.OnConflict = _c.conflict
 					// Invoke the actual operation on the latest mutation in the chain.
 					if err = sqlgraph.BatchCreate(ctx, _c.driver, spec); err != nil {
 						if sqlgraph.IsConstraintError(err) {
@@ -319,6 +656,208 @@ func (_c *TeamCreateBulk) Exec(ctx context.Context) error {
 // ExecX is like Exec, but panics if an error occurs.
 func (_c *TeamCreateBulk) ExecX(ctx context.Context) {
 	if err := _c.Exec(ctx); err != nil {
+		panic(err)
+	}
+}
+
+// OnConflict allows configuring the `ON CONFLICT` / `ON DUPLICATE KEY` clause
+// of the `INSERT` statement. For example:
+//
+//	client.Team.CreateBulk(builders...).
+//		OnConflict(
+//			// Update the row with the new values
+//			// the was proposed for insertion.
+//			sql.ResolveWithNewValues(),
+//		).
+//		// Override some of the fields with custom
+//		// update values.
+//		Update(func(u *ent.TeamUpsert) {
+//			SetName(v+v).
+//		}).
+//		Exec(ctx)
+func (_c *TeamCreateBulk) OnConflict(opts ...sql.ConflictOption) *TeamUpsertBulk {
+	_c.conflict = opts
+	return &TeamUpsertBulk{
+		create: _c,
+	}
+}
+
+// OnConflictColumns calls `OnConflict` and configures the columns
+// as conflict target. Using this option is equivalent to using:
+//
+//	client.Team.Create().
+//		OnConflict(sql.ConflictColumns(columns...)).
+//		Exec(ctx)
+func (_c *TeamCreateBulk) OnConflictColumns(columns ...string) *TeamUpsertBulk {
+	_c.conflict = append(_c.conflict, sql.ConflictColumns(columns...))
+	return &TeamUpsertBulk{
+		create: _c,
+	}
+}
+
+// TeamUpsertBulk is the builder for "upsert"-ing
+// a bulk of Team nodes.
+type TeamUpsertBulk struct {
+	create *TeamCreateBulk
+}
+
+// UpdateNewValues updates the mutable fields using the new values that
+// were set on create. Using this option is equivalent to using:
+//
+//	client.Team.Create().
+//		OnConflict(
+//			sql.ResolveWithNewValues(),
+//		).
+//		Exec(ctx)
+func (u *TeamUpsertBulk) UpdateNewValues() *TeamUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
+		for _, b := range u.create.builders {
+			if _, exists := b.mutation.CreatedAt(); exists {
+				s.SetIgnore(team.FieldCreatedAt)
+			}
+		}
+	}))
+	return u
+}
+
+// Ignore sets each column to itself in case of conflict.
+// Using this option is equivalent to using:
+//
+//	client.Team.Create().
+//		OnConflict(sql.ResolveWithIgnore()).
+//		Exec(ctx)
+func (u *TeamUpsertBulk) Ignore() *TeamUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithIgnore())
+	return u
+}
+
+// DoNothing configures the conflict_action to `DO NOTHING`.
+// Supported only by SQLite and PostgreSQL.
+func (u *TeamUpsertBulk) DoNothing() *TeamUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.DoNothing())
+	return u
+}
+
+// Update allows overriding fields `UPDATE` values. See the TeamCreateBulk.OnConflict
+// documentation for more info.
+func (u *TeamUpsertBulk) Update(set func(*TeamUpsert)) *TeamUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(update *sql.UpdateSet) {
+		set(&TeamUpsert{UpdateSet: update})
+	}))
+	return u
+}
+
+// SetName sets the "name" field.
+func (u *TeamUpsertBulk) SetName(v string) *TeamUpsertBulk {
+	return u.Update(func(s *TeamUpsert) {
+		s.SetName(v)
+	})
+}
+
+// UpdateName sets the "name" field to the value that was provided on create.
+func (u *TeamUpsertBulk) UpdateName() *TeamUpsertBulk {
+	return u.Update(func(s *TeamUpsert) {
+		s.UpdateName()
+	})
+}
+
+// SetGroup sets the "group" field.
+func (u *TeamUpsertBulk) SetGroup(v string) *TeamUpsertBulk {
+	return u.Update(func(s *TeamUpsert) {
+		s.SetGroup(v)
+	})
+}
+
+// UpdateGroup sets the "group" field to the value that was provided on create.
+func (u *TeamUpsertBulk) UpdateGroup() *TeamUpsertBulk {
+	return u.Update(func(s *TeamUpsert) {
+		s.UpdateGroup()
+	})
+}
+
+// SetType sets the "type" field.
+func (u *TeamUpsertBulk) SetType(v team.Type) *TeamUpsertBulk {
+	return u.Update(func(s *TeamUpsert) {
+		s.SetType(v)
+	})
+}
+
+// UpdateType sets the "type" field to the value that was provided on create.
+func (u *TeamUpsertBulk) UpdateType() *TeamUpsertBulk {
+	return u.Update(func(s *TeamUpsert) {
+		s.UpdateType()
+	})
+}
+
+// SetContactEmail sets the "contact_email" field.
+func (u *TeamUpsertBulk) SetContactEmail(v string) *TeamUpsertBulk {
+	return u.Update(func(s *TeamUpsert) {
+		s.SetContactEmail(v)
+	})
+}
+
+// UpdateContactEmail sets the "contact_email" field to the value that was provided on create.
+func (u *TeamUpsertBulk) UpdateContactEmail() *TeamUpsertBulk {
+	return u.Update(func(s *TeamUpsert) {
+		s.UpdateContactEmail()
+	})
+}
+
+// ClearContactEmail clears the value of the "contact_email" field.
+func (u *TeamUpsertBulk) ClearContactEmail() *TeamUpsertBulk {
+	return u.Update(func(s *TeamUpsert) {
+		s.ClearContactEmail()
+	})
+}
+
+// SetClientSecret sets the "clientSecret" field.
+func (u *TeamUpsertBulk) SetClientSecret(v string) *TeamUpsertBulk {
+	return u.Update(func(s *TeamUpsert) {
+		s.SetClientSecret(v)
+	})
+}
+
+// UpdateClientSecret sets the "clientSecret" field to the value that was provided on create.
+func (u *TeamUpsertBulk) UpdateClientSecret() *TeamUpsertBulk {
+	return u.Update(func(s *TeamUpsert) {
+		s.UpdateClientSecret()
+	})
+}
+
+// SetToken sets the "token" field.
+func (u *TeamUpsertBulk) SetToken(v string) *TeamUpsertBulk {
+	return u.Update(func(s *TeamUpsert) {
+		s.SetToken(v)
+	})
+}
+
+// UpdateToken sets the "token" field to the value that was provided on create.
+func (u *TeamUpsertBulk) UpdateToken() *TeamUpsertBulk {
+	return u.Update(func(s *TeamUpsert) {
+		s.UpdateToken()
+	})
+}
+
+// Exec executes the query.
+func (u *TeamUpsertBulk) Exec(ctx context.Context) error {
+	if u.create.err != nil {
+		return u.create.err
+	}
+	for i, b := range u.create.builders {
+		if len(b.conflict) != 0 {
+			return fmt.Errorf("ent: OnConflict was set for builder %d. Set it on the TeamCreateBulk instead", i)
+		}
+	}
+	if len(u.create.conflict) == 0 {
+		return errors.New("ent: missing options for TeamCreateBulk.OnConflict")
+	}
+	return u.create.Exec(ctx)
+}
+
+// ExecX is like Exec, but panics if an error occurs.
+func (u *TeamUpsertBulk) ExecX(ctx context.Context) {
+	if err := u.create.Exec(ctx); err != nil {
 		panic(err)
 	}
 }

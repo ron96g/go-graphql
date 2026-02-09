@@ -178,8 +178,8 @@ function SubscribersList({ subscribers, onApprovalAction }: SubscribersListProps
               >
                 <div className="flex items-center gap-1">
                   <span className="text-xs font-medium text-primary">
-                    {sub.owner.owner?.name ?? sub.owner.name}
-                    {sub.owner.owner && (
+                    {sub.owner.ownerTeam?.name ?? sub.owner.name}
+                    {sub.owner.ownerTeam && (
                       <span className="text-muted font-normal"> ({sub.owner.name})</span>
                     )}
                   </span>
@@ -190,7 +190,7 @@ function SubscribersList({ subscribers, onApprovalAction }: SubscribersListProps
                   {isPending && latestRequest && (
                     <div className="flex items-center gap-1">
                       <button
-                        onClick={() => openModal("GRANT", latestRequest.id, sub.owner.owner?.name ?? sub.owner.name)}
+                        onClick={() => openModal("GRANT", latestRequest.id, sub.owner.ownerTeam?.name ?? sub.owner.name)}
                         disabled={loading}
                         className="px-2 py-0.5 text-xs font-medium rounded bg-[var(--color-success-bg)] text-[var(--color-success)] hover:opacity-80 disabled:opacity-50 transition-opacity"
                         title="Grant access"
@@ -198,7 +198,7 @@ function SubscribersList({ subscribers, onApprovalAction }: SubscribersListProps
                         Grant
                       </button>
                       <button
-                        onClick={() => openModal("REJECT", latestRequest.id, sub.owner.owner?.name ?? sub.owner.name)}
+                        onClick={() => openModal("REJECT", latestRequest.id, sub.owner.ownerTeam?.name ?? sub.owner.name)}
                         disabled={loading}
                         className="px-2 py-0.5 text-xs font-medium rounded bg-[var(--color-error-bg)] text-[var(--color-error)] hover:opacity-80 disabled:opacity-50 transition-opacity"
                         title="Reject access"

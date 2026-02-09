@@ -6,6 +6,7 @@ import (
 	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
+	"entgo.io/ent/schema/index"
 
 	privacymixin "github.com/ron96g/go-graphql/ent/schema/mixin"
 )
@@ -44,8 +45,15 @@ func (ApiExposure) Edges() []ent.Edge {
 func (ApiExposure) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entgql.QueryField(),
-		entgql.Mutations(entgql.MutationCreate(), entgql.MutationUpdate()),
 		entgql.RelayConnection(),
+	}
+}
+
+// Indexes of the ApiExposure.
+func (ApiExposure) Indexes() []ent.Index {
+	return []ent.Index{
+		// basePath is unique within an application
+		index.Fields("basePath").Edges("owner").Unique(),
 	}
 }
 
@@ -83,7 +91,14 @@ func (EventExposure) Edges() []ent.Edge {
 func (EventExposure) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entgql.QueryField(),
-		entgql.Mutations(entgql.MutationCreate(), entgql.MutationUpdate()),
 		entgql.RelayConnection(),
+	}
+}
+
+// Indexes of the EventExposure.
+func (EventExposure) Indexes() []ent.Index {
+	return []ent.Index{
+		// eventType is unique within an application
+		index.Fields("eventType").Edges("owner").Unique(),
 	}
 }

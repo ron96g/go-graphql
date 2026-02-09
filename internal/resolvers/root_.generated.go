@@ -35,6 +35,7 @@ type Config struct {
 }
 
 type ResolverRoot interface {
+	Application() ApplicationResolver
 	Mutation() MutationResolver
 	Query() QueryResolver
 }
@@ -91,7 +92,7 @@ type ComplexityRoot struct {
 		ExposedEvents    func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.EventExposureWhereInput) int
 		ID               func(childComplexity int) int
 		Name             func(childComplexity int) int
-		Owner            func(childComplexity int) int
+		OwnerTeam        func(childComplexity int) int
 		SubscribedApis   func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.ApiSubscriptionWhereInput) int
 		SubscribedEvents func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, where *ent.EventSubscriptionWhereInput) int
 		Zone             func(childComplexity int) int
@@ -195,6 +196,9 @@ type ComplexityRoot struct {
 	Mutation struct {
 		CreateTeam                func(childComplexity int, input ent.CreateTeamInput) int
 		DeleteTeam                func(childComplexity int, id int) int
+		RotateApplicationSecret   func(childComplexity int, id int) int
+		RotateTeamSecret          func(childComplexity int, id int) int
+		RotateTeamToken           func(childComplexity int, id int) int
 		TransitionApproval        func(childComplexity int, id int, action model.ApprovalTransitionAction) int
 		TransitionApprovalRequest func(childComplexity int, id int, action model.ApprovalAction, comment *string) int
 	}
@@ -221,11 +225,13 @@ type ComplexityRoot struct {
 
 	Team struct {
 		Applications func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy []*ent.ApplicationOrder, where *ent.ApplicationWhereInput) int
+		ClientSecret func(childComplexity int) int
 		ContactEmail func(childComplexity int) int
 		CreatedAt    func(childComplexity int) int
 		Group        func(childComplexity int) int
 		ID           func(childComplexity int) int
 		Name         func(childComplexity int) int
+		Token        func(childComplexity int) int
 		Type         func(childComplexity int) int
 	}
 
@@ -238,6 +244,12 @@ type ComplexityRoot struct {
 	TeamEdge struct {
 		Cursor func(childComplexity int) int
 		Node   func(childComplexity int) int
+	}
+
+	TeamInfo struct {
+		ContactEmail func(childComplexity int) int
+		ID           func(childComplexity int) int
+		Name         func(childComplexity int) int
 	}
 }
 
@@ -483,12 +495,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.Application.Name(childComplexity), true
 
-	case "Application.owner":
-		if e.complexity.Application.Owner == nil {
+	case "Application.ownerTeam":
+		if e.complexity.Application.OwnerTeam == nil {
 			break
 		}
 
-		return e.complexity.Application.Owner(childComplexity), true
+		return e.complexity.Application.OwnerTeam(childComplexity), true
 
 	case "Application.subscribedApis":
 		if e.complexity.Application.SubscribedApis == nil {
@@ -926,6 +938,42 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.Mutation.DeleteTeam(childComplexity, args["id"].(int)), true
 
+	case "Mutation.rotateApplicationSecret":
+		if e.complexity.Mutation.RotateApplicationSecret == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_rotateApplicationSecret_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Mutation.RotateApplicationSecret(childComplexity, args["id"].(int)), true
+
+	case "Mutation.rotateTeamSecret":
+		if e.complexity.Mutation.RotateTeamSecret == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_rotateTeamSecret_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Mutation.RotateTeamSecret(childComplexity, args["id"].(int)), true
+
+	case "Mutation.rotateTeamToken":
+		if e.complexity.Mutation.RotateTeamToken == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_rotateTeamToken_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Mutation.RotateTeamToken(childComplexity, args["id"].(int)), true
+
 	case "Mutation.transitionApproval":
 		if e.complexity.Mutation.TransitionApproval == nil {
 			break
@@ -1110,6 +1158,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.Team.Applications(childComplexity, args["after"].(*entgql.Cursor[int]), args["first"].(*int), args["before"].(*entgql.Cursor[int]), args["last"].(*int), args["orderBy"].([]*ent.ApplicationOrder), args["where"].(*ent.ApplicationWhereInput)), true
 
+	case "Team.clientsecret":
+		if e.complexity.Team.ClientSecret == nil {
+			break
+		}
+
+		return e.complexity.Team.ClientSecret(childComplexity), true
+
 	case "Team.contactEmail":
 		if e.complexity.Team.ContactEmail == nil {
 			break
@@ -1144,6 +1199,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Team.Name(childComplexity), true
+
+	case "Team.token":
+		if e.complexity.Team.Token == nil {
+			break
+		}
+
+		return e.complexity.Team.Token(childComplexity), true
 
 	case "Team.type":
 		if e.complexity.Team.Type == nil {
@@ -1187,6 +1249,27 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.TeamEdge.Node(childComplexity), true
 
+	case "TeamInfo.contactEmail":
+		if e.complexity.TeamInfo.ContactEmail == nil {
+			break
+		}
+
+		return e.complexity.TeamInfo.ContactEmail(childComplexity), true
+
+	case "TeamInfo.id":
+		if e.complexity.TeamInfo.ID == nil {
+			break
+		}
+
+		return e.complexity.TeamInfo.ID(childComplexity), true
+
+	case "TeamInfo.name":
+		if e.complexity.TeamInfo.Name == nil {
+			break
+		}
+
+		return e.complexity.TeamInfo.Name(childComplexity), true
+
 	}
 	return 0, false
 }
@@ -1203,21 +1286,11 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 		ec.unmarshalInputApprovalRequestOrder,
 		ec.unmarshalInputApprovalRequestWhereInput,
 		ec.unmarshalInputApprovalWhereInput,
-		ec.unmarshalInputCreateApiExposureInput,
-		ec.unmarshalInputCreateApiSubscriptionInput,
-		ec.unmarshalInputCreateApprovalRequestInput,
-		ec.unmarshalInputCreateEventExposureInput,
-		ec.unmarshalInputCreateEventSubscriptionInput,
 		ec.unmarshalInputCreateTeamInput,
 		ec.unmarshalInputEventExposureWhereInput,
 		ec.unmarshalInputEventSubscriptionWhereInput,
 		ec.unmarshalInputTeamOrder,
 		ec.unmarshalInputTeamWhereInput,
-		ec.unmarshalInputUpdateApiExposureInput,
-		ec.unmarshalInputUpdateApiSubscriptionInput,
-		ec.unmarshalInputUpdateApprovalRequestInput,
-		ec.unmarshalInputUpdateEventExposureInput,
-		ec.unmarshalInputUpdateEventSubscriptionInput,
 	)
 	first := true
 
@@ -1592,7 +1665,6 @@ type Application implements Node {
   External application identifier (e.g., appid-123456)
   """
   appID: String
-  owner: Team!
   subscribedApis(
     """
     Returns the elements in the list that come after the specified cursor.
@@ -1815,22 +1887,6 @@ input ApplicationWhereInput {
   clientidHasSuffix: String
   clientidEqualFold: String
   clientidContainsFold: String
-  """
-  clientSecret field predicates
-  """
-  clientsecret: String
-  clientsecretNEQ: String
-  clientsecretIn: [String!]
-  clientsecretNotIn: [String!]
-  clientsecretGT: String
-  clientsecretGTE: String
-  clientsecretLT: String
-  clientsecretLTE: String
-  clientsecretContains: String
-  clientsecretHasPrefix: String
-  clientsecretHasSuffix: String
-  clientsecretEqualFold: String
-  clientsecretContainsFold: String
   """
   app_id field predicates
   """
@@ -2176,67 +2232,6 @@ input ApprovalWhereInput {
   """
   hasGrantedBy: Boolean
   hasGrantedByWith: [ApprovalRequestWhereInput!]
-}
-"""
-CreateApiExposureInput is used for create ApiExposure object.
-Input was generated by ent.
-"""
-input CreateApiExposureInput {
-  type: String!
-  basepath: String!
-  ownerID: ID!
-  subscriptionIDs: [ID!]
-}
-"""
-CreateApiSubscriptionInput is used for create ApiSubscription object.
-Input was generated by ent.
-"""
-input CreateApiSubscriptionInput {
-  type: String!
-  basepath: String!
-  ownerID: ID!
-  targetID: ID!
-  approvalRequestIDs: [ID!]
-  approvalID: ID
-}
-"""
-CreateApprovalRequestInput is used for create ApprovalRequest object.
-Input was generated by ent.
-"""
-input CreateApprovalRequestInput {
-  status: ApprovalRequestStatus
-  subscriptionType: ApprovalRequestSubscriptionType!
-  requestedAt: Time
-  resolvedAt: Time
-  """
-  Optional comment provided when granting/rejecting (e.g., 'LGTM')
-  """
-  comment: String
-  apiSubscriptionID: ID
-  eventSubscriptionID: ID
-  approvalID: ID
-}
-"""
-CreateEventExposureInput is used for create EventExposure object.
-Input was generated by ent.
-"""
-input CreateEventExposureInput {
-  type: String!
-  eventtype: String!
-  ownerID: ID!
-  subscriptionIDs: [ID!]
-}
-"""
-CreateEventSubscriptionInput is used for create EventSubscription object.
-Input was generated by ent.
-"""
-input CreateEventSubscriptionInput {
-  type: String!
-  eventtype: String!
-  ownerID: ID!
-  targetID: ID!
-  approvalRequestIDs: [ID!]
-  approvalID: ID
 }
 """
 CreateTeamInput is used for create Team object.
@@ -2826,6 +2821,8 @@ type Team implements Node {
   Team contact email address
   """
   contactEmail: String
+  clientsecret: String! @goField(name: "ClientSecret", forceResolver: false)
+  token: String!
   applications(
     """
     Returns the elements in the list that come after the specified cursor.
@@ -3013,81 +3010,6 @@ input TeamWhereInput {
 The builtin Time type
 """
 scalar Time
-"""
-UpdateApiExposureInput is used for update ApiExposure object.
-Input was generated by ent.
-"""
-input UpdateApiExposureInput {
-  type: String
-  basepath: String
-  ownerID: ID
-  addSubscriptionIDs: [ID!]
-  removeSubscriptionIDs: [ID!]
-  clearSubscriptions: Boolean
-}
-"""
-UpdateApiSubscriptionInput is used for update ApiSubscription object.
-Input was generated by ent.
-"""
-input UpdateApiSubscriptionInput {
-  type: String
-  basepath: String
-  ownerID: ID
-  targetID: ID
-  addApprovalRequestIDs: [ID!]
-  removeApprovalRequestIDs: [ID!]
-  clearApprovalRequests: Boolean
-  approvalID: ID
-  clearApproval: Boolean
-}
-"""
-UpdateApprovalRequestInput is used for update ApprovalRequest object.
-Input was generated by ent.
-"""
-input UpdateApprovalRequestInput {
-  status: ApprovalRequestStatus
-  subscriptionType: ApprovalRequestSubscriptionType
-  resolvedAt: Time
-  clearResolvedAt: Boolean
-  """
-  Optional comment provided when granting/rejecting (e.g., 'LGTM')
-  """
-  comment: String
-  clearComment: Boolean
-  apiSubscriptionID: ID
-  clearAPISubscription: Boolean
-  eventSubscriptionID: ID
-  clearEventSubscription: Boolean
-  approvalID: ID
-  clearApproval: Boolean
-}
-"""
-UpdateEventExposureInput is used for update EventExposure object.
-Input was generated by ent.
-"""
-input UpdateEventExposureInput {
-  type: String
-  eventtype: String
-  ownerID: ID
-  addSubscriptionIDs: [ID!]
-  removeSubscriptionIDs: [ID!]
-  clearSubscriptions: Boolean
-}
-"""
-UpdateEventSubscriptionInput is used for update EventSubscription object.
-Input was generated by ent.
-"""
-input UpdateEventSubscriptionInput {
-  type: String
-  eventtype: String
-  ownerID: ID
-  targetID: ID
-  addApprovalRequestIDs: [ID!]
-  removeApprovalRequestIDs: [ID!]
-  clearApprovalRequests: Boolean
-  approvalID: ID
-  clearApproval: Boolean
-}
 `, BuiltIn: false},
 	{Name: "../../mutate.graphql", Input: `enum ApprovalAction {
     GRANT
@@ -3106,6 +3028,24 @@ enum ApprovalTransitionAction {
     REJECT
     PAUSE
     RESUME
+}
+
+"""
+TeamInfo provides a reduced view of a Team for cross-tenant contexts.
+Only safe, non-sensitive fields are exposed.
+"""
+type TeamInfo {
+    id: ID!
+    name: String!
+    contactEmail: String
+}
+
+extend type Application {
+    """
+    The team that owns this application, returned as a reduced TeamInfo view.
+    Full Team details are only available through the root teams query for your own teams.
+    """
+    ownerTeam: TeamInfo!
 }
 
 type Mutation {
@@ -3130,6 +3070,27 @@ type Mutation {
     - PAUSED -> GRANTED (action: RESUME)
     """
     transitionApproval(id: ID!, action: ApprovalTransitionAction!): Approval!
+
+    """
+    Rotate the clientSecret of an Application. Generates a new random secret.
+    Only members of the application's owning team can perform this action.
+    Returns the updated Application (including the new clientSecret).
+    """
+    rotateApplicationSecret(id: ID!): Application!
+
+    """
+    Rotate the clientSecret of a Team. Generates a new random secret.
+    Only members of the team can perform this action.
+    Returns the updated Team (including the new clientSecret).
+    """
+    rotateTeamSecret(id: ID!): Team!
+
+    """
+    Rotate the token of a Team. Generates a new random token.
+    Only members of the team can perform this action.
+    Returns the updated Team (including the new token).
+    """
+    rotateTeamToken(id: ID!): Team!
 }
 `, BuiltIn: false},
 }
